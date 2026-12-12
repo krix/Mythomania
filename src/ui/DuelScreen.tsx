@@ -4,6 +4,7 @@ import { ABILITIES, ARENA_BY_ID } from "../duel/data";
 import {
   LAURELS_TO_WIN,
   MAX_ROUNDS,
+  startsScene,
   ambrosiaFor,
   canSupport,
   cardOf,
@@ -141,7 +142,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [champ, setChamp] = useState<string | null>(null);
   const [support, setSupport] = useState<string | null>(null);
   const [swap, setSwap] = useState<string[]>([]);
-  const [announced, setAnnounced] = useState<number | null>(null);
+  const [seen, setSeen] = useState<{ round: number; arena: string } | null>(null);
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -239,13 +240,17 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   );
 
   const announce =
-    announced !== s.round && !reveal && s.phase !== "gameOver" ? (
+    seen?.round !== s.round &&
+    (seen?.arena !== s.arena || startsScene(s.round) || s.suddenDeath) &&
+    !reveal &&
+    s.phase !== "gameOver" ? (
       <SceneAnnouncement
         arenaId={s.arena}
         round={s.round}
         maxRounds={MAX_ROUNDS}
         stake={s.stake}
-        onDone={() => setAnnounced(s.round)}
+        stays={startsScene(s.round) && s.round < MAX_ROUNDS && !s.suddenDeath}
+        onDone={() => setSeen({ round: s.round, arena: s.arena })}
       />
     ) : null;
 

@@ -54,12 +54,15 @@ export function SceneAnnouncement({
   round,
   maxRounds,
   stake,
+  stays,
   onDone,
 }: {
   arenaId: string;
   round: number;
   maxRounds: number;
   stake: number;
+  /** Der Schauplatz gilt auch in der nächsten Runde. */
+  stays?: boolean;
   onDone: () => void;
 }) {
   const arena = ARENA_BY_ID[arenaId];
@@ -73,7 +76,7 @@ export function SceneAnnouncement({
       <div className="scene-announce-shade" />
       <div className="scene-announce-text">
         <div className="scene-round">
-          Runde {round} / {maxRounds}
+          {stays ? `Runde ${round} und ${round + 1}` : `Runde ${round} / ${maxRounds}`}
           {stake > 1 ? ` · Einsatz ${stake} 🌿` : ""}
         </div>
         <div className="scene-label">Schauplatz</div>
