@@ -102,7 +102,7 @@ describe("Odyssee", () => {
     expect(r.deck).not.toContain("C3");
   });
 
-  it("Bosskampf nutzt die Kyklopenhöhle in Runde 3", () => {
+  it("Bosskampf nutzt die Zyklopenhöhle in Runde 3", () => {
     let r = chooseStartArtifact(newRun(9), (newRun(9).phase as { options: string[] }).options[0]);
     r.pos = `${LAYERS - 1}-0`;
     r = travel(r, "boss");

@@ -155,7 +155,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             <li>Nach einem Sieg wählst du 1 von 3 Karten für dein Deck oder nimmst 15 Drachmen.</li>
             <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
             <li>Artefakte wirken den ganzen Lauf. Odysseus ist immer im Deck.</li>
-            <li>In der Höhle des Kyklopen zählt Stärke, aber listige Figuren bekommen +20.</li>
+            <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20.</li>
           </ol>
         ) : settings.mode === "duel" ? (
           <ol>

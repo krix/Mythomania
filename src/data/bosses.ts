@@ -17,14 +17,14 @@ export const BOSS_CARDS: Card[] = [
   {
     id: "P2",
     slug: "kyklop",
-    name: "Kyklopen-Hirte",
+    name: "Zyklopen-Hirte",
     quartet: "boss",
     class: "monster",
     realm: "erde",
     rarity: "selten",
     stats: { strength: 85, magic: 20, cunning: 25, speed: 40, terror: 75, fame: 45 },
     ability: null,
-    mythText: "Einer der wilden Kyklopen der Insel. Sie kennen keine Gesetze und keine Gastfreundschaft.",
+    mythText: "Einer der wilden Zyklopen der Insel. Sie kennen keine Gesetze und keine Gastfreundschaft.",
   },
   {
     id: "P3",

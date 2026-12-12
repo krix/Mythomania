@@ -33,7 +33,7 @@ export const STATIONS: Record<StationType, { name: string; icon: string; text: s
   schmiede: { name: "Schmiede des Hephaistos", icon: "🔨", text: "Eine Karte verbessern." },
   tempel: { name: "Tempel", icon: "🏛️", text: "Eine Karte aus dem Deck entfernen." },
   hafen: { name: "Hafen", icon: "⚓", text: "3 Leben heilen oder eine Karte verbessern." },
-  boss: { name: "Polyphem", icon: "👁️", text: "Boss: der Kyklop in seiner Höhle." },
+  boss: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle." },
 };
 
 export const HERO = "D3";
