@@ -623,3 +623,31 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .hcard-tag.tag-ok { background: rgba(160, 240, 170, 0.95); color: #12331a; }
 .hcard-tag.tag-no { background: rgba(230, 230, 230, 0.9); color: #333; }
 .hcard-soft { opacity: 0.75; filter: grayscale(0.5); }
+
+/* ---------- Schauplatz ---------- */
+.duel { position: relative; }
+.scene-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.scene-bg img, .scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 6, 28, 0.55), rgba(14, 6, 28, 0.78)); }
+.duel > :not(.scene-bg):not(.scene-announce) { position: relative; z-index: 1; }
+.arena-banner { background: rgba(26, 12, 46, 0.72); backdrop-filter: blur(3px); padding: 6px 10px; gap: 10px; }
+.arena-stat { width: 34px; height: 34px; font-size: 18px; }
+.arena-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.arena-name { font-size: 1.05rem; }
+.arena-rule { font-size: 0.88rem; }
+.arena-next { font-size: 0.74rem; margin-top: 1px; }
+.scene-announce { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; animation: sceneIn 0.35s ease-out; overflow: hidden; }
+.scene-announce img, .scene-announce .scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: sceneZoom 3.2s ease-out forwards; }
+.scene-announce-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 4, 20, 0.35) 0%, rgba(10, 4, 20, 0.2) 40%, rgba(10, 4, 20, 0.88) 100%); }
+.scene-announce-text { position: relative; text-align: center; padding: 0 24px max(48px, env(safe-area-inset-bottom)); color: #fff8e6; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); animation: sceneText 0.7s ease-out 0.25s both; }
+.scene-round { font-size: 0.95rem; opacity: 0.9; }
+.scene-label { margin-top: 10px; font-size: 0.85rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.scene-announce h2 { margin: 2px 0 8px; font-size: clamp(1.9rem, 8vw, 3rem); color: #fff; }
+.scene-stat { font-size: 1.25rem; }
+.scene-stat strong { color: var(--gold); }
+.scene-rule { margin-top: 6px; font-size: 0.95rem; opacity: 0.9; }
+.scene-tap { margin-top: 18px; font-size: 0.75rem; opacity: 0.6; }
+@keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sceneZoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes sceneText { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scene-announce img, .scene-announce .scene-fallback { animation: none; } }
