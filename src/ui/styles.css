@@ -553,3 +553,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 /* Beide Seiten beim Aufdecken exakt gleich groß; Hervorhebung erst nach der Auswertung */
 .breakdown { min-width: 0; }
 .breakdown-total { margin-top: auto; }
+.reward-item.sold { opacity: 0.45; }
+.choice.buy { padding: 6px 8px; width: 100%; text-align: center; align-items: center; }
+.station-markt .station-icon { border-color: #e8c065; }
+.reward-item .choice.buy { flex: none; white-space: nowrap; font-size: 0.85rem; }

@@ -7,6 +7,9 @@ import {
   chooseStartArtifact,
   finishFight,
   harbor,
+  leaveMarket,
+  marketBuy,
+  PRICES,
   newRun,
   nodeById,
   pickCard,
@@ -37,6 +40,10 @@ function autoRun(seed: number): RunState {
     else if (ph.kind === "reward") r = takeReward(r, ph.cards[0] ?? null);
     else if (ph.kind === "event") r = resolveEvent(r, 0);
     else if (ph.kind === "harbor") r = harbor(r, "heal");
+    else if (ph.kind === "market") {
+      const buy = ph.cards.find((c) => !c.sold && c.price <= r.drachmen);
+      r = leaveMarket(buy ? marketBuy(r, { card: buy.id }) : r);
+    }
     else if (ph.kind === "pickCard") r = pickCard(r, (ph.cards ?? r.deck).find((c) => c !== "D3") ?? null);
     else if (ph.kind === "upgrade") r = applyUpgrade(r, { stat: "cunning" });
     else throw new Error("Unbekannte Phase " + ph.kind);
@@ -100,6 +107,52 @@ describe("Odyssee", () => {
     expect(() => pickCard(r, "D3")).toThrow();
     r = pickCard(r, "C3");
     expect(r.deck).not.toContain("C3");
+  });
+
+  it("Markt: Kaufen kostet Drachmen, ohne Geld geht nichts", () => {
+    let r = chooseStartArtifact(newRun(21), (newRun(21).phase as { options: string[] }).options[0]);
+    r.pos = "0-0";
+    r.phase = { kind: "map" };
+    r.map[1][0].type = "markt";
+    r.map[0][0].next = [0];
+    r = travel(r, "1-0");
+    expect(r.phase.kind).toBe("market");
+    const offer = (r.phase as { cards: { id: string; price: number }[] }).cards[0];
+    expect(() => marketBuy(r, { card: offer.id })).toThrow();
+    r.drachmen = 100;
+    const before = r.deck.length;
+    r = marketBuy(r, { card: offer.id });
+    expect(r.drachmen).toBe(100 - offer.price);
+    expect(r.deck).toHaveLength(before + 1);
+    expect(() => marketBuy(r, { card: offer.id })).toThrow();
+    r = marketBuy(r, { artifact: true });
+    expect(r.artifacts.length).toBeGreaterThan(1);
+  });
+
+  it("Markt: Entfernen kehrt zum Markt zurück, Abbrechen erstattet das Geld", () => {
+    let r = chooseStartArtifact(newRun(22), (newRun(22).phase as { options: string[] }).options[0]);
+    r.map[1][0].type = "markt";
+    r.pos = "0-0";
+    r.phase = { kind: "map" };
+    r = travel(r, "1-0");
+    r.drachmen = 50;
+    r = marketBuy(r, { remove: true });
+    expect(r.drachmen).toBe(50 - PRICES.remove);
+    r = pickCard(r, null);
+    expect(r.drachmen).toBe(50);
+    expect(r.phase.kind).toBe("market");
+    r = marketBuy(r, { remove: true });
+    r = pickCard(r, "C3");
+    expect(r.deck).not.toContain("C3");
+    expect(r.phase.kind).toBe("market");
+    expect(r.drachmen).toBe(50 - PRICES.remove);
+  });
+
+  it("jede Seekarte hat einen Markt in den mittleren Schichten", () => {
+    for (let i = 1; i <= 50; i++) {
+      const r = newRun(i * 13);
+      expect(r.map.slice(1, LAYERS - 1).some((row) => row.some((n) => n.type === "markt"))).toBe(true);
+    }
   });
 
   it("Bosskampf nutzt die Zyklopenhöhle in Runde 3", () => {
