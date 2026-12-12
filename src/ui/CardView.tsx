@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { QUARTETS } from "../engine/cards";
 import { STAT_KEYS, STAT_LABELS, type Card, type StatKey } from "../engine/types";
 
 export const CLASS_LABEL: Record<Card["class"], string> = {
@@ -97,7 +96,7 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
           </div>
         )}
         <div className="card-ribbon">
-          {CLASS_LABEL[card.class]} · {QUARTETS[card.quartet]}
+          {CLASS_LABEL[card.class]} · {REALM_LABEL[card.realm]}
         </div>
       </div>
       <div className="meander" aria-hidden="true" />
@@ -135,9 +134,15 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
         </span>
         <span className="rarity-label">{RARITY_LABEL[card.rarity]}</span>
       </div>
-      {ability && (
-        <p className="card-ability">
-          <strong>★ {ability.name}:</strong> {ability.text}
+      {ability !== undefined && (
+        <p className={ability ? "card-ability" : "card-ability card-ability-none"}>
+          {ability ? (
+            <>
+              <strong>★ {ability.name}:</strong> {ability.text}
+            </>
+          ) : (
+            "Keine Fähigkeit. Gewöhnliche Karten punkten mit niedrigen Kosten."
+          )}
         </p>
       )}
       {showMyth && <p className="card-myth">{card.mythText}</p>}

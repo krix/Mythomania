@@ -42,7 +42,7 @@ export function CardsScreen({ onExit }: Props) {
                 <span className="lex-sub">
                   {CLASS_LABEL[c.class]} · {RARITY_LABEL[c.rarity]}
                 </span>
-                {ABILITIES[c.id] && <span className="lex-ability">★ {ABILITIES[c.id].name}</span>}
+                <span className="lex-ability">{ABILITIES[c.id] ? `★ ${ABILITIES[c.id].name}` : "\u00a0"}</span>
               </button>
             ))}
           </div>
@@ -52,7 +52,7 @@ export function CardsScreen({ onExit }: Props) {
       {card && (
         <div className="overlay" onClick={() => setOpen(null)}>
           <div className="detail lex-detail" onClick={(e) => e.stopPropagation()}>
-            <CardView card={card} ability={ABILITIES[card.id]} />
+            <CardView card={card} ability={ABILITIES[card.id] ?? null} />
             <div className="legend">
               <h3>Die Legende von {card.name}</h3>
               <p>{LEGENDS[card.id] ?? card.mythText}</p>

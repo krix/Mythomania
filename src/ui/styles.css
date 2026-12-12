@@ -503,3 +503,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .run-panel h2 { font-size: 1.1rem; }
 }
 .run-panel > .choice { flex: none; align-items: center; text-align: center; }
+/* Einheitliche Kartenhöhe: Fähigkeitsfeld immer gleich groß */
+.card-ability { min-height: calc(2 * 1.35em + 12px); }
+.card-ability-none { color: #7a6a50; font-style: italic; }
+.card-ability strong { margin-right: 4px; }
