@@ -94,6 +94,7 @@ function HandCard({
   dimmed,
   onClick,
   onInfo,
+  onAbility,
   flipped,
   arenaStat,
   variant,
@@ -107,6 +108,7 @@ function HandCard({
   dimmed: boolean;
   onClick?: () => void;
   onInfo: () => void;
+  onAbility: () => void;
   flipped: boolean;
   arenaStat: StatKey;
   variant?: "worn" | "foil";
@@ -119,7 +121,19 @@ function HandCard({
       className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}
     >
       <div className={`hcard-flip ${flipped ? "is-flipped" : ""}`}>
-        <button type="button" className="hcard-main hcard-face" onClick={onClick} disabled={!onClick || flipped} tabIndex={flipped ? -1 : 0}>
+        <button
+          type="button"
+          className="hcard-main hcard-face"
+          onClick={(e) => {
+            if (ability && (e.target as HTMLElement).closest(".hcard-ability")) {
+              onAbility();
+              return;
+            }
+            onClick?.();
+          }}
+          disabled={!onClick || flipped}
+          tabIndex={flipped ? -1 : 0}
+        >
           <span className={`hcard-art realm-${c.realm}`}>
             <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
             <span className="hcard-cost" title={`Kosten ${cost} Ambrosia`}>
@@ -133,7 +147,7 @@ function HandCard({
           <span className="hcard-name">
             {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
           </span>
-          <span className="hcard-ability">{ability ? `★ ${ability.name}` : "\u00a0"}</span>
+          <span className={ability ? "hcard-ability has-ability" : "hcard-ability"} title={ability?.text}>{ability ? `★ ${ability.name}` : "\u00a0"}</span>
         </button>
         <button type="button" className="hcard-back hcard-face" onClick={onInfo} tabIndex={flipped ? 0 : -1} aria-hidden={!flipped}>
           <span className="hb-name">
@@ -143,18 +157,10 @@ function HandCard({
             {STAT_KEYS.map((k) => (
               <span key={k} className={`hb-row ${k === arenaStat ? "on" : ""}`} title={STAT_LABELS[k]} aria-label={`${STAT_LABELS[k]} ${c.stats[k]}`}>
                 <span aria-hidden="true">{STAT_ICON[k]}</span>
+                <span className="hb-label">{STAT_LABELS[k]}</span>
                 <b>{c.stats[k]}</b>
               </span>
             ))}
-          </span>
-          <span className="hb-ability">
-            {ability ? (
-              <>
-                <strong>★ {ability.name}:</strong> {ability.text}
-              </>
-            ) : (
-              `${CLASS_LABEL[c.class]} · ${REALM_NAME[c.realm]}`
-            )}
           </span>
         </button>
       </div>
@@ -178,6 +184,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [flip, setFlip] = useState<string | null>(null);
   const [playedOpen, setPlayedOpen] = useState(false);
+  const [abilityOf, setAbilityOf] = useState<string | null>(null);
   const [item, setItem] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [revealDone, setRevealDone] = useState(true);
@@ -276,6 +283,20 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     </header>
   );
 
+  const abilityPop =
+    abilityOf && ABILITIES[abilityOf] ? (
+      <div className="overlay" onClick={() => setAbilityOf(null)}>
+        <div className="panel ability-pop" onClick={(e) => e.stopPropagation()}>
+          <h2>★ {ABILITIES[abilityOf].name}</h2>
+          <p className="muted">{getCard(abilityOf).name}</p>
+          <p>{ABILITIES[abilityOf].text}</p>
+          <button type="button" className="primary" onClick={() => setAbilityOf(null)}>
+            Schließen
+          </button>
+        </div>
+      </div>
+    ) : null;
+
   const announce =
     seen?.round !== s.round &&
     (seen?.arena !== s.arena || startsScene(s.round) || s.suddenDeath) &&
@@ -313,6 +334,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               dimmed={swap.includes(id)}
               onClick={() => setSwap((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))}
               onInfo={() => setFlip((f) => (f === id ? null : id))}
+              onAbility={() => setAbilityOf(id)}
               flipped={flip === id}
               card={cardOf(s, HUMAN, id)}
               arenaStat={ARENA_BY_ID[s.arena].stat}
@@ -320,6 +342,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
             />
           ))}
         </div>
+        {abilityPop}
         <div className="duel-actions">
           <button type="button" className="primary" onClick={doMulligan}>
             {swap.length ? `${swap.length} ${swap.length === 1 ? "Karte" : "Karten"} neu ziehen` : "Hand behalten"}
@@ -465,6 +488,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               tag={tag}
               onClick={() => tap(id)}
               onInfo={() => setFlip((f) => (f === id ? null : id))}
+              onAbility={() => setAbilityOf(id)}
               flipped={flip === id}
               card={cardOf(s, HUMAN, id)}
               arenaStat={ARENA_BY_ID[s.arena].stat}
@@ -508,6 +532,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
             : "Ausspielen"}
         </button>
       </div>
+      {abilityPop}
       {playedOpen && (
         <div className="overlay" onClick={() => setPlayedOpen(false)}>
           <div className="panel played-panel" onClick={(e) => e.stopPropagation()}>
