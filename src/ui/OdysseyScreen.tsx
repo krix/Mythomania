@@ -1,0 +1,425 @@
+import { useCallback, useState } from "react";
+import { ABILITIES } from "../duel/data";
+import type { DuelState } from "../duel/engine";
+import { getCard } from "../engine/cards";
+import { STAT_KEYS, STAT_LABELS, type Card } from "../engine/types";
+import {
+  ARTIFACT_BY_ID,
+  EVENTS,
+  HERO,
+  LANES,
+  LAYERS,
+  STATIONS,
+  applyUpgrade,
+  canCheapen,
+  chooseStartArtifact,
+  finishFight,
+  harbor,
+  nodeById,
+  pickCard,
+  reachable,
+  resolveEvent,
+  saveRun,
+  takeReward,
+  travel,
+  updateFight,
+  type MapNode,
+  type RunState,
+} from "../odyssey/run";
+import { COST } from "../duel/data";
+import { CardView, REALM_ICON, STAT_ICON } from "./CardView";
+import { DuelScreen } from "./DuelScreen";
+
+interface Props {
+  initial: RunState;
+  onExit: () => void;
+  onNewRun: () => void;
+}
+
+function modded(r: RunState, id: string): Card {
+  const base = getCard(id);
+  const m = r.mods[id];
+  if (!m?.stats) return base;
+  const stats = { ...base.stats };
+  for (const [k, v] of Object.entries(m.stats)) stats[k as keyof typeof stats] += v ?? 0;
+  return { ...base, stats };
+}
+
+const costIn = (r: RunState, id: string) => Math.max(1, COST[getCard(id).rarity] + (r.mods[id]?.costDelta ?? 0));
+
+function Tile({ r, id, onClick, selected }: { r: RunState; id: string; onClick?: () => void; selected?: boolean }) {
+  const c = getCard(id);
+  const mod = r.mods[id];
+  const upgraded = !!(mod?.stats || mod?.costDelta);
+  return (
+    <button
+      type="button"
+      className={`lex-tile card-${c.class} ${selected ? "tile-selected" : ""}`}
+      onClick={onClick}
+      disabled={!onClick}
+    >
+      <span className={`lex-art realm-${c.realm}`}>
+        <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
+        <span className="hcard-cost">{costIn(r, id)}</span>
+        {upgraded && <span className="tile-upgraded">🔨</span>}
+      </span>
+      <span className="lex-name">
+        {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+      </span>
+      {ABILITIES[id] && <span className="lex-ability">★ {ABILITIES[id].name}</span>}
+    </button>
+  );
+}
+
+function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit: () => void }) {
+  return (
+    <header className="hud run-hud">
+      <button type="button" className="link" onClick={onExit}>
+        ← Menü
+      </button>
+      <span className="run-stat" title="Leben">
+        ❤️ {r.hp}/{r.maxHp}
+      </span>
+      <span className="run-stat" title="Drachmen">
+        🪙 {r.drachmen}
+      </span>
+      <span className="run-artifacts">
+        {r.artifacts.map((a) => (
+          <span key={a} title={`${ARTIFACT_BY_ID[a].name}: ${ARTIFACT_BY_ID[a].text}`}>
+            {ARTIFACT_BY_ID[a].icon}
+          </span>
+        ))}
+      </span>
+      <button type="button" className="choice deck-btn" onClick={onDeck}>
+        Deck ({r.deck.length})
+      </button>
+    </header>
+  );
+}
+
+const ROW_H = 74;
+
+function SeaMap({ r, onTravel }: { r: RunState; onTravel: (id: string) => void }) {
+  const open = new Set(reachable(r));
+  const x = (lane: number) => ((lane + 0.5) / LANES) * 300;
+  const y = (layer: number) => layer * ROW_H + ROW_H / 2;
+  const lines: { a: MapNode; b: MapNode }[] = [];
+  r.map.forEach((row, l) =>
+    row.forEach((n) => {
+      if (l === LAYERS - 1) lines.push({ a: n, b: r.boss });
+      else n.next.forEach((lane) => lines.push({ a: n, b: r.map[l + 1][lane] }));
+    }),
+  );
+  const visited = new Set(r.visited);
+  const all = [...r.map.flat(), r.boss];
+  const height = (LAYERS + 1) * ROW_H;
+  return (
+    <div className="seamap" style={{ height }}>
+      <svg viewBox={`0 0 300 ${height}`} preserveAspectRatio="none" className="seamap-lines" aria-hidden="true">
+        {lines.map(({ a, b }, i) => (
+          <line
+            key={i}
+            x1={x(a.lane)}
+            y1={y(a.layer)}
+            x2={x(b.lane)}
+            y2={y(b.layer)}
+            className={visited.has(a.id) && visited.has(b.id) ? "path-done" : r.pos === a.id ? "path-open" : ""}
+          />
+        ))}
+      </svg>
+      {all.map((n) => {
+        const st = STATIONS[n.type];
+        const cls = [
+          "station",
+          `station-${n.type}`,
+          visited.has(n.id) ? "visited" : "",
+          r.pos === n.id ? "current" : "",
+          open.has(n.id) ? "open" : "",
+        ].join(" ");
+        return (
+          <button
+            key={n.id}
+            type="button"
+            className={cls}
+            style={{ left: `${((n.lane + 0.5) / LANES) * 100}%`, top: y(n.layer) }}
+            disabled={!open.has(n.id)}
+            onClick={() => onTravel(n.id)}
+            title={`${st.name}: ${st.text}`}
+          >
+            <span className="station-icon">{st.icon}</span>
+            <span className="station-name">{st.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
+  const [r, setRun] = useState(initial);
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
+
+  const set = useCallback((next: RunState) => {
+    setRun(next);
+    saveRun(next.phase.kind === "dead" || next.phase.kind === "victory" ? null : next);
+  }, []);
+
+  const onDuelChange = useCallback(
+    (d: DuelState) => {
+      setRun((cur) => {
+        const next = updateFight(cur, d);
+        saveRun(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const ph = r.phase;
+  const hud = <RunHud r={r} onDeck={() => setDeckOpen(true)} onExit={onExit} />;
+  const msg = r.message && <p className="run-message">{r.message}</p>;
+
+  let body: React.ReactNode;
+  if (ph.kind === "fight") {
+    return (
+      <DuelScreen
+        key={`${ph.nodeId}-${r.stats.fights}`}
+        initial={ph.duel}
+        onExit={onExit}
+        onChange={onDuelChange}
+        onFinish={(d) => set(finishFight(updateFight(r, d)))}
+        extraHud={<span className="run-stat"> · ❤️ {r.hp}</span>}
+      />
+    );
+  } else if (ph.kind === "start") {
+    body = (
+      <section className="panel run-panel">
+        <h2>Die Irrfahrt beginnt</h2>
+        <p>
+          Troja ist gefallen. Odysseus will heim nach Ithaka, doch das Meer ist voller Gefahren. Wähle einen Begleiter
+          der Götter für die Reise:
+        </p>
+        <div className="choices column">
+          {ph.options.map((id) => (
+            <button key={id} type="button" className="choice" onClick={() => set(chooseStartArtifact(r, id))}>
+              <strong>
+                {ARTIFACT_BY_ID[id].icon} {ARTIFACT_BY_ID[id].name}
+              </strong>
+              <small>{ARTIFACT_BY_ID[id].text}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  } else if (ph.kind === "map") {
+    body = (
+      <>
+        {msg}
+        <p className="muted center">Akt 1: Die Insel der Kyklopen. Wähle deine nächste Station.</p>
+        <SeaMap r={r} onTravel={(id) => set(travel(r, id))} />
+      </>
+    );
+  } else if (ph.kind === "reward") {
+    body = (
+      <section className="panel run-panel">
+        <h2>{ph.won ? "Kampf gewonnen!" : ph.drachmen === 0 && ph.damage === 0 ? "Belohnung" : "Kampf verloren"}</h2>
+        {msg}
+        {(ph.damage > 0 || ph.drachmen > 0) && (
+          <p>
+            {ph.damage > 0 ? `−${ph.damage} Leben` : "Kein Schaden"}
+            {ph.drachmen > 0 ? ` · +${ph.drachmen} Drachmen` : ""}
+          </p>
+        )}
+        {ph.damage > 0 && (
+          <p className="muted">
+            Jede verlorene Arena kostet 1 Leben{ph.won ? "" : `, die Niederlage ${ph.boss ? 3 : 2} weitere`}.
+          </p>
+        )}
+        {ph.cards.length > 0 ? (
+          <>
+            <p>Wähle eine Karte für dein Deck:</p>
+            <div className="reward-grid">
+              {ph.cards.map((id) => (
+                <div key={id} className="reward-item">
+                  <Tile r={r} id={id} onClick={() => set(takeReward(r, id))} />
+                  <button type="button" className="link" onClick={() => setDetail(id)}>
+                    Details
+                  </button>
+                </div>
+              ))}
+            </div>
+            {ph.won && (
+              <button type="button" className="choice" onClick={() => set(takeReward(r, null))}>
+                Auslassen (+15 Drachmen)
+              </button>
+            )}
+          </>
+        ) : (
+          <button type="button" className="primary" onClick={() => set(takeReward(r, null))}>
+            {ph.boss ? "Noch einmal gegen Polyphem" : "Weiter"}
+          </button>
+        )}
+      </section>
+    );
+  } else if (ph.kind === "event") {
+    const ev = EVENTS.find((e) => e.id === ph.event)!;
+    body = (
+      <section className="panel run-panel">
+        <h2>🔮 {ev.title}</h2>
+        <p>{ev.text}</p>
+        <div className="choices column">
+          {ev.choices.map((c, i) => (
+            <button key={i} type="button" className="choice" onClick={() => set(resolveEvent(r, i))}>
+              <strong>{c.label}</strong>
+              <small>{c.hint}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  } else if (ph.kind === "harbor") {
+    body = (
+      <section className="panel run-panel">
+        <h2>⚓ Hafen</h2>
+        <p>Ein sicherer Hafen. Deine Mannschaft kann sich ausruhen oder das Schiff ausbessern.</p>
+        <div className="choices column">
+          <button type="button" className="choice" onClick={() => set(harbor(r, "heal"))} disabled={r.hp >= r.maxHp}>
+            <strong>Ausruhen</strong>
+            <small>+3 Leben ({r.hp} → {Math.min(r.maxHp, r.hp + 3)})</small>
+          </button>
+          <button type="button" className="choice" onClick={() => set(harbor(r, "upgrade"))}>
+            <strong>Ausbessern</strong>
+            <small>Eine Karte verbessern</small>
+          </button>
+        </div>
+      </section>
+    );
+  } else if (ph.kind === "pickCard") {
+    const cards = (ph.cards ?? r.deck).filter((id) => ph.purpose !== "remove" || id !== HERO);
+    const title =
+      ph.purpose === "upgrade"
+        ? "🔨 Schmiede des Hephaistos: Welche Karte verbessern?"
+        : ph.purpose === "remove"
+          ? "🏛️ Tempel: Welche Karte opferst du den Göttern?"
+          : "Welche gewöhnliche Karte opferst du Poseidon?";
+    body = (
+      <section className="panel run-panel wide">
+        <h2>{title}</h2>
+        {msg}
+        {ph.purpose === "remove" && <p className="muted">Ein schlankeres Deck zieht öfter deine besten Karten.</p>}
+        <div className="reward-grid deck-grid">
+          {cards.map((id) => (
+            <Tile key={id} r={r} id={id} onClick={() => set(pickCard(r, id))} />
+          ))}
+        </div>
+        <button type="button" className="choice" onClick={() => set(pickCard(r, null))}>
+          Nichts tun
+        </button>
+      </section>
+    );
+  } else if (ph.kind === "upgrade") {
+    const c = modded(r, ph.card);
+    body = (
+      <section className="panel run-panel">
+        <h2>🔨 {c.name} schmieden</h2>
+        <div className="choices column">
+          {STAT_KEYS.map((k) => (
+            <button key={k} type="button" className="choice" onClick={() => set(applyUpgrade(r, { stat: k }))}>
+              <strong>
+                {STAT_ICON[k]} {STAT_LABELS[k]} +10
+              </strong>
+              <small>
+                {c.stats[k]} → {c.stats[k] + 10}
+              </small>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="choice"
+            onClick={() => set(applyUpgrade(r, { cost: true }))}
+            disabled={!canCheapen(r, ph.card)}
+          >
+            <strong>💧 Kosten −1</strong>
+            <small>
+              {costIn(r, ph.card)} → {Math.max(1, costIn(r, ph.card) - 1)} Ambrosia
+            </small>
+          </button>
+        </div>
+      </section>
+    );
+  } else if (ph.kind === "dead") {
+    body = (
+      <section className="panel run-panel result">
+        <h2>Dein Schiff ist gesunken</h2>
+        <p>
+          Station {r.visited.length} von {LAYERS + 1}, {r.stats.wins} von {r.stats.fights} Kämpfen gewonnen.
+        </p>
+        <p className="muted">Jeder Lauf ist anders. Versuch es noch einmal!</p>
+        <button type="button" className="primary" onClick={onNewRun}>
+          Neuer Lauf
+        </button>
+        <button type="button" className="choice" onClick={onExit}>
+          Zum Menü
+        </button>
+      </section>
+    );
+  } else {
+    body = (
+      <section className="panel run-panel result">
+        <h2>Polyphem ist besiegt!</h2>
+        <p>
+          Mit List statt Kraft entkommt Odysseus aus der Höhle des Kyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
+          gewonnen, {r.hp} Leben übrig.
+        </p>
+        <p className="muted">Akt 1 ist geschafft. Die weitere Reise nach Ithaka folgt in einem der nächsten Updates.</p>
+        <button type="button" className="primary" onClick={onNewRun}>
+          Neuer Lauf
+        </button>
+        <button type="button" className="choice" onClick={onExit}>
+          Zum Menü
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <div className="odyssey">
+      {hud}
+      {body}
+      {deckOpen && (
+        <div className="overlay" onClick={() => setDeckOpen(false)}>
+          <div className="panel run-panel wide" onClick={(e) => e.stopPropagation()}>
+            <h2>Dein Deck ({r.deck.length})</h2>
+            <div className="reward-grid deck-grid">
+              {r.deck.map((id) => (
+                <Tile key={id} r={r} id={id} onClick={() => setDetail(id)} />
+              ))}
+            </div>
+            <h2>Artefakte</h2>
+            <ul className="artifact-list">
+              {r.artifacts.map((a) => (
+                <li key={a}>
+                  {ARTIFACT_BY_ID[a].icon} <strong>{ARTIFACT_BY_ID[a].name}:</strong> {ARTIFACT_BY_ID[a].text}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="primary" onClick={() => setDeckOpen(false)}>
+              Schließen
+            </button>
+          </div>
+        </div>
+      )}
+      {detail && (
+        <div className="overlay detail-layer" onClick={() => setDetail(null)}>
+          <div className="detail" onClick={(e) => e.stopPropagation()}>
+            <CardView card={modded(r, detail)} ability={ABILITIES[detail]} />
+            <button type="button" className="primary" onClick={() => setDetail(null)}>
+              Schließen
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

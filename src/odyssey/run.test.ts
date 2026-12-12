@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { aiPlay } from "../duel/ai";
+import { mulligan, playRound, type DuelState } from "../duel/engine";
+import {
+  LAYERS,
+  applyUpgrade,
+  chooseStartArtifact,
+  finishFight,
+  harbor,
+  newRun,
+  nodeById,
+  pickCard,
+  reachable,
+  resolveEvent,
+  takeReward,
+  travel,
+  updateFight,
+  type RunState,
+} from "./run";
+
+function autoFight(d: DuelState): DuelState {
+  let s = d;
+  if (s.phase === "mulligan") s = mulligan(s, 0, []);
+  while (s.phase !== "gameOver") s = playRound(s, [aiPlay(s, 0, "held"), aiPlay(s, 1, s.players[1].aiLevel ?? "held")]);
+  return s;
+}
+
+/** Spielt einen Lauf automatisch, wählt immer die erste Option. */
+function autoRun(seed: number): RunState {
+  let r = newRun(seed);
+  r = chooseStartArtifact(r, (r.phase as { options: string[] }).options[0]);
+  for (let guard = 0; guard < 200; guard++) {
+    const ph = r.phase;
+    if (ph.kind === "dead" || ph.kind === "victory") return r;
+    if (ph.kind === "map") r = travel(r, reachable(r)[0]);
+    else if (ph.kind === "fight") r = finishFight(updateFight(r, autoFight(ph.duel)));
+    else if (ph.kind === "reward") r = takeReward(r, ph.cards[0] ?? null);
+    else if (ph.kind === "event") r = resolveEvent(r, 0);
+    else if (ph.kind === "harbor") r = harbor(r, "heal");
+    else if (ph.kind === "pickCard") r = pickCard(r, (ph.cards ?? r.deck).find((c) => c !== "D3") ?? null);
+    else if (ph.kind === "upgrade") r = applyUpgrade(r, { stat: "cunning" });
+    else throw new Error("Unbekannte Phase " + ph.kind);
+  }
+  throw new Error("Lauf endet nicht");
+}
+
+describe("Odyssee", () => {
+  it("erzeugt eine Seekarte mit erreichbaren Stationen bis zum Boss", () => {
+    const r = newRun(7);
+    expect(r.map).toHaveLength(LAYERS);
+    expect(r.map[0].every((n) => n.type === "kampf")).toBe(true);
+    expect(r.map[LAYERS - 1].some((n) => n.type === "hafen")).toBe(true);
+    for (let l = 0; l < LAYERS - 1; l++) for (const n of r.map[l]) expect(n.next.length).toBeGreaterThan(0);
+    expect(newRun(7).map).toEqual(r.map);
+  });
+
+  it("Start-Artefakt wird übernommen und erste Stationen sind wählbar", () => {
+    let r = newRun(3);
+    expect(r.phase.kind).toBe("start");
+    const a = (r.phase as { options: string[] }).options[1];
+    r = chooseStartArtifact(r, a);
+    expect(r.artifacts).toEqual([a]);
+    expect(reachable(r)).toEqual(["0-0", "0-1", "0-2"]);
+    r = travel(r, "0-1");
+    expect(r.phase.kind).toBe("fight");
+    expect(() => travel(r, "0-2")).toThrow();
+  });
+
+  it("Kampf kostet Leben je verlorener Arena, Belohnung erweitert das Deck", () => {
+    let r = chooseStartArtifact(newRun(11), newRun(11).phase.kind === "start" ? (newRun(11).phase as { options: string[] }).options[0] : "");
+    r = travel(r, "0-0");
+    const ph = r.phase as { duel: DuelState };
+    const done = autoFight(ph.duel);
+    r = finishFight(updateFight(r, done));
+    const lost = done.log.filter((x) => x.winner === 1).length;
+    const aigis = r.artifacts.includes("aigis") && lost > 0 ? 1 : 0;
+    const expected = lost - aigis + (done.result === 0 ? 0 : 2);
+    expect(10 - r.hp + (r.artifacts.includes("krug") && done.result === 0 && 10 - expected < 10 ? 1 : 0)).toBe(expected);
+    if (r.phase.kind === "reward" && r.phase.cards.length) {
+      const c = r.phase.cards[0];
+      r = takeReward(r, c);
+      expect(r.deck).toContain(c);
+    }
+  });
+
+  it("Schmiede verbessert Werte und Kosten", () => {
+    let r = chooseStartArtifact(newRun(5), (newRun(5).phase as { options: string[] }).options[0]);
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map" };
+    r = pickCard(r, "D3");
+    r = applyUpgrade(r, { stat: "strength" });
+    expect(r.mods.D3.stats?.strength).toBe(10);
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map" };
+    r = applyUpgrade(pickCard(r, "D3"), { cost: true });
+    expect(r.mods.D3.costDelta).toBe(-1);
+  });
+
+  it("Tempel entfernt Karten, aber nie den Helden", () => {
+    let r = chooseStartArtifact(newRun(5), (newRun(5).phase as { options: string[] }).options[0]);
+    r.phase = { kind: "pickCard", purpose: "remove", then: "map" };
+    expect(() => pickCard(r, "D3")).toThrow();
+    r = pickCard(r, "C3");
+    expect(r.deck).not.toContain("C3");
+  });
+
+  it("Bosskampf nutzt die Kyklopenhöhle in Runde 3", () => {
+    let r = chooseStartArtifact(newRun(9), (newRun(9).phase as { options: string[] }).options[0]);
+    r.pos = `${LAYERS - 1}-0`;
+    r = travel(r, "boss");
+    const d = (r.phase as { duel: DuelState }).duel;
+    expect(d.bossArena).toBe("kyklopenhoehle");
+    expect(nodeById(r, "boss").type).toBe("boss");
+    let s = mulligan(d, 0, []);
+    s = playRound(s, [aiPlay(s, 0, "held"), aiPlay(s, 1, "held")]);
+    if (s.phase !== "gameOver") s = playRound(s, [aiPlay(s, 0, "held"), aiPlay(s, 1, "held")]);
+    if (s.phase !== "gameOver") expect(s.arena).toBe("kyklopenhoehle");
+  });
+
+  it("ganze Läufe enden mit Sieg oder Niederlage", () => {
+    let wins = 0;
+    const N = 60;
+    for (let i = 1; i <= N; i++) {
+      const r = autoRun(i * 101);
+      expect(["dead", "victory"]).toContain(r.phase.kind);
+      if (r.phase.kind === "victory") wins++;
+    }
+    // Ein guter Spieler soll den ersten Akt oft, aber nicht immer schaffen
+    console.log(`Odyssee Akt 1: ${wins}/${N} Siege`);
+    expect(wins).toBeGreaterThan(N * 0.3);
+    expect(wins).toBeLessThan(N * 0.9);
+  });
+});

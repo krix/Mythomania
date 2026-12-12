@@ -7,6 +7,8 @@ import { STARTER_DECKS } from "../duel/data";
 import { newDuel, type DuelState } from "../duel/engine";
 import { CardsScreen } from "./CardsScreen";
 import { DuelScreen } from "./DuelScreen";
+import { OdysseyScreen } from "./OdysseyScreen";
+import { loadRun, newRun, saveRun, type RunState } from "../odyssey/run";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
 import { UpdateBanner } from "./UpdateBanner";
@@ -35,13 +37,33 @@ export function App() {
   const [game, setGame] = useState<GameState | null>(null);
   const [duel, setDuel] = useState<DuelState | null>(null);
   const [cards, setCards] = useState(false);
+  const [run, setRun] = useState<RunState | null>(null);
+  const [hasRun, setHasRun] = useState(() => loadRun() !== null);
 
   function updateSettings(s: Settings) {
     setSettings(s);
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   }
 
+  function startNewRun() {
+    const r = newRun(randomSeed());
+    saveRun(r);
+    setHasRun(true);
+    setRun(r);
+  }
+
+  function exitRun() {
+    setRun(null);
+    setHasRun(loadRun() !== null);
+  }
+
   function start() {
+    if (settings.mode === "odyssee") {
+      const saved = loadRun();
+      if (saved) setRun(saved);
+      else startNewRun();
+      return;
+    }
     if (settings.mode === "duel") {
       const mine = STARTER_DECKS.find((d) => d.id === settings.deck) ?? STARTER_DECKS[0];
       const others = STARTER_DECKS.filter((d) => d.id !== mine.id);
@@ -75,15 +97,17 @@ export function App() {
 
   return (
     <main className="app">
-      <UpdateBanner autoApply={!game && !duel && !cards} />
-      {cards ? (
+      <UpdateBanner autoApply={!game && !duel && !cards && !run} />
+      {run ? (
+        <OdysseyScreen key={run.seed} initial={run} onExit={exitRun} onNewRun={startNewRun} />
+      ) : cards ? (
         <CardsScreen onExit={() => setCards(false)} />
       ) : duel ? (
         <DuelScreen key={duel.rng} initial={duel} onExit={() => setDuel(null)} onRestart={start} />
       ) : game ? (
         <GameScreen key={game.seed} initial={game} onExit={() => setGame(null)} onRestart={start} />
       ) : (
-        <Menu settings={settings} onChange={updateSettings} onStart={start} onCards={() => setCards(true)} />
+        <Menu settings={settings} onChange={updateSettings} onStart={start} onCards={() => setCards(true)} hasRun={hasRun} onNewRun={startNewRun} />
       )}
     </main>
   );

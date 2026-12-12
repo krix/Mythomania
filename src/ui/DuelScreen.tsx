@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { aiPlay } from "../duel/ai";
 import { ABILITIES, ARENA_BY_ID } from "../duel/data";
 import {
@@ -6,7 +6,8 @@ import {
   MAX_ROUNDS,
   ambrosiaFor,
   canSupport,
-  cost,
+  cardOf,
+  costOf,
   estimateValue,
   mulligan,
   mustPlayExhausted,
@@ -28,7 +29,13 @@ const AI = 1;
 interface Props {
   initial: DuelState;
   onExit: () => void;
-  onRestart: () => void;
+  onRestart?: () => void;
+  /** Odyssee: Kampf beendet, weiter im Lauf. */
+  onFinish?: (s: DuelState) => void;
+  /** Odyssee: Zwischenstand speichern. */
+  onChange?: (s: DuelState) => void;
+  /** Zusatzinfo in der Kopfzeile, z. B. Leben. */
+  extraHud?: React.ReactNode;
 }
 
 function Laurels({ n }: { n: number }) {
@@ -74,6 +81,7 @@ function ArenaBanner({ s }: { s: DuelState }) {
 
 function HandCard({
   id,
+  cost,
   value,
   role,
   dimmed,
@@ -81,6 +89,7 @@ function HandCard({
   onInfo,
 }: {
   id: string;
+  cost: number;
   value: number | null;
   role: "champion" | "support" | null;
   dimmed: boolean;
@@ -94,8 +103,8 @@ function HandCard({
       <button type="button" className="hcard-main" onClick={onClick} disabled={!onClick}>
         <span className={`hcard-art realm-${c.realm}`}>
           <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
-          <span className="hcard-cost" title={`Kosten ${cost(id)} Ambrosia`}>
-            {cost(id)}
+          <span className="hcard-cost" title={`Kosten ${cost} Ambrosia`}>
+            {cost}
           </span>
           {value !== null && <span className="hcard-value">{value}</span>}
           {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
@@ -112,8 +121,12 @@ function HandCard({
   );
 }
 
-export function DuelScreen({ initial, onExit, onRestart }: Props) {
+export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, extraHud }: Props) {
   const [s, setS] = useState(initial);
+  useEffect(() => {
+    onChange?.(s);
+  }, [s, onChange]);
+  const cost = (id: string) => costOf(s, HUMAN, id);
   const [champ, setChamp] = useState<string | null>(null);
   const [support, setSupport] = useState<string | null>(null);
   const [swap, setSwap] = useState<string[]>([]);
@@ -186,7 +199,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
 
   const preview = champ
     ? exhausted
-      ? Math.floor(getCard(champ).stats[ARENA_BY_ID[s.arena].stat] / 2)
+      ? Math.floor(cardOf(s, HUMAN, champ).stats[ARENA_BY_ID[s.arena].stat] / 2)
       : estimateValue(s, HUMAN, champ, support)
     : null;
 
@@ -200,6 +213,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
       </button>
       <div className="hud-round">
         Runde {reveal ? reveal.round : s.round} / {MAX_ROUNDS}
+        {extraHud}
       </div>
       <div className="hud-players">
         <span>
@@ -226,6 +240,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
             <HandCard
               key={id}
               id={id}
+              cost={cost(id)}
               value={estimateValue(s, HUMAN, id)}
               role={null}
               dimmed={swap.includes(id)}
@@ -239,7 +254,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
             {swap.length ? `${swap.length} ${swap.length === 1 ? "Karte" : "Karten"} neu ziehen` : "Hand behalten"}
           </button>
         </div>
-        {detail && <Detail id={detail} onClose={() => setDetail(null)} />}
+        {detail && <Detail id={detail} card={cardOf(s, HUMAN, detail)} onClose={() => setDetail(null)} />}
       </div>
     );
   }
@@ -295,14 +310,20 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
               </li>
             ))}
           </ol>
-          <div className="choices">
-            <button type="button" className="primary" onClick={onRestart}>
-              Noch einmal
+          {onFinish ? (
+            <button type="button" className="primary" onClick={() => onFinish(s)}>
+              Weiter
             </button>
-            <button type="button" className="choice" onClick={onExit}>
-              Zum Menü
-            </button>
-          </div>
+          ) : (
+            <div className="choices">
+              <button type="button" className="primary" onClick={onRestart}>
+                Noch einmal
+              </button>
+              <button type="button" className="choice" onClick={onExit}>
+                Zum Menü
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -346,6 +367,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
             <HandCard
               key={id}
               id={id}
+              cost={cost(id)}
               value={estimateValue(s, HUMAN, id)}
               role={role}
               dimmed={!role && !playable}
@@ -366,16 +388,16 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
           {champ ? `Ausspielen (Wert ${preview})` : "Ausspielen"}
         </button>
       </div>
-      {detail && <Detail id={detail} onClose={() => setDetail(null)} />}
+      {detail && <Detail id={detail} card={cardOf(s, HUMAN, detail)} onClose={() => setDetail(null)} />}
     </div>
   );
 }
 
-function Detail({ id, onClose }: { id: string; onClose: () => void }) {
+function Detail({ id, card, onClose }: { id: string; card: ReturnType<typeof getCard>; onClose: () => void }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="detail" onClick={(e) => e.stopPropagation()}>
-        <CardView card={getCard(id)} ability={ABILITIES[id]} />
+        <CardView card={card} ability={ABILITIES[id]} />
         <button type="button" className="primary" onClick={onClose}>
           Schließen
         </button>

@@ -14,7 +14,7 @@ export function CardsScreen({ onExit }: Props) {
     id,
     name,
     cards: CARDS.filter((c) => c.quartet === id),
-  }));
+  })).filter((g) => g.cards.length > 0);
   const card = open ? CARDS.find((c) => c.id === open)! : null;
 
   return (
