@@ -618,3 +618,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .deck-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .deck-bar i { display: block; height: 100%; background: var(--gold); }
 .deck-stats b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.hcard-tag { font-size: 0.6rem; }
+.hcard-tag.tag-ok { background: rgba(160, 240, 170, 0.95); color: #12331a; }
+.hcard-tag.tag-no { background: rgba(230, 230, 230, 0.9); color: #333; }
+.hcard-soft { opacity: 0.75; filter: grayscale(0.5); }

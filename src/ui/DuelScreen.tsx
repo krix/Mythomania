@@ -20,7 +20,9 @@ import {
 } from "../duel/engine";
 import { getCard } from "../engine/cards";
 import { STAT_LABELS } from "../engine/types";
-import { CardView, REALM_ICON, STAT_ICON } from "./CardView";
+import { CLASS_LABEL, CardView, REALM_ICON, STAT_ICON } from "./CardView";
+
+const REALM_NAME = { himmel: "Himmel", meer: "Meer", erde: "Erde", unterwelt: "Unterwelt" } as const;
 import { RevealView, explain } from "./RevealView";
 
 const HUMAN = 0;
@@ -88,7 +90,9 @@ function HandCard({
   onClick,
   onInfo,
   variant,
+  tag,
 }: {
+  tag?: { text: string; ok: boolean } | null;
   id: string;
   variant?: "worn" | "foil";
   cost: number;
@@ -101,7 +105,7 @@ function HandCard({
   const c = getCard(id);
   const ability = ABILITIES[id];
   return (
-    <div className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : ""}`}>
+    <div className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}>
       <button type="button" className="hcard-main" onClick={onClick} disabled={!onClick}>
         <span className={`hcard-art realm-${c.realm}`}>
           <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
@@ -110,6 +114,7 @@ function HandCard({
           </span>
           {variant && <span className="variant-badge" title={variant === "foil" ? "Foliiert" : "Abgenutzt"}>{variant === "foil" ? "✦" : "≈"}</span>}
           {value !== null && <span className="hcard-value">{value}</span>}
+          {!role && tag && <span className={`hcard-role hcard-tag ${tag.ok ? "tag-ok" : "tag-no"}`}>{tag.text}</span>}
           {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
         </span>
         <span className="hcard-name">
@@ -339,7 +344,16 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   if (hint) prompt = hint;
   else if (exhausted) prompt = "Keine Karte bezahlbar. Spiele deine billigste Karte mit halbem Wert.";
   else if (!champ) prompt = "Wähle deinen Champion. Die Zahl zeigt seinen Wert in dieser Arena.";
-  else if (!support) prompt = "Optional: eine Verstärkung aus demselben Reich oder derselben Klasse (+10).";
+  else if (!support) {
+    const cc = getCard(champ);
+    const others = me.hand.filter((id) => id !== champ);
+    const fits = others.filter((id) => canSupport(champ, id));
+    const ok = fits.filter((id) => cost(champ) + cost(id) <= amb);
+    if (ok.length) prompt = `Optional: Verstärkung antippen (+10). Möglich: ${ok.map((id) => getCard(id).name).join(", ")}.`;
+    else if (fits.length) prompt = `Es gibt passende Verstärkungen, aber sie sind zu teuer (noch ${amb - cost(champ)} Ambrosia übrig).`;
+    else
+      prompt = `Keine Verstärkung möglich: Sie braucht dasselbe Reich (${REALM_NAME[cc.realm]}) oder dieselbe Klasse (${CLASS_LABEL[cc.class]}) wie ${cc.name}.`;
+  }
   else prompt = "Bereit? Dann spiel aus.";
   const champAbility = champ ? ABILITIES[champ] : null;
 
@@ -366,6 +380,12 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       <div className="hand">
         {me.hand.map((id) => {
           const role = id === champ ? "champion" : id === support ? "support" : null;
+          let tag: { text: string; ok: boolean } | null = null;
+          if (champ && !support && !exhausted && !role) {
+            if (!canSupport(champ, id)) tag = { text: "passt nicht", ok: false };
+            else if (cost(champ) + cost(id) > amb) tag = { text: "zu teuer", ok: false };
+            else tag = { text: "+10 möglich", ok: true };
+          }
           const playable = exhausted ? cost(id) === Math.min(...me.hand.map(cost)) : cost(id) <= amb;
           return (
             <HandCard
@@ -375,6 +395,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               value={estimateValue(s, HUMAN, id)}
               role={role}
               dimmed={!role && !playable}
+              tag={tag}
               onClick={() => tap(id)}
               onInfo={() => setDetail(id)}
               variant={s.players[HUMAN].mods?.[id]?.variant}
