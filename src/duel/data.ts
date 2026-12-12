@@ -59,7 +59,7 @@ export const ARENAS: Arena[] = [
 export const BOSS_ARENAS: Arena[] = [
   {
     id: "kyklopenhoehle",
-    name: "Höhle des Kyklopen",
+    name: "Höhle des Zyklopen",
     stat: "strength",
     rule: "Figuren mit List ab 75 +20",
     bonus: (c) => (c.stats.cunning >= 75 ? 20 : 0),

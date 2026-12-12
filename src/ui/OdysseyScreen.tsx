@@ -216,7 +216,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     body = (
       <>
         {msg}
-        <p className="muted center">Akt 1: Die Insel der Kyklopen. Wähle deine nächste Station.</p>
+        <p className="muted center">Akt 1: Die Insel der Zyklopen. Wähle deine nächste Station.</p>
         <SeaMap r={r} onTravel={(id) => set(travel(r, id))} />
       </>
     );
@@ -369,7 +369,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <section className="panel run-panel result">
         <h2>Polyphem ist besiegt!</h2>
         <p>
-          Mit List statt Kraft entkommt Odysseus aus der Höhle des Kyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
+          Mit List statt Kraft entkommt Odysseus aus der Höhle des Zyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
           gewonnen, {r.hp} Leben übrig.
         </p>
         <p className="muted">Akt 1 ist geschafft. Die weitere Reise nach Ithaka folgt in einem der nächsten Updates.</p>
