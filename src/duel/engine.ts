@@ -276,6 +276,8 @@ interface Ctx {
   arena: Arena;
   champs: [Card, Card];
   supports: [Card | null, Card | null];
+  /** Gespielte, aber durch Poseidon aufgehobene Verstärkungen. */
+  blocked: [Card | null, Card | null];
   /** Fähigkeiten des Champions sind aktiv (nicht durch Perseus blockiert). */
   active: [boolean, boolean];
   exhausted: [boolean, boolean];
@@ -294,6 +296,8 @@ function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
   b.push(...artifactBonus(ctx.s, p, ctx.arena));
   const sup = ctx.supports[p];
   if (sup) b.push({ label: `Verstärkung ${sup.name}`, amount: sup.id === "F2" ? 20 : 10 });
+  const blocked = ctx.blocked[p];
+  if (blocked) b.push({ label: `Verstärkung ${blocked.name} (Erdbeben)`, amount: 0, byOpponent: "Poseidon" });
   // eigene Fähigkeiten
   if (ctx.active[p]) {
     if (c.id === "F4") b.push({ label: "Urgewalt", amount: 10 });
@@ -449,6 +453,10 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     supports: [
       supportIds[0] && supportCounts[0] ? cardOf(s, 0, supportIds[0]) : null,
       supportIds[1] && supportCounts[1] ? cardOf(s, 1, supportIds[1]) : null,
+    ],
+    blocked: [
+      supportIds[0] && !supportCounts[0] ? cardOf(s, 0, supportIds[0]) : null,
+      supportIds[1] && !supportCounts[1] ? cardOf(s, 1, supportIds[1]) : null,
     ],
     active,
     exhausted,

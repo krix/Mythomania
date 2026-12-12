@@ -151,6 +151,13 @@ describe("Fähigkeiten", () => {
   it("Poseidon: gegnerische Verstärkung zählt nicht", () => {
     const s = play(setup({ hands: [["A2"], ["C3", "E3"]], arena: "wagenrennen" }), { champion: "A2" }, { champion: "C3", support: "E3" });
     expect(last(s).sides[1].value).toBe(85);
+    expect(last(s).sides[1].breakdown.some((b) => b.label.includes("Erdbeben") && b.amount === 0)).toBe(true);
+  });
+
+  it("Verstärkung zählt +10 und steht in der Wertrechnung", () => {
+    const s = play(setup({ hands: [["C3", "B3"], ["E3"]], arena: "wagenrennen" }), { champion: "C3", support: "B3" }, { champion: "E3" });
+    expect(last(s).sides[0].value).toBe(85 + 10);
+    expect(last(s).sides[0].breakdown.map((b) => b.label)).toContain("Verstärkung Artemis");
   });
 
   it("Hades holt die teuerste Karte aus dem Ablagestapel", () => {
