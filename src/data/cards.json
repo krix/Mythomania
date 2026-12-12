@@ -155,7 +155,7 @@
         "fame": 78
       },
       "ability": null,
-      "mythText": "Gott des Lichts, der Musik und des Bogens. Sein Pfeil traf Achilleus an der Ferse."
+      "mythText": "Gott des Lichts, der Musik und des Bogens. Sein Pfeil traf Achilles an der Ferse."
     },
     {
       "id": "B3",
@@ -293,7 +293,7 @@
     {
       "id": "D2",
       "slug": "achilleus",
-      "name": "Achilleus",
+      "name": "Achilles",
       "quartet": "helden",
       "class": "held",
       "realm": "erde",
@@ -535,7 +535,7 @@
         "fame": 70
       },
       "ability": null,
-      "mythText": "Weiser Kentaur und Lehrer vieler Helden. Er unterrichtete Achilleus und Herakles."
+      "mythText": "Weiser Kentaur und Lehrer vieler Helden. Er unterrichtete Achilles und Herakles."
     },
     {
       "id": "G3",

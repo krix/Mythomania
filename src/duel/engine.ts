@@ -255,13 +255,13 @@ const sum = (b: SideResult["breakdown"]) => b.reduce((t, x) => t + x.amount, 0);
 /** Vergleich inkl. Sonderregeln. Liefert Gewinner oder null und ggf. ein Ereignis. */
 function compare(ctx: Ctx, values: [number, number], events: string[]): 0 | 1 | null {
   const [a, b] = ctx.champs;
-  // Ferse: Achilleus verliert immer gegen Apollon; Sonnenpfeil schlägt Achilleus
+  // Ferse: Achilles verliert immer gegen Apollon; Sonnenpfeil schlägt Achilles
   for (const p of [0, 1] as const) {
     const o = (1 - p) as 0 | 1;
     const me = ctx.champs[p];
     const them = ctx.champs[o];
     if (me.id === "B2" && them.id === "D2" && (ctx.active[p] || ctx.active[o])) {
-      events.push("Sonnenpfeil: Apollon trifft Achilleus an der Ferse.");
+      events.push("Sonnenpfeil: Apollon trifft Achilles an der Ferse.");
       return p;
     }
   }

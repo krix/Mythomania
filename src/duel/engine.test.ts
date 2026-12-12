@@ -160,7 +160,7 @@ describe("Fähigkeiten", () => {
     expect(s.players[0].hand).toContain("F4");
   });
 
-  it("Achilleus +20 in Stärke-Arenen, verliert immer gegen Apollon", () => {
+  it("Achilles +20 in Stärke-Arenen, verliert immer gegen Apollon", () => {
     const s = play(setup({ hands: [["D2"], ["F2"]], arena: "troja" }), { champion: "D2" }, { champion: "F2" });
     expect(last(s).sides[0].value).toBe(94 + 5 + 20);
     expect(last(s).winner).toBe(0);

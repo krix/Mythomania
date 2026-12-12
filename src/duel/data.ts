@@ -81,7 +81,7 @@ export const ABILITIES: Record<string, Ability> = {
   F3: { name: "Feuerraub", text: "Bei Sieg: In der nächsten Runde +1 Ambrosia." },
   A4: { name: "Eifersucht", text: "Ein gegnerischer Gott als Champion hat −10." },
   B1: { name: "Weitblick", text: "Du siehst die nächsten 2 Arenen." },
-  B2: { name: "Sonnenpfeil", text: "+10 in Ruhm-Arenen. Schlägt Achilleus immer." },
+  B2: { name: "Sonnenpfeil", text: "+10 in Ruhm-Arenen. Schlägt Achilles immer." },
   B4: { name: "Kriegsrausch", text: "+15, wenn du die letzte Arena verloren hast." },
   C1: { name: "Götterbote", text: "Beim Aufdecken: Ziehe 1 Karte." },
   D4: { name: "Spiegelschild", text: "Fähigkeiten des gegnerischen Champions wirken nicht." },
@@ -113,7 +113,7 @@ export const STARTER_DECKS: StarterDeck[] = [
     id: "helden",
     name: "Helden und Kreaturen",
     description: "Stärke und Tempo, mit Herakles",
-    // Herakles, Achilleus, Odysseus, Perseus, Pegasus, Chiron, Artemis, Atlas, Prometheus, Hermes, Athene, Minotauros, Sphinx, Eros, Phönix
+    // Herakles, Achilles, Odysseus, Perseus, Pegasus, Chiron, Artemis, Atlas, Prometheus, Hermes, Athene, Minotauros, Sphinx, Eros, Phönix
     cards: ["D1", "D2", "D3", "D4", "G1", "G2", "B3", "F2", "F3", "C1", "B1", "E3", "G3", "C4", "G4"],
   },
   {
