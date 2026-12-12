@@ -3,9 +3,10 @@ import { STARTER_DECKS } from "./data";
 import { mulligan, newDuel, playRound, type DuelState } from "./engine";
 import type { AiLevel } from "../engine/types";
 
-export function playAiDuel(seed: number, deckA: string[], deckB: string[], a: AiLevel, b: AiLevel): DuelState {
+export function playAiDuel(seed: number, deckA: string[], deckB: string[], a: AiLevel, b: AiLevel, noReshuffle = true): DuelState {
   let s = newDuel({
     seed,
+    noReshuffle,
     players: [
       { name: "A", kind: "ai", aiLevel: a, deck: deckA },
       { name: "B", kind: "ai", aiLevel: b, deck: deckB },

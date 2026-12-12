@@ -178,6 +178,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [seen, setSeen] = useState<{ round: number; arena: string } | null>(null);
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [flip, setFlip] = useState<string | null>(null);
+  const [playedOpen, setPlayedOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [revealDone, setRevealDone] = useState(true);
 
@@ -424,7 +425,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       <div className="opponent">
         <span>
           {them.name}: {them.hand.length} Handkarten, {them.deck.length} im Stapel
-        </span>
+        </span>{" "}
+        <button type="button" className="link" onClick={() => setPlayedOpen(true)}>
+          Gespielt ({me.discard.length + them.discard.length})
+        </button>
       </div>
       <div className="ambrosia" aria-label={`Ambrosia ${spent} von ${amb}`}>
         <span className="ambrosia-label">Ambrosia</span>
@@ -481,6 +485,32 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
             : "Ausspielen"}
         </button>
       </div>
+      {playedOpen && (
+        <div className="overlay" onClick={() => setPlayedOpen(false)}>
+          <div className="panel played-panel" onClick={(e) => e.stopPropagation()}>
+            <h2>Bereits gespielt</h2>
+            {s.noReshuffle && <p className="muted">Gespielte Karten bleiben bis zum Ende des Duells draußen.</p>}
+            {[me, them].map((pl, idx) => (
+              <div key={idx}>
+                <h3>
+                  {idx === 0 ? "Du" : pl.name} ({pl.discard.length})
+                </h3>
+                <div className="played-chips">
+                  {pl.discard.length === 0 && <span className="muted">Noch nichts</span>}
+                  {pl.discard.map((id) => (
+                    <span key={id} className={`chip card-${getCard(id).class}`}>
+                      {getCard(id).name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <button type="button" className="primary" onClick={() => setPlayedOpen(false)}>
+              Schließen
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

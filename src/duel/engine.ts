@@ -88,6 +88,8 @@ export interface DuelState {
   result: 0 | 1 | null;
   /** Boss-Arena, die den zweiten Schauplatz (Runde 3 und 4) übernimmt (Odyssee). */
   bossArena?: string;
+  /** Gespielte Karten bleiben für den Rest des Duells draußen (Heldenduell). */
+  noReshuffle?: boolean;
   log: RoundResult[];
 }
 
@@ -188,6 +190,8 @@ function draw(s: DuelState, p: number, n: number) {
   for (let i = 0; i < n; i++) {
     if (pl.deck.length === 0) {
       if (pl.discard.length === 0) return;
+      // Verbrauchsregel: gespielte Karten bleiben draußen, solange noch Handkarten da sind
+      if (s.noReshuffle && pl.hand.length > 0) return;
       pl.deck = shuffleInPlace(s, pl.discard);
       pl.discard = [];
     }
@@ -222,6 +226,8 @@ export interface NewDuelConfig {
     PlayerConfig,
   ];
   bossArena?: string;
+  /** Gespielte Karten werden im selben Duell nicht wieder gemischt (Heldenduell). */
+  noReshuffle?: boolean;
 }
 
 export interface PlayerConfig {
@@ -261,6 +267,7 @@ export function newDuel(cfg: NewDuelConfig): DuelState {
     result: null,
     log: [],
     bossArena: cfg.bossArena,
+    noReshuffle: cfg.noReshuffle,
   };
   s.arenaDeck = shuffleInPlace(s, ARENAS.map((a) => a.id));
   for (const p of [0, 1]) {
