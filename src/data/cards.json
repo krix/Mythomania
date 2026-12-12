@@ -1,0 +1,655 @@
+{
+  "version": "0.1.0",
+  "stats": [
+    "strength",
+    "magic",
+    "cunning",
+    "speed",
+    "terror",
+    "fame"
+  ],
+  "quartets": [
+    {
+      "id": "grosse-drei",
+      "name": "Die Großen Drei"
+    },
+    {
+      "id": "olympier",
+      "name": "Olympier"
+    },
+    {
+      "id": "boten-trickser",
+      "name": "Boten und Trickser"
+    },
+    {
+      "id": "helden",
+      "name": "Helden"
+    },
+    {
+      "id": "monster",
+      "name": "Monster"
+    },
+    {
+      "id": "titanen",
+      "name": "Titanen"
+    },
+    {
+      "id": "fabelwesen",
+      "name": "Fabelwesen"
+    },
+    {
+      "id": "unterwelt",
+      "name": "Unterwelt"
+    }
+  ],
+  "cards": [
+    {
+      "id": "A1",
+      "slug": "zeus",
+      "name": "Zeus",
+      "quartet": "grosse-drei",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "legendaer",
+      "stats": {
+        "strength": 78,
+        "magic": 97,
+        "cunning": 48,
+        "speed": 70,
+        "terror": 72,
+        "fame": 99
+      },
+      "ability": "blitz",
+      "mythText": "Herrscher des Olymp und Gott des Himmels. Er schleudert Blitze, die ihm die Kyklopen geschmiedet haben."
+    },
+    {
+      "id": "A2",
+      "slug": "poseidon",
+      "name": "Poseidon",
+      "quartet": "grosse-drei",
+      "class": "gott",
+      "realm": "meer",
+      "rarity": "episch",
+      "stats": {
+        "strength": 84,
+        "magic": 88,
+        "cunning": 48,
+        "speed": 62,
+        "terror": 78,
+        "fame": 80
+      },
+      "ability": null,
+      "mythText": "Gott des Meeres und der Erdbeben. Mit seinem Dreizack lässt er Quellen sprudeln und Wellen toben."
+    },
+    {
+      "id": "A3",
+      "slug": "hades",
+      "name": "Hades",
+      "quartet": "grosse-drei",
+      "class": "gott",
+      "realm": "unterwelt",
+      "rarity": "episch",
+      "stats": {
+        "strength": 76,
+        "magic": 90,
+        "cunning": 70,
+        "speed": 45,
+        "terror": 88,
+        "fame": 70
+      },
+      "ability": null,
+      "mythText": "Herr der Unterwelt und Bruder von Zeus. Wer sein Reich betritt, kehrt fast nie zurück."
+    },
+    {
+      "id": "A4",
+      "slug": "hera",
+      "name": "Hera",
+      "quartet": "grosse-drei",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "selten",
+      "stats": {
+        "strength": 45,
+        "magic": 82,
+        "cunning": 85,
+        "speed": 50,
+        "terror": 55,
+        "fame": 72
+      },
+      "ability": null,
+      "mythText": "Königin der Götter und Hüterin der Ehe. Sie ist klug, stolz und straft jeden, der sie kränkt."
+    },
+    {
+      "id": "B1",
+      "slug": "athene",
+      "name": "Athene",
+      "quartet": "olympier",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "selten",
+      "stats": {
+        "strength": 55,
+        "magic": 70,
+        "cunning": 95,
+        "speed": 58,
+        "terror": 47,
+        "fame": 80
+      },
+      "ability": null,
+      "mythText": "Göttin der Weisheit und der klugen Kriegsführung. Sie sprang in voller Rüstung aus dem Kopf des Zeus."
+    },
+    {
+      "id": "B2",
+      "slug": "apollon",
+      "name": "Apollon",
+      "quartet": "olympier",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "selten",
+      "stats": {
+        "strength": 60,
+        "magic": 84,
+        "cunning": 62,
+        "speed": 80,
+        "terror": 45,
+        "fame": 78
+      },
+      "ability": null,
+      "mythText": "Gott des Lichts, der Musik und des Bogens. Sein Pfeil traf Achilleus an der Ferse."
+    },
+    {
+      "id": "B3",
+      "slug": "artemis",
+      "name": "Artemis",
+      "quartet": "olympier",
+      "class": "gott",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 55,
+        "magic": 55,
+        "cunning": 60,
+        "speed": 88,
+        "terror": 45,
+        "fame": 70
+      },
+      "ability": null,
+      "mythText": "Göttin der Jagd und Zwillingsschwester des Apollon. Sie streift mit ihren Hunden durch die Wälder."
+    },
+    {
+      "id": "B4",
+      "slug": "ares",
+      "name": "Ares",
+      "quartet": "olympier",
+      "class": "gott",
+      "realm": "erde",
+      "rarity": "selten",
+      "stats": {
+        "strength": 90,
+        "magic": 45,
+        "cunning": 30,
+        "speed": 70,
+        "terror": 86,
+        "fame": 72
+      },
+      "ability": null,
+      "mythText": "Gott des wilden Krieges. Selbst die anderen Götter fürchten seinen Zorn."
+    },
+    {
+      "id": "C1",
+      "slug": "hermes",
+      "name": "Hermes",
+      "quartet": "boten-trickser",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "selten",
+      "stats": {
+        "strength": 25,
+        "magic": 62,
+        "cunning": 88,
+        "speed": 99,
+        "terror": 22,
+        "fame": 76
+      },
+      "ability": "goetterbote",
+      "mythText": "Bote der Götter mit Flügelschuhen. Schon am Tag seiner Geburt stahl er die Rinder des Apollon."
+    },
+    {
+      "id": "C2",
+      "slug": "dionysos",
+      "name": "Dionysos",
+      "quartet": "boten-trickser",
+      "class": "gott",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 45,
+        "magic": 86,
+        "cunning": 70,
+        "speed": 45,
+        "terror": 55,
+        "fame": 62
+      },
+      "ability": null,
+      "mythText": "Gott des Weines und der Feste. Wer ihn verspottet, verfällt seinem Wahn."
+    },
+    {
+      "id": "C3",
+      "slug": "pan",
+      "name": "Pan",
+      "quartet": "boten-trickser",
+      "class": "gott",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 52,
+        "magic": 60,
+        "cunning": 70,
+        "speed": 85,
+        "terror": 12,
+        "fame": 52
+      },
+      "ability": null,
+      "mythText": "Hirtengott mit Bocksbeinen und Flöte. Sein plötzlicher Schrei gab der Panik ihren Namen."
+    },
+    {
+      "id": "C4",
+      "slug": "eros",
+      "name": "Eros",
+      "quartet": "boten-trickser",
+      "class": "gott",
+      "realm": "himmel",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 20,
+        "magic": 80,
+        "cunning": 75,
+        "speed": 85,
+        "terror": 10,
+        "fame": 65
+      },
+      "ability": null,
+      "mythText": "Gott der Liebe mit Pfeil und Bogen. Wen sein goldener Pfeil trifft, der verliebt sich sofort."
+    },
+    {
+      "id": "D1",
+      "slug": "herakles",
+      "name": "Herakles",
+      "quartet": "helden",
+      "class": "held",
+      "realm": "erde",
+      "rarity": "legendaer",
+      "stats": {
+        "strength": 99,
+        "magic": 22,
+        "cunning": 48,
+        "speed": 72,
+        "terror": 65,
+        "fame": 98
+      },
+      "ability": null,
+      "mythText": "Stärkster aller Helden und Sohn des Zeus. Er bestand zwölf Arbeiten, die als unmöglich galten."
+    },
+    {
+      "id": "D2",
+      "slug": "achilleus",
+      "name": "Achilleus",
+      "quartet": "helden",
+      "class": "held",
+      "realm": "erde",
+      "rarity": "episch",
+      "stats": {
+        "strength": 94,
+        "magic": 15,
+        "cunning": 50,
+        "speed": 92,
+        "terror": 70,
+        "fame": 90
+      },
+      "ability": "ferse",
+      "mythText": "Größter Krieger vor Troja. Seine Mutter tauchte ihn in den Styx, nur die Ferse blieb verwundbar."
+    },
+    {
+      "id": "D3",
+      "slug": "odysseus",
+      "name": "Odysseus",
+      "quartet": "helden",
+      "class": "held",
+      "realm": "meer",
+      "rarity": "episch",
+      "stats": {
+        "strength": 62,
+        "magic": 12,
+        "cunning": 99,
+        "speed": 60,
+        "terror": 40,
+        "fame": 88
+      },
+      "ability": "trojanisches-pferd",
+      "mythText": "König von Ithaka und listigster aller Helden. Sein hölzernes Pferd brachte Troja zu Fall."
+    },
+    {
+      "id": "D4",
+      "slug": "perseus",
+      "name": "Perseus",
+      "quartet": "helden",
+      "class": "held",
+      "realm": "erde",
+      "rarity": "selten",
+      "stats": {
+        "strength": 72,
+        "magic": 40,
+        "cunning": 75,
+        "speed": 86,
+        "terror": 50,
+        "fame": 82
+      },
+      "ability": null,
+      "mythText": "Sohn des Zeus, der Medusa besiegte. Er nutzte einen spiegelnden Schild, um ihren Blick zu meiden."
+    },
+    {
+      "id": "E1",
+      "slug": "medusa",
+      "name": "Medusa",
+      "quartet": "monster",
+      "class": "monster",
+      "realm": "meer",
+      "rarity": "episch",
+      "stats": {
+        "strength": 48,
+        "magic": 82,
+        "cunning": 58,
+        "speed": 40,
+        "terror": 97,
+        "fame": 85
+      },
+      "ability": "versteinernder-blick",
+      "mythText": "Gorgone mit Schlangen statt Haaren. Wer ihr in die Augen sieht, wird zu Stein."
+    },
+    {
+      "id": "E2",
+      "slug": "hydra",
+      "name": "Hydra",
+      "quartet": "monster",
+      "class": "monster",
+      "realm": "meer",
+      "rarity": "selten",
+      "stats": {
+        "strength": 84,
+        "magic": 40,
+        "cunning": 18,
+        "speed": 35,
+        "terror": 91,
+        "fame": 80
+      },
+      "ability": "nachwachsende-koepfe",
+      "mythText": "Vielköpfige Wasserschlange aus dem Sumpf von Lerna. Für jeden abgeschlagenen Kopf wachsen zwei nach."
+    },
+    {
+      "id": "E3",
+      "slug": "minotauros",
+      "name": "Minotauros",
+      "quartet": "monster",
+      "class": "monster",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 92,
+        "magic": 5,
+        "cunning": 12,
+        "speed": 60,
+        "terror": 88,
+        "fame": 78
+      },
+      "ability": null,
+      "mythText": "Halb Mensch, halb Stier. Er haust im Labyrinth des Königs Minos auf Kreta."
+    },
+    {
+      "id": "E4",
+      "slug": "kerberos",
+      "name": "Kerberos",
+      "quartet": "monster",
+      "class": "monster",
+      "realm": "unterwelt",
+      "rarity": "selten",
+      "stats": {
+        "strength": 82,
+        "magic": 30,
+        "cunning": 25,
+        "speed": 66,
+        "terror": 94,
+        "fame": 72
+      },
+      "ability": null,
+      "mythText": "Dreiköpfiger Höllenhund am Tor der Unterwelt. Er lässt jeden hinein, aber niemanden hinaus."
+    },
+    {
+      "id": "F1",
+      "slug": "kronos",
+      "name": "Kronos",
+      "quartet": "titanen",
+      "class": "titan",
+      "realm": "erde",
+      "rarity": "legendaer",
+      "stats": {
+        "strength": 95,
+        "magic": 86,
+        "cunning": 80,
+        "speed": 45,
+        "terror": 92,
+        "fame": 80
+      },
+      "ability": null,
+      "mythText": "Anführer der Titanen und Vater des Zeus. Aus Angst vor seinen Kindern verschlang er sie."
+    },
+    {
+      "id": "F2",
+      "slug": "atlas",
+      "name": "Atlas",
+      "quartet": "titanen",
+      "class": "titan",
+      "realm": "himmel",
+      "rarity": "selten",
+      "stats": {
+        "strength": 100,
+        "magic": 30,
+        "cunning": 30,
+        "speed": 15,
+        "terror": 60,
+        "fame": 75
+      },
+      "ability": null,
+      "mythText": "Titan, der zur Strafe das Himmelsgewölbe trägt. Herakles nahm ihm die Last einmal kurz ab."
+    },
+    {
+      "id": "F3",
+      "slug": "prometheus",
+      "name": "Prometheus",
+      "quartet": "titanen",
+      "class": "titan",
+      "realm": "erde",
+      "rarity": "episch",
+      "stats": {
+        "strength": 70,
+        "magic": 75,
+        "cunning": 94,
+        "speed": 50,
+        "terror": 30,
+        "fame": 85
+      },
+      "ability": "feuerraub",
+      "mythText": "Titan, der den Göttern das Feuer stahl und es den Menschen brachte. Dafür wurde er an einen Felsen geschmiedet."
+    },
+    {
+      "id": "F4",
+      "slug": "typhon",
+      "name": "Typhon",
+      "quartet": "titanen",
+      "class": "titan",
+      "realm": "unterwelt",
+      "rarity": "legendaer",
+      "stats": {
+        "strength": 94,
+        "magic": 85,
+        "cunning": 35,
+        "speed": 70,
+        "terror": 100,
+        "fame": 68
+      },
+      "ability": null,
+      "mythText": "Gewaltigstes Ungeheuer der Sagen mit hundert Drachenköpfen. Selbst die Götter flohen vor ihm."
+    },
+    {
+      "id": "G1",
+      "slug": "pegasus",
+      "name": "Pegasus",
+      "quartet": "fabelwesen",
+      "class": "kreatur",
+      "realm": "himmel",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 55,
+        "magic": 40,
+        "cunning": 30,
+        "speed": 97,
+        "terror": 20,
+        "fame": 72
+      },
+      "ability": null,
+      "mythText": "Geflügeltes Pferd, das aus Medusas Blut entstand. Wo sein Huf den Boden traf, sprang eine Quelle hervor."
+    },
+    {
+      "id": "G2",
+      "slug": "chiron",
+      "name": "Chiron",
+      "quartet": "fabelwesen",
+      "class": "kreatur",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 65,
+        "magic": 60,
+        "cunning": 88,
+        "speed": 75,
+        "terror": 30,
+        "fame": 70
+      },
+      "ability": null,
+      "mythText": "Weiser Kentaur und Lehrer vieler Helden. Er unterrichtete Achilleus und Herakles."
+    },
+    {
+      "id": "G3",
+      "slug": "sphinx",
+      "name": "Sphinx",
+      "quartet": "fabelwesen",
+      "class": "monster",
+      "realm": "erde",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 55,
+        "magic": 65,
+        "cunning": 90,
+        "speed": 35,
+        "terror": 72,
+        "fame": 58
+      },
+      "ability": null,
+      "mythText": "Löwe mit Frauenkopf und Flügeln. Wer ihr Rätsel nicht lösen konnte, wurde gefressen."
+    },
+    {
+      "id": "G4",
+      "slug": "phoenix",
+      "name": "Phönix",
+      "quartet": "fabelwesen",
+      "class": "kreatur",
+      "realm": "himmel",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 40,
+        "magic": 88,
+        "cunning": 45,
+        "speed": 85,
+        "terror": 45,
+        "fame": 68
+      },
+      "ability": null,
+      "mythText": "Feuervogel, der alle paar hundert Jahre verbrennt. Aus seiner Asche steigt er neu geboren auf."
+    },
+    {
+      "id": "H1",
+      "slug": "persephone",
+      "name": "Persephone",
+      "quartet": "unterwelt",
+      "class": "gott",
+      "realm": "unterwelt",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 35,
+        "magic": 84,
+        "cunning": 72,
+        "speed": 52,
+        "terror": 55,
+        "fame": 66
+      },
+      "ability": null,
+      "mythText": "Tochter der Demeter und Königin der Unterwelt. Ihre Rückkehr zur Erde bringt jedes Jahr den Frühling."
+    },
+    {
+      "id": "H2",
+      "slug": "charon",
+      "name": "Charon",
+      "quartet": "unterwelt",
+      "class": "kreatur",
+      "realm": "unterwelt",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 50,
+        "magic": 65,
+        "cunning": 50,
+        "speed": 25,
+        "terror": 86,
+        "fame": 60
+      },
+      "ability": null,
+      "mythText": "Fährmann über den Fluss Styx. Für die Überfahrt verlangt er eine Münze."
+    },
+    {
+      "id": "H3",
+      "slug": "hekate",
+      "name": "Hekate",
+      "quartet": "unterwelt",
+      "class": "titan",
+      "realm": "unterwelt",
+      "rarity": "selten",
+      "stats": {
+        "strength": 35,
+        "magic": 96,
+        "cunning": 80,
+        "speed": 55,
+        "terror": 75,
+        "fame": 62
+      },
+      "ability": null,
+      "mythText": "Titanin der Magie, der Wegkreuzungen und der Nacht. Sie trägt Fackeln durch die Dunkelheit."
+    },
+    {
+      "id": "H4",
+      "slug": "erinnyen",
+      "name": "Erinnyen",
+      "quartet": "unterwelt",
+      "class": "monster",
+      "realm": "unterwelt",
+      "rarity": "gewoehnlich",
+      "stats": {
+        "strength": 40,
+        "magic": 68,
+        "cunning": 50,
+        "speed": 78,
+        "terror": 88,
+        "fame": 48
+      },
+      "ability": null,
+      "mythText": "Drei Rachegöttinnen mit Schlangenhaar. Sie verfolgen jeden, der ein schweres Unrecht begangen hat."
+    }
+  ]
+}
