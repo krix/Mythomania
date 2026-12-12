@@ -282,7 +282,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .drop { color: #7fd8ff; font-size: 1.2rem; text-shadow: 0 0 8px rgba(127, 216, 255, 0.7); }
 .drop.used { color: rgba(127, 216, 255, 0.2); text-shadow: none; }
 .ambrosia-count { font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
-.hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.hand { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .hcard {
   position: relative; border-radius: 12px; padding: 4px; background: var(--bronze); --cls: #d4a63a;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); transition: transform 0.12s;
@@ -436,7 +436,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .legend p { margin: 0; line-height: 1.5; font-size: 0.92rem; }
 .overlay { overflow-y: auto; align-items: flex-start; }
 @media (max-width: 640px) {
-  .lex-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .lex-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .lex-tile { padding: 3px; border-radius: 9px; }
   .lex-name { font-size: 0.68rem; padding: 1px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lex-sub { display: none; }
@@ -499,7 +499,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .station-icon { width: 40px; height: 40px; font-size: 19px; }
   .station-name { font-size: 0.62rem; }
   .reward-grid { gap: 6px; }
-  .deck-grid { grid-template-columns: repeat(4, 1fr); }
+  .deck-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .run-panel h2 { font-size: 1.1rem; }
 }
 .run-panel > .choice { flex: none; align-items: center; text-align: center; }
@@ -507,3 +507,9 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .card-ability { min-height: calc(2 * 1.35em + 12px); }
 .card-ability-none { color: #7a6a50; font-style: italic; }
 .card-ability strong { margin-right: 4px; }
+
+/* Kacheln dürfen nie breiter werden als ihre Spalte (Safari) */
+.lex-tile, .hcard, .hcard-main { min-width: 0; }
+.lex-name, .lex-sub, .lex-ability, .hcard-name, .hcard-ability { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lex-tile { justify-content: flex-start; }
+@media (max-width: 640px) { .lex-sub { display: none; } }
