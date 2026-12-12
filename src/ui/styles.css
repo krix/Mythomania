@@ -701,10 +701,22 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .hcard-flip.is-flipped ~ .hcard-info { opacity: 0; pointer-events: none; }
 }
 .hb-name { padding-right: 20px; }
-.duel > .hand:has(.is-flipped) { z-index: 8; }
+.duel > .hand:has(.is-flipped) { z-index: 8 !important; }
 .hb-name, .hb-stats { flex: none; }
 .hb-ability { flex: 1 1 0; min-height: 0; margin-top: 0; }
 
 .played-panel h3 { margin: 10px 0 4px; font-size: 0.95rem; }
 .played-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 3px 10px; border-radius: 999px; background: var(--cls, #d4a63a); color: #1d1208; font-size: 0.85rem; font-weight: 700; }
+
+/* Rückseite kompakt: Werte als Icon + Zahl in zwei Spalten, der Fähigkeitstext bekommt den ganzen Rest */
+.hb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; }
+.hb-row { justify-content: center; gap: 5px; }
+.hb-row .hb-label { display: none; }
+.hcard-back { height: auto; bottom: auto; min-height: 100%; }
+.hb-ability { flex: none; display: block; -webkit-line-clamp: unset; overflow: visible; margin-top: 2px; }
+@media (max-width: 640px) and (max-height: 799px) {
+  .hcard-back { height: auto; min-height: 220%; }
+  .hb-ability { display: block; -webkit-line-clamp: unset; }
+}
+.hcard-dim:has(.is-flipped) { opacity: 1; filter: none; }
