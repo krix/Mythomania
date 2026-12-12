@@ -112,7 +112,7 @@ function HandCard({
         <span className="hcard-name">
           {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
         </span>
-        {ability && <span className="hcard-ability">★ {ability.name}</span>}
+        <span className="hcard-ability">{ability ? `★ ${ability.name}` : "\u00a0"}</span>
       </button>
       <button type="button" className="hcard-info" onClick={onInfo} aria-label={`${c.name} ansehen`}>
         i
@@ -397,7 +397,7 @@ function Detail({ id, card, onClose }: { id: string; card: ReturnType<typeof get
   return (
     <div className="overlay" onClick={onClose}>
       <div className="detail" onClick={(e) => e.stopPropagation()}>
-        <CardView card={card} ability={ABILITIES[id]} />
+        <CardView card={card} ability={ABILITIES[id] ?? null} />
         <button type="button" className="primary" onClick={onClose}>
           Schließen
         </button>

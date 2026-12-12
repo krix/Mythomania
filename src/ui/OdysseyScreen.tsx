@@ -66,7 +66,7 @@ function Tile({ r, id, onClick, selected }: { r: RunState; id: string; onClick?:
       <span className="lex-name">
         {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
       </span>
-      {ABILITIES[id] && <span className="lex-ability">★ {ABILITIES[id].name}</span>}
+      <span className="lex-ability">{ABILITIES[id] ? `★ ${ABILITIES[id].name}` : "\u00a0"}</span>
     </button>
   );
 }
@@ -413,7 +413,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       {detail && (
         <div className="overlay detail-layer" onClick={() => setDetail(null)}>
           <div className="detail" onClick={(e) => e.stopPropagation()}>
-            <CardView card={modded(r, detail)} ability={ABILITIES[detail]} />
+            <CardView card={modded(r, detail)} ability={ABILITIES[detail] ?? null} />
             <button type="button" className="primary" onClick={() => setDetail(null)}>
               Schließen
             </button>
