@@ -1,5 +1,5 @@
 import { getCard } from "../engine/cards";
-import type { AiLevel, Card } from "../engine/types";
+import type { AiLevel, Card, StatKey } from "../engine/types";
 import { ARENAS, ARENA_BY_ID, COST, SUDDEN_DEATH_ARENA, type Arena } from "./data";
 
 export const HAND_SIZE = 5;
@@ -22,6 +22,15 @@ export interface DuelPlayer {
   mulliganDone: boolean;
   /** Arenen, die dieser Spieler im Voraus kennt (Athene). */
   knownArenas: string[];
+  /** Kartenverbesserungen aus der Odyssee, nach Karten-ID. */
+  mods?: Record<string, CardMod>;
+  /** Artefakte aus der Odyssee. */
+  artifacts?: string[];
+}
+
+export interface CardMod {
+  stats?: Partial<Record<StatKey, number>>;
+  costDelta?: number;
 }
 
 export interface Play {
@@ -58,6 +67,8 @@ export interface DuelState {
   players: [DuelPlayer, DuelPlayer];
   phase: "mulligan" | "play" | "gameOver";
   result: 0 | 1 | null;
+  /** Boss-Arena, die jede dritte Runde wiederkehrt (Odyssee). */
+  bossArena?: string;
   log: RoundResult[];
 }
 
@@ -87,8 +98,38 @@ function clone(s: DuelState): DuelState {
 
 export const cost = (id: string) => COST[getCard(id).rarity];
 
+const has = (s: DuelState, p: number, artifact: string) => !!s.players[p].artifacts?.includes(artifact);
+
+/** Karte aus Sicht eines Spielers, inklusive Verbesserungen. */
+export function cardOf(s: DuelState, p: number, id: string): Card {
+  const base = getCard(id);
+  const mod = s.players[p].mods?.[id];
+  if (!mod?.stats) return base;
+  const stats = { ...base.stats };
+  for (const [k, v] of Object.entries(mod.stats)) stats[k as StatKey] += v ?? 0;
+  return { ...base, stats };
+}
+
+/** Kosten einer Karte für einen Spieler, inklusive Verbesserungen (mindestens 1). */
+export function costOf(s: DuelState, p: number, id: string): number {
+  return Math.max(1, cost(id) + (s.players[p].mods?.[id]?.costDelta ?? 0));
+}
+
+export function handSize(s: DuelState, p: number): number {
+  return HAND_SIZE + (has(s, p, "fluegelschuhe") ? 1 : 0);
+}
+
 export function ambrosiaFor(s: DuelState, p: number): number {
-  return Math.min(s.round + 1, MAX_AMBROSIA) + s.players[p].bonusAmbrosia;
+  const vlies = s.round === 1 && has(s, p, "vlies") ? 1 : 0;
+  return Math.min(s.round + 1, MAX_AMBROSIA) + s.players[p].bonusAmbrosia + vlies;
+}
+
+/** Artefakt-Boni für einen Champion in einer Arena. */
+function artifactBonus(s: DuelState, p: number, arena: Arena): { label: string; amount: number }[] {
+  const out: { label: string; amount: number }[] = [];
+  if (arena.stat === "strength" && has(s, p, "bogen")) out.push({ label: "Bogen des Herakles", amount: 5 });
+  if (arena.stat === "cunning" && has(s, p, "eule")) out.push({ label: "Eule der Athene", amount: 5 });
+  return out;
 }
 
 export function currentArena(s: DuelState): Arena {
@@ -105,7 +146,7 @@ export function canSupport(championId: string, supportId: string): boolean {
 /** True, wenn keine Handkarte bezahlbar ist; dann muss die billigste Karte mit halbem Wert gespielt werden. */
 export function mustPlayExhausted(s: DuelState, p: number): boolean {
   const amb = ambrosiaFor(s, p);
-  return !s.players[p].hand.some((id) => cost(id) <= amb);
+  return !s.players[p].hand.some((id) => costOf(s, p, id) <= amb);
 }
 
 export function validatePlay(s: DuelState, p: number, play: Play): string | null {
@@ -113,16 +154,16 @@ export function validatePlay(s: DuelState, p: number, play: Play): string | null
   if (!pl.hand.includes(play.champion)) return "Champion ist nicht auf der Hand.";
   const amb = ambrosiaFor(s, p);
   if (mustPlayExhausted(s, p)) {
-    const cheapest = Math.min(...pl.hand.map(cost));
-    if (cost(play.champion) !== cheapest) return "Ohne bezahlbare Karte muss die billigste gespielt werden.";
+    const cheapest = Math.min(...pl.hand.map((id) => costOf(s, p, id)));
+    if (costOf(s, p, play.champion) !== cheapest) return "Ohne bezahlbare Karte muss die billigste gespielt werden.";
     if (play.support) return "Ohne bezahlbare Karte ist keine Verstärkung möglich.";
     return null;
   }
-  let total = cost(play.champion);
+  let total = costOf(s, p, play.champion);
   if (play.support) {
     if (!pl.hand.includes(play.support)) return "Verstärkung ist nicht auf der Hand.";
     if (!canSupport(play.champion, play.support)) return "Verstärkung braucht dasselbe Reich oder dieselbe Klasse.";
-    total += cost(play.support);
+    total += costOf(s, p, play.support);
   }
   if (total > amb) return "Nicht genug Ambrosia.";
   return null;
@@ -141,6 +182,10 @@ function draw(s: DuelState, p: number, n: number) {
 }
 
 function nextArena(s: DuelState) {
+  if (s.bossArena && s.round % 3 === 0) {
+    s.arena = s.bossArena;
+    return;
+  }
   if (s.arenaDeck.length === 0) s.arenaDeck = shuffleInPlace(s, ARENAS.map((a) => a.id));
   s.arena = s.arenaDeck.shift()!;
   if (ARENA_BY_ID[s.arena].revealsNext && s.arenaDeck.length === 0) {
@@ -153,9 +198,19 @@ function nextArena(s: DuelState) {
 export interface NewDuelConfig {
   seed: number;
   players: [
-    { name: string; kind: "human" | "ai"; aiLevel?: AiLevel; deck: string[] },
-    { name: string; kind: "human" | "ai"; aiLevel?: AiLevel; deck: string[] },
+    PlayerConfig,
+    PlayerConfig,
   ];
+  bossArena?: string;
+}
+
+export interface PlayerConfig {
+  name: string;
+  kind: "human" | "ai";
+  aiLevel?: AiLevel;
+  deck: string[];
+  mods?: Record<string, CardMod>;
+  artifacts?: string[];
 }
 
 export function newDuel(cfg: NewDuelConfig): DuelState {
@@ -179,15 +234,18 @@ export function newDuel(cfg: NewDuelConfig): DuelState {
       lostLast: false,
       mulliganDone: p.kind === "ai",
       knownArenas: [],
+      mods: p.mods,
+      artifacts: p.artifacts,
     }))) as unknown as [DuelPlayer, DuelPlayer],
     phase: "mulligan",
     result: null,
     log: [],
+    bossArena: cfg.bossArena,
   };
   s.arenaDeck = shuffleInPlace(s, ARENAS.map((a) => a.id));
   for (const p of [0, 1]) {
     shuffleInPlace(s, s.players[p].deck);
-    draw(s, p, HAND_SIZE);
+    draw(s, p, handSize(s, p));
   }
   nextArena(s);
   if (s.players.every((p) => p.mulliganDone)) s.phase = "play";
@@ -231,6 +289,7 @@ function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
   b.push({ label: ctx.exhausted[p] ? `${c.name} (erschöpft, halber Wert)` : c.name, amount: base });
   const arenaBonus = ctx.arena.bonus?.(c) ?? 0;
   if (arenaBonus) b.push({ label: ctx.arena.rule ?? "Arena", amount: arenaBonus });
+  b.push(...artifactBonus(ctx.s, p, ctx.arena));
   const sup = ctx.supports[p];
   if (sup) b.push({ label: `Verstärkung ${sup.name}`, amount: sup.id === "F2" ? 20 : 10 });
   // eigene Fähigkeiten
@@ -282,8 +341,9 @@ function compare(ctx: Ctx, values: [number, number], events: string[]): 0 | 1 | 
 /** Wert eines möglichen Champions in einer Arena aus Sicht seines Besitzers (für KI und Odysseus). */
 export function estimateValue(s: DuelState, p: number, championId: string, supportId?: string | null, arenaId?: string): number {
   const arena = ARENA_BY_ID[arenaId ?? s.arena];
-  const c = getCard(championId);
+  const c = cardOf(s, p, championId);
   let v = c.stats[arena.stat] + (arena.bonus?.(c) ?? 0);
+  for (const x of artifactBonus(s, p, arena)) v += x.amount;
   if (supportId) v += supportId === "F2" ? 20 : 10;
   if (c.id === "F4") v += 10;
   if (c.id === "D1") v += 5 * s.players[1 - p].laurels;
@@ -325,7 +385,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   for (const p of order) {
     if (champIds[p] !== "D3" || !active[p] || s.players[p].used.includes("D3") || exhausted[p]) continue;
     const pl = s.players[p];
-    const candidates = pl.hand.filter((id) => cost(id) <= cost("D3"));
+    const candidates = pl.hand.filter((id) => costOf(s, p, id) <= costOf(s, p, "D3"));
     const current = estimateValue(s, p, "D3", supportIds[p]);
     let best: string | null = null;
     let bestVal = current;
@@ -382,10 +442,10 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   const buildCtx = (): Ctx => ({
     s,
     arena: ARENA_BY_ID[s.arena],
-    champs: [getCard(champIds[0]), getCard(champIds[1])],
+    champs: [cardOf(s, 0, champIds[0]), cardOf(s, 1, champIds[1])],
     supports: [
-      supportIds[0] && supportCounts[0] ? getCard(supportIds[0]) : null,
-      supportIds[1] && supportCounts[1] ? getCard(supportIds[1]) : null,
+      supportIds[0] && supportCounts[0] ? cardOf(s, 0, supportIds[0]) : null,
+      supportIds[1] && supportCounts[1] ? cardOf(s, 1, supportIds[1]) : null,
     ],
     active,
     exhausted,
@@ -466,7 +526,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     if (champIds[w] === "A3" && active[w]) {
       const pool = s.players[w].discard.filter((id) => id !== "A3");
       if (pool.length) {
-        const best = pool.reduce((a, b) => (cost(b) > cost(a) ? b : a));
+        const best = pool.reduce((a, b) => (costOf(s, w, b) > costOf(s, w, a) ? b : a));
         s.players[w].discard = s.players[w].discard.filter((id) => id !== best);
         s.players[w].hand.push(best);
         events.push(`Herr der Toten: ${getCard(best).name} kehrt auf die Hand zurück.`);
@@ -516,7 +576,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   }
 
   // Nachziehen, nächste Runde
-  for (const p of [0, 1] as const) draw(s, p, Math.max(0, HAND_SIZE - s.players[p].hand.length));
+  for (const p of [0, 1] as const) draw(s, p, Math.max(0, handSize(s, p) - s.players[p].hand.length));
   s.round += 1;
   if (s.suddenDeath) {
     s.arena = SUDDEN_DEATH_ARENA;
@@ -533,7 +593,9 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
 
 /** Was ein Spieler über kommende Arenen weiß (Delphi für beide, Athene für den Besitzer). */
 export function visibleUpcoming(s: DuelState, p: number): string[] {
+  if (s.bossArena && (s.round + 1) % 3 === 0) return [s.bossArena];
   const known = new Set(s.players[p].knownArenas);
+  if (has(s, p, "ariadne") && s.arenaDeck[0]) known.add(s.arenaDeck[0]);
   if (ARENA_BY_ID[s.arena]?.revealsNext && s.arenaDeck[0]) known.add(s.arenaDeck[0]);
   return s.arenaDeck.filter((a) => known.has(a)).slice(0, 2);
 }

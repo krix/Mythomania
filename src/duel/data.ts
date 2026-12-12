@@ -55,7 +55,20 @@ export const ARENAS: Arena[] = [
   },
 ];
 
-export const ARENA_BY_ID: Record<string, Arena> = Object.fromEntries(ARENAS.map((a) => [a.id, a]));
+/** Boss-Arenen der Odyssee; nicht im normalen Arena-Stapel. */
+export const BOSS_ARENAS: Arena[] = [
+  {
+    id: "kyklopenhoehle",
+    name: "Höhle des Kyklopen",
+    stat: "strength",
+    rule: "Figuren mit List ab 75 +20",
+    bonus: (c) => (c.stats.cunning >= 75 ? 20 : 0),
+  },
+];
+
+export const ARENA_BY_ID: Record<string, Arena> = Object.fromEntries(
+  [...ARENAS, ...BOSS_ARENAS].map((a) => [a.id, a]),
+);
 
 export const SUDDEN_DEATH_ARENA = "olympische-spiele";
 

@@ -1,7 +1,7 @@
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
 
-export type Mode = "duel" | "quick";
+export type Mode = "duel" | "odyssee" | "quick";
 
 export interface Settings {
   mode: Mode;
@@ -15,6 +15,9 @@ interface Props {
   onChange: (s: Settings) => void;
   onStart: () => void;
   onCards: () => void;
+  /** Gespeicherter Odyssee-Lauf vorhanden. */
+  hasRun: boolean;
+  onNewRun: () => void;
 }
 
 const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
@@ -22,6 +25,7 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
     { id: "lehrling", label: "Lehrling", hint: "wählt zufällig" },
     { id: "held", label: "Held", hint: "wählt immer den höchsten Wert" },
   ],
+  odyssee: [],
   duel: [
     { id: "lehrling", label: "Lehrling", hint: "spielt einfach seine stärkste Karte" },
     { id: "held", label: "Held", hint: "nutzt Verstärkung und spart Ambrosia" },
@@ -30,6 +34,7 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia" },
+  { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck" },
   { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett" },
 ];
 
@@ -39,7 +44,7 @@ const LIMITS: { value: number | null; label: string }[] = [
   { value: null, label: "Ohne Limit" },
 ];
 
-export function Menu({ settings, onChange, onStart, onCards }: Props) {
+export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }: Props) {
   return (
     <div className="menu">
       <h1 className="logo">
@@ -81,7 +86,15 @@ export function Menu({ settings, onChange, onStart, onCards }: Props) {
           </>
         )}
 
-        <h2>Gegner</h2>
+        {settings.mode === "odyssee" && (
+          <p className="mode-intro">
+            Segle als Odysseus über eine zufällige Seekarte. Gewinne Kämpfe, sammle Karten und Artefakte, verbessere dein
+            Deck in der Schmiede und stelle dich am Ende Polyphem. Verlierst du alle Leben, ist der Lauf vorbei. Dein
+            Fortschritt wird automatisch gespeichert.
+          </p>
+        )}
+
+        {settings.mode !== "odyssee" && <h2>Gegner</h2>}
         <div className="choices">
           {LEVELS[settings.mode].map((l) => (
             <button
@@ -115,8 +128,19 @@ export function Menu({ settings, onChange, onStart, onCards }: Props) {
         )}
 
         <button type="button" className="primary" onClick={onStart}>
-          {settings.mode === "duel" ? "Duell starten" : "Spiel starten"}
+          {settings.mode === "duel"
+            ? "Duell starten"
+            : settings.mode === "odyssee"
+              ? hasRun
+                ? "Lauf fortsetzen"
+                : "Lauf beginnen"
+              : "Spiel starten"}
         </button>
+        {settings.mode === "odyssee" && hasRun && (
+          <button type="button" className="choice new-run" onClick={onNewRun}>
+            Neuen Lauf beginnen (der alte geht verloren)
+          </button>
+        )}
       </section>
 
       <button type="button" className="panel lex-link" onClick={onCards}>
@@ -125,7 +149,15 @@ export function Menu({ settings, onChange, onStart, onCards }: Props) {
 
       <details className="panel rules">
         <summary>So wird gespielt</summary>
-        {settings.mode === "duel" ? (
+        {settings.mode === "odyssee" ? (
+          <ol>
+            <li>Gekämpft wird nach den Regeln des Heldenduells. Jede verlorene Arena kostet 1 Leben, ein verlorener Kampf 2 weitere.</li>
+            <li>Nach einem Sieg wählst du 1 von 3 Karten für dein Deck oder nimmst 15 Drachmen.</li>
+            <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
+            <li>Artefakte wirken den ganzen Lauf. Odysseus ist immer im Deck.</li>
+            <li>In der Höhle des Kyklopen zählt Stärke, aber listige Figuren bekommen +20.</li>
+          </ol>
+        ) : settings.mode === "duel" ? (
           <ol>
             <li>Jede Runde wird eine Arena aufgedeckt. Sie bestimmt, welcher Wert zählt, manchmal mit Bonus.</li>
             <li>Ihr spielt gleichzeitig einen Champion aus eurer Hand. Er kostet Ambrosia: 1 bis 4 je nach Seltenheit.</li>
