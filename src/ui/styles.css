@@ -10,7 +10,8 @@
   --tie: #e8c065;
   --bronze: linear-gradient(160deg, #e6b884 0%, #a8682f 30%, #7a4519 60%, #c08a4f 85%, #5c3110 100%);
   --meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='14' viewBox='0 0 20 14'%3E%3Cpath d='M0 12.5H17.5V1.5H4.5V9.5H13.5V5H9' fill='none' stroke='%23f3d9a4' stroke-width='1.6'/%3E%3C/svg%3E");
-  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  font-weight: 500;
   color: var(--text);
   background: var(--bg-1);
   -webkit-tap-highlight-color: transparent;
@@ -63,7 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .primary {
   display: block; width: 100%;
   padding: 14px 18px;
-  font-size: 1.15rem; font-weight: bold; letter-spacing: 0.05em;
+  font-size: 1.15rem; font-weight: 700; letter-spacing: 0.05em;
   color: #2a1640;
   background: linear-gradient(180deg, #f7dd92, var(--gold) 50%, var(--gold-dark));
   border: none; border-radius: 12px;
@@ -100,7 +101,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Karte ---------- */
 .card {
-  width: min(300px, 44vw);
+  width: min(280px, 44vw);
   min-width: 240px;
   border-radius: 16px;
   padding: 8px;
@@ -127,14 +128,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: rgba(255, 248, 230, 0.9); border-radius: 10px; padding: 4px 10px;
 }
 .card-id { font-size: 0.75rem; font-weight: bold; color: #fff; background: var(--cls); border-radius: 6px; padding: 1px 6px; }
-.card-name { flex: 1; font-weight: bold; font-size: 1.15rem; letter-spacing: 0.02em; }
+.card-name { flex: 1; font-weight: 700; font-size: 1.25rem; }
 .card-realm { font-size: 1.1rem; }
 
 .card-art {
   position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden;
   border: 2px solid #3a1d07; box-shadow: 0 0 0 2px var(--cls);
 }
-.card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; }
 .realm-himmel { background: radial-gradient(circle at 50% 30%, #fff6d8, #8ec3ef 45%, #2b4f86); }
 .realm-meer { background: radial-gradient(circle at 50% 30%, #d6fbff, #2e9bb5 45%, #0b3150); }
 .realm-erde { background: radial-gradient(circle at 50% 30%, #f8ffd8, #7fae52 45%, #2f4a1a); }
@@ -156,16 +157,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: rgba(255, 248, 230, 0.92); border-radius: 10px; }
 .stat {
   width: 100%;
-  display: grid; grid-template-columns: 5.6em 1fr 2.2em; align-items: center; gap: 8px;
-  padding: 5px 8px; border-radius: 8px;
+  display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: 20px; min-height: 40px;
   background: transparent; border: 1px solid transparent; text-align: left; color: #1d1208;
 }
 button.stat { border-color: rgba(0, 0, 0, 0.12); background: rgba(255, 255, 255, 0.6); }
 button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background: #fff3cf; outline: none; }
-.stat-label { font-size: 0.92rem; }
-.stat-bar { height: 6px; background: rgba(0, 0, 0, 0.12); border-radius: 3px; overflow: hidden; }
-.stat-bar span { display: block; height: 100%; background: linear-gradient(90deg, #b8862b, #6e4c12); }
-.stat-value { font-weight: bold; text-align: right; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 1rem; }
+.stat-icon {
+  display: inline-flex; width: 28px; height: 28px; border-radius: 50%; align-items: center; justify-content: center;
+  font-size: 15px; background: var(--cls); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.stat-value {
+  font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: center;
+  min-width: 2.4em; padding: 1px 8px; border-radius: 12px; background: #2a1640; color: #f7dd92;
+}
 .stat-selected { background: #fff0c2; border-color: #6e4c12; }
 .stat-win { background: #c9f3d6; border-color: #23863f; }
 .stat-lose { background: #f8cccc; border-color: #a02b2b; }
@@ -221,10 +227,10 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .card-art-icon { font-size: 2.4rem; }
   .card-art-name { font-size: 0.9rem; }
   .card-stats { padding: 4px; gap: 3px; border-radius: 7px; }
-  .stat { grid-template-columns: 1fr auto; min-height: 38px; padding: 4px 8px; gap: 4px; }
-  .stat-bar { display: none; }
+  .stat { grid-template-columns: 22px 1fr auto; min-height: 38px; padding: 3px 5px; gap: 5px; }
+  .stat-icon { width: 22px; height: 22px; font-size: 12px; }
   .stat-label { font-size: 0.85rem; }
-  .stat-value { font-size: 1rem; }
+  .stat-value { font-size: 1rem; min-width: 2.1em; padding: 1px 5px; }
   .card-foot { font-size: 0.7rem; padding: 0 4px; }
   .card-myth { display: none; }
   .message { margin-top: 10px; padding: 10px 12px; }
