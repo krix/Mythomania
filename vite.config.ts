@@ -5,12 +5,17 @@ import { VitePWA } from "vite-plugin-pwa";
 // Auf GitHub Pages läuft die App unter /Mythomania/, lokal unter /.
 const base = process.env.BASE_PATH ?? "/";
 
+const version = `${process.env.npm_package_version ?? "0.0.0"}${
+  process.env.GITHUB_SHA ? `+${process.env.GITHUB_SHA.slice(0, 7)}` : "-dev"
+}`;
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
       includeAssets: ["favicon.png", "apple-touch-icon.png"],
       manifest: {
         name: "MythoMania",
@@ -31,6 +36,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,webp,svg,json}"],
+        cleanupOutdatedCaches: true,
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
     }),
   ],

@@ -75,6 +75,7 @@ export function Menu({ settings, onChange, onStart }: Props) {
           <li>Wer alle Karten hat, gewinnt. Beim Rundenlimit gewinnt, wer mehr Karten hat.</li>
         </ol>
       </details>
+      <p className="version">Version {__APP_VERSION__}</p>
     </div>
   );
 }

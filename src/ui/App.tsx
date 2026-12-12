@@ -5,6 +5,7 @@ import { randomSeed } from "../engine/rng";
 import type { GameState } from "../engine/types";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
+import { UpdateBanner } from "./UpdateBanner";
 
 const SETTINGS_KEY = "mythomania.settings.v1";
 const AI_NAMES = { lehrling: "Lehrling", held: "Held", orakel: "Orakel" } as const;
@@ -44,6 +45,7 @@ export function App() {
 
   return (
     <main className="app">
+      <UpdateBanner autoApply={!game} />
       {game ? (
         <GameScreen key={game.seed} initial={game} onExit={() => setGame(null)} onRestart={start} />
       ) : (
