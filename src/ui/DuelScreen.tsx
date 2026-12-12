@@ -20,7 +20,7 @@ import {
   type SideResult,
 } from "../duel/engine";
 import { getCard } from "../engine/cards";
-import { STAT_LABELS } from "../engine/types";
+import { STAT_KEYS, STAT_LABELS, type Card, type StatKey } from "../engine/types";
 import { SceneAnnouncement, SceneBackground } from "./Scene";
 import { CLASS_LABEL, CardView, REALM_ICON, STAT_ICON } from "./CardView";
 
@@ -87,47 +87,80 @@ function ArenaBanner({ s }: { s: DuelState }) {
 
 function HandCard({
   id,
+  card,
   cost,
   value,
   role,
   dimmed,
   onClick,
   onInfo,
+  flipped,
+  arenaStat,
   variant,
   tag,
 }: {
-  tag?: { text: string; ok: boolean } | null;
   id: string;
-  variant?: "worn" | "foil";
+  card: Card;
   cost: number;
   value: number | null;
   role: "champion" | "support" | null;
   dimmed: boolean;
   onClick?: () => void;
   onInfo: () => void;
+  flipped: boolean;
+  arenaStat: StatKey;
+  variant?: "worn" | "foil";
+  tag?: { text: string; ok: boolean } | null;
 }) {
-  const c = getCard(id);
+  const c = card;
   const ability = ABILITIES[id];
   return (
-    <div className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}>
-      <button type="button" className="hcard-main" onClick={onClick} disabled={!onClick}>
-        <span className={`hcard-art realm-${c.realm}`}>
-          <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
-          <span className="hcard-cost" title={`Kosten ${cost} Ambrosia`}>
-            {cost}
+    <div
+      className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}
+    >
+      <div className={`hcard-flip ${flipped ? "is-flipped" : ""}`}>
+        <button type="button" className="hcard-main hcard-face" onClick={onClick} disabled={!onClick || flipped} tabIndex={flipped ? -1 : 0}>
+          <span className={`hcard-art realm-${c.realm}`}>
+            <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
+            <span className="hcard-cost" title={`Kosten ${cost} Ambrosia`}>
+              {cost}
+            </span>
+            {variant && <span className="variant-badge" title={variant === "foil" ? "Foliiert" : "Abgenutzt"}>{variant === "foil" ? "✦" : "≈"}</span>}
+            {value !== null && <span className="hcard-value">{value}</span>}
+            {!role && tag && <span className={`hcard-role hcard-tag ${tag.ok ? "tag-ok" : "tag-no"}`}>{tag.text}</span>}
+            {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
           </span>
-          {variant && <span className="variant-badge" title={variant === "foil" ? "Foliiert" : "Abgenutzt"}>{variant === "foil" ? "✦" : "≈"}</span>}
-          {value !== null && <span className="hcard-value">{value}</span>}
-          {!role && tag && <span className={`hcard-role hcard-tag ${tag.ok ? "tag-ok" : "tag-no"}`}>{tag.text}</span>}
-          {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
-        </span>
-        <span className="hcard-name">
-          {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
-        </span>
-        <span className="hcard-ability">{ability ? `★ ${ability.name}` : "\u00a0"}</span>
-      </button>
-      <button type="button" className="hcard-info" onClick={onInfo} aria-label={`${c.name} ansehen`}>
-        i
+          <span className="hcard-name">
+            {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+          </span>
+          <span className="hcard-ability">{ability ? `★ ${ability.name}` : "\u00a0"}</span>
+        </button>
+        <button type="button" className="hcard-back hcard-face" onClick={onInfo} tabIndex={flipped ? 0 : -1} aria-hidden={!flipped}>
+          <span className="hb-name">
+            {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+          </span>
+          <span className="hb-stats">
+            {STAT_KEYS.map((k) => (
+              <span key={k} className={`hb-row ${k === arenaStat ? "on" : ""}`}>
+                <span aria-hidden="true">{STAT_ICON[k]}</span>
+                <span className="hb-label">{STAT_LABELS[k]}</span>
+                <b>{c.stats[k]}</b>
+              </span>
+            ))}
+          </span>
+          <span className="hb-ability">
+            {ability ? (
+              <>
+                <strong>★ {ability.name}:</strong> {ability.text}
+              </>
+            ) : (
+              `${CLASS_LABEL[c.class]} · ${REALM_NAME[c.realm]}`
+            )}
+          </span>
+        </button>
+      </div>
+      <button type="button" className="hcard-info" onClick={onInfo} aria-label={`${c.name}: Werte ${flipped ? "ausblenden" : "anzeigen"}`}>
+        {flipped ? "↺" : "i"}
       </button>
     </div>
   );
@@ -144,7 +177,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [swap, setSwap] = useState<string[]>([]);
   const [seen, setSeen] = useState<{ round: number; arena: string } | null>(null);
   const [reveal, setReveal] = useState<RoundResult | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [flip, setFlip] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [revealDone, setRevealDone] = useState(true);
 
@@ -275,7 +308,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               role={null}
               dimmed={swap.includes(id)}
               onClick={() => setSwap((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))}
-              onInfo={() => setDetail(id)}
+              onInfo={() => setFlip((f) => (f === id ? null : id))}
+              flipped={flip === id}
+              card={cardOf(s, HUMAN, id)}
+              arenaStat={ARENA_BY_ID[s.arena].stat}
               variant={s.players[HUMAN].mods?.[id]?.variant}
             />
           ))}
@@ -285,7 +321,6 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
             {swap.length ? `${swap.length} ${swap.length === 1 ? "Karte" : "Karten"} neu ziehen` : "Hand behalten"}
           </button>
         </div>
-        {detail && <Detail id={detail} card={cardOf(s, HUMAN, detail)} onClose={() => setDetail(null)} />}
       </div>
     );
   }
@@ -422,7 +457,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               dimmed={!role && !playable}
               tag={tag}
               onClick={() => tap(id)}
-              onInfo={() => setDetail(id)}
+              onInfo={() => setFlip((f) => (f === id ? null : id))}
+              flipped={flip === id}
+              card={cardOf(s, HUMAN, id)}
+              arenaStat={ARENA_BY_ID[s.arena].stat}
               variant={s.players[HUMAN].mods?.[id]?.variant}
             />
           );
@@ -441,20 +479,6 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               ? `Ausspielen (${preview - (support === "F2" ? 20 : 10)} + ${support === "F2" ? 20 : 10} = ${preview})`
               : `Ausspielen (Wert ${preview})`
             : "Ausspielen"}
-        </button>
-      </div>
-      {detail && <Detail id={detail} card={cardOf(s, HUMAN, detail)} onClose={() => setDetail(null)} />}
-    </div>
-  );
-}
-
-function Detail({ id, card, onClose }: { id: string; card: ReturnType<typeof getCard>; onClose: () => void }) {
-  return (
-    <div className="overlay" onClick={onClose}>
-      <div className="detail" onClick={(e) => e.stopPropagation()}>
-        <CardView card={card} ability={ABILITIES[id] ?? null} />
-        <button type="button" className="primary" onClick={onClose}>
-          Schließen
         </button>
       </div>
     </div>
