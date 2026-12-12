@@ -299,4 +299,20 @@ describe("KI und Simulation", () => {
     expect(arenas[2]).not.toBe(arenas[1]);
     if (arenas.length > 3) expect(arenas[3]).toBe(arenas[2]);
   });
+
+  it("Verbrauchsregel: gespielte Karten kommen im selben Duell nicht zurück", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = newDuel({ seed, noReshuffle: true, players: [{ name: "A", kind: "ai", deck: STARTER_DECKS[0].cards }, { name: "B", kind: "ai", deck: STARTER_DECKS[1].cards }] });
+      if (s.phase === "mulligan") s = mulligan(s, 0, []);
+      while (s.phase !== "gameOver") {
+        s = playRound(s, [aiPlay(s, 0, "held"), aiPlay(s, 1, "held")]);
+        for (const p of s.players) {
+          if (p.discard.length && p.hand.length > 0) {
+            const inPlay = new Set([...p.deck, ...p.hand]);
+            expect(p.discard.some((id) => inPlay.has(id))).toBe(false);
+          }
+        }
+      }
+    }
+  });
 });

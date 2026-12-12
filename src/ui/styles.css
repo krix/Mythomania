@@ -620,7 +620,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .scene-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .scene-bg img, .scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scene-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 6, 28, 0.55), rgba(14, 6, 28, 0.78)); }
-.duel > :not(.scene-bg):not(.scene-announce):not(.message) { position: relative; z-index: 1; }
+.duel > :not(.scene-bg):not(.scene-announce):not(.message):not(.overlay) { position: relative; z-index: 1; }
 .arena-banner { background: rgba(26, 12, 46, 0.9); padding: 6px 10px; gap: 10px; }
 .arena-stat { width: 34px; height: 34px; font-size: 18px; }
 .arena-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
@@ -704,3 +704,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .duel > .hand:has(.is-flipped) { z-index: 8; }
 .hb-name, .hb-stats { flex: none; }
 .hb-ability { flex: 1 1 0; min-height: 0; margin-top: 0; }
+
+.played-panel h3 { margin: 10px 0 4px; font-size: 0.95rem; }
+.played-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 3px 10px; border-radius: 999px; background: var(--cls, #d4a63a); color: #1d1208; font-size: 0.85rem; font-weight: 700; }
