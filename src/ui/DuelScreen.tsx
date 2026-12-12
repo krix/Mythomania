@@ -20,6 +20,7 @@ import {
 import { getCard } from "../engine/cards";
 import { STAT_LABELS } from "../engine/types";
 import { CardView, REALM_ICON, STAT_ICON } from "./CardView";
+import { RevealView, explain } from "./RevealView";
 
 const HUMAN = 0;
 const AI = 1;
@@ -111,31 +112,6 @@ function HandCard({
   );
 }
 
-function Breakdown({ side, title, won }: { side: SideResult; title: string; won: boolean | null }) {
-  const c = getCard(side.champion);
-  return (
-    <div className={`breakdown ${won === null ? "tie" : won ? "win" : "lose"}`}>
-      <div className="breakdown-title">{title}</div>
-      <div className={`breakdown-art realm-${c.realm}`}>
-        <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt={c.name} />
-      </div>
-      <div className="breakdown-name">
-        {c.name}
-        {side.swappedFrom ? ` (statt ${getCard(side.swappedFrom).name})` : ""}
-      </div>
-      <ul>
-        {side.breakdown.map((b, i) => (
-          <li key={i}>
-            <span>{b.label}</span>
-            <span>{i === 0 ? b.amount : b.amount >= 0 ? `+${b.amount}` : b.amount}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="breakdown-total">{side.value}</div>
-    </div>
-  );
-}
-
 export function DuelScreen({ initial, onExit, onRestart }: Props) {
   const [s, setS] = useState(initial);
   const [champ, setChamp] = useState<string | null>(null);
@@ -144,6 +120,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [revealDone, setRevealDone] = useState(true);
 
   const me = s.players[HUMAN];
   const them = s.players[AI];
@@ -191,6 +168,7 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
     const ai = aiPlay(s, AI, them.aiLevel ?? "held");
     const next = playRound(s, [human, ai]);
     setS(next);
+    setRevealDone(false);
     setReveal(next.log[next.log.length - 1]);
     setChamp(null);
     setSupport(null);
@@ -212,6 +190,9 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
       : estimateValue(s, HUMAN, champ, support)
     : null;
 
+  const shownLaurels = (p: number) =>
+    reveal && !revealDone && reveal.winner === p ? s.players[p].laurels - reveal.laurelsWon : s.players[p].laurels;
+
   const hud = (
     <header className="hud duel-hud">
       <button type="button" className="link" onClick={onExit}>
@@ -222,10 +203,10 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
       </div>
       <div className="hud-players">
         <span>
-          Du <Laurels n={me.laurels} />
+          Du <Laurels n={shownLaurels(HUMAN)} />
         </span>
         <span>
-          {them.name} <Laurels n={them.laurels} />
+          {them.name} <Laurels n={shownLaurels(AI)} />
         </span>
       </div>
     </header>
@@ -265,47 +246,26 @@ export function DuelScreen({ initial, onExit, onRestart }: Props) {
 
   // ---------- Aufdecken ----------
   if (reveal) {
-    const arena = ARENA_BY_ID[reveal.arena];
-    const msg =
-      reveal.winner === null
-        ? "Gleichstand! Der Einsatz steigt."
-        : reveal.winner === HUMAN
-          ? `Du gewinnst ${reveal.laurelsWon} ${reveal.laurelsWon === 1 ? "Lorbeer" : "Lorbeeren"}!`
-          : `${them.name} gewinnt ${reveal.laurelsWon} ${reveal.laurelsWon === 1 ? "Lorbeer" : "Lorbeeren"}.`;
-    const supports = reveal.sides.map((x) => x.support);
+    const names: [string, string] = ["Du", them.name];
     return (
       <div className="duel">
         {hud}
-        <div className="reveal-arena">
-          {STAT_ICON[arena.stat]} {arena.name}: {STAT_LABELS[arena.stat]}
-        </div>
-        <div className="reveal">
-          <Breakdown side={reveal.sides[HUMAN]} title="Du" won={reveal.winner === null ? null : reveal.winner === HUMAN} />
-          <div className="versus">gegen</div>
-          <Breakdown side={reveal.sides[AI]} title={them.name} won={reveal.winner === null ? null : reveal.winner === AI} />
-        </div>
-        {supports[AI] && (
-          <p className="muted center">
-            {them.name} hat {getCard(supports[AI]!).name} als Verstärkung gespielt.
-          </p>
-        )}
-        {reveal.events.length > 0 && (
-          <ul className="events">
-            {reveal.events.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-        )}
-        <div
-          className={`message message-${reveal.winner === null ? "tie" : reveal.winner === HUMAN ? "win" : "lose"}`}
-          role="status"
-          aria-live="polite"
-        >
-          <p>{msg}</p>
-          <button type="button" className="primary" onClick={cont} autoFocus>
-            {s.phase === "gameOver" ? "Ergebnis" : "Weiter"}
-          </button>
-        </div>
+        <RevealView key={reveal.round + "-" + s.log.length} reveal={reveal} names={names} me={HUMAN} onStep={setRevealDone}>
+          {(done) =>
+            done && (
+              <div
+                className={`message message-${reveal.winner === null ? "tie" : reveal.winner === HUMAN ? "win" : "lose"}`}
+                role="status"
+                aria-live="polite"
+              >
+                <p>{explain(reveal, names, HUMAN)}</p>
+                <button type="button" className="primary" onClick={cont} autoFocus>
+                  {s.phase === "gameOver" ? "Ergebnis" : "Weiter"}
+                </button>
+              </div>
+            )
+          }
+        </RevealView>
       </div>
     );
   }

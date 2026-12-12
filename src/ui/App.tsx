@@ -5,6 +5,7 @@ import { randomSeed } from "../engine/rng";
 import type { GameState } from "../engine/types";
 import { STARTER_DECKS } from "../duel/data";
 import { newDuel, type DuelState } from "../duel/engine";
+import { CardsScreen } from "./CardsScreen";
 import { DuelScreen } from "./DuelScreen";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
@@ -33,6 +34,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(null);
   const [duel, setDuel] = useState<DuelState | null>(null);
+  const [cards, setCards] = useState(false);
 
   function updateSettings(s: Settings) {
     setSettings(s);
@@ -73,13 +75,15 @@ export function App() {
 
   return (
     <main className="app">
-      <UpdateBanner autoApply={!game && !duel} />
-      {duel ? (
+      <UpdateBanner autoApply={!game && !duel && !cards} />
+      {cards ? (
+        <CardsScreen onExit={() => setCards(false)} />
+      ) : duel ? (
         <DuelScreen key={duel.rng} initial={duel} onExit={() => setDuel(null)} onRestart={start} />
       ) : game ? (
         <GameScreen key={game.seed} initial={game} onExit={() => setGame(null)} onRestart={start} />
       ) : (
-        <Menu settings={settings} onChange={updateSettings} onStart={start} />
+        <Menu settings={settings} onChange={updateSettings} onStart={start} onCards={() => setCards(true)} />
       )}
     </main>
   );
