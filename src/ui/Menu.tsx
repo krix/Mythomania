@@ -14,6 +14,7 @@ interface Props {
   settings: Settings;
   onChange: (s: Settings) => void;
   onStart: () => void;
+  onCards: () => void;
 }
 
 const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
@@ -38,7 +39,7 @@ const LIMITS: { value: number | null; label: string }[] = [
   { value: null, label: "Ohne Limit" },
 ];
 
-export function Menu({ settings, onChange, onStart }: Props) {
+export function Menu({ settings, onChange, onStart, onCards }: Props) {
   return (
     <div className="menu">
       <h1 className="logo">
@@ -117,6 +118,10 @@ export function Menu({ settings, onChange, onStart }: Props) {
           {settings.mode === "duel" ? "Duell starten" : "Spiel starten"}
         </button>
       </section>
+
+      <button type="button" className="panel lex-link" onClick={onCards}>
+        📜 Alle Karten und ihre Legenden
+      </button>
 
       <details className="panel rules">
         <summary>So wird gespielt</summary>
