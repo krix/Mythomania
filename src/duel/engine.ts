@@ -44,7 +44,7 @@ export interface SideResult {
   /** Ursprünglicher Champion, falls Odysseus getauscht hat. */
   swappedFrom: string | null;
   value: number;
-  breakdown: { label: string; amount: number }[];
+  breakdown: { label: string; amount: number; byOpponent?: string }[];
 }
 
 export interface RoundResult {
@@ -54,6 +54,8 @@ export interface RoundResult {
   winner: 0 | 1 | null;
   laurelsWon: number;
   events: string[];
+  /** Zu welchem Spieler die Fähigkeit hinter jedem Ereignis gehört (null: beide/keiner). */
+  eventOwners?: (0 | 1 | null)[];
 }
 
 export interface DuelState {
@@ -303,8 +305,8 @@ function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
   }
   // gegnerische Fähigkeiten, die diesen Champion schwächen
   if (ctx.active[o]) {
-    if (opp.id === "E1" && c.id !== "D4") b.push({ label: "Versteinernder Blick", amount: -15 });
-    if (opp.id === "A4" && c.class === "gott") b.push({ label: "Eifersucht", amount: -10 });
+    if (opp.id === "E1" && c.id !== "D4") b.push({ label: "Versteinernder Blick", amount: -15, byOpponent: opp.name });
+    if (opp.id === "A4" && c.class === "gott") b.push({ label: "Eifersucht", amount: -10, byOpponent: opp.name });
   }
   return b;
 }
@@ -312,7 +314,7 @@ function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
 const sum = (b: SideResult["breakdown"]) => b.reduce((t, x) => t + x.amount, 0);
 
 /** Vergleich inkl. Sonderregeln. Liefert Gewinner oder null und ggf. ein Ereignis. */
-function compare(ctx: Ctx, values: [number, number], events: string[]): 0 | 1 | null {
+function compare(ctx: Ctx, values: [number, number], events: string[], owners: (0 | 1 | null)[] = []): 0 | 1 | null {
   const [a, b] = ctx.champs;
   // Ferse: Achilles verliert immer gegen Apollon; Sonnenpfeil schlägt Achilles
   for (const p of [0, 1] as const) {
@@ -320,7 +322,7 @@ function compare(ctx: Ctx, values: [number, number], events: string[]): 0 | 1 | 
     const me = ctx.champs[p];
     const them = ctx.champs[o];
     if (me.id === "B2" && them.id === "D2" && (ctx.active[p] || ctx.active[o])) {
-      events.push("Sonnenpfeil: Apollon trifft Achilles an der Ferse.");
+      events.push("Sonnenpfeil: Apollon trifft Achilles an der Ferse."); owners.push(p);
       return p;
     }
   }
@@ -328,11 +330,11 @@ function compare(ctx: Ctx, values: [number, number], events: string[]): 0 | 1 | 
   if (values[1] > values[0]) return 1;
   // Kerberos gewinnt Gleichstand
   if (a.id === "E4" && ctx.active[0] && b.id !== "E4") {
-    events.push("Torwächter: Kerberos gewinnt den Gleichstand.");
+    events.push("Torwächter: Kerberos gewinnt den Gleichstand."); owners.push(0);
     return 0;
   }
   if (b.id === "E4" && ctx.active[1] && a.id !== "E4") {
-    events.push("Torwächter: Kerberos gewinnt den Gleichstand.");
+    events.push("Torwächter: Kerberos gewinnt den Gleichstand."); owners.push(1);
     return 1;
   }
   return null;
@@ -363,6 +365,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   }
   const s = clone(state);
   const events: string[] = [];
+  const owners: (0 | 1 | null)[] = [];
   const exhausted: [boolean, boolean] = [mustPlayExhausted(s, 0), mustPlayExhausted(s, 1)];
   const champIds: [string, string] = [plays[0].champion, plays[1].champion];
   const swappedFrom: [string | null, string | null] = [null, null];
@@ -377,7 +380,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   const isActive = (): [boolean, boolean] => [champIds[1] !== "D4", champIds[0] !== "D4"];
   // Perseus blockiert die Fähigkeiten des gegnerischen Champions (auch gegen Perseus selbst).
   let active = isActive();
-  if (champIds[0] === "D4" || champIds[1] === "D4") events.push("Spiegelschild: Perseus blockiert die gegnerische Fähigkeit.");
+  if (champIds[0] === "D4" || champIds[1] === "D4") events.push("Spiegelschild: Perseus blockiert die gegnerische Fähigkeit."); owners.push((champIds[0] === "D4" && champIds[1] === "D4" ? null : champIds[0] === "D4" ? 0 : 1));
 
   const order: (0 | 1)[] = s.players[0].laurels <= s.players[1].laurels ? [0, 1] : [1, 0];
 
@@ -407,7 +410,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
         pl.hand.push(supportIds[p]!);
         supportIds[p] = null;
       }
-      events.push(`Trojanisches Pferd: Odysseus tauscht gegen ${getCard(best).name}.`);
+      events.push(`Trojanisches Pferd: Odysseus tauscht gegen ${getCard(best).name}.`); owners.push(p);
       active = isActive();
     }
   }
@@ -418,7 +421,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     const o = (1 - p) as 0 | 1;
     if (champIds[p] === "A2" && active[p] && supportIds[o]) {
       supportCounts[o] = false;
-      events.push(`Erdbeben: Die Verstärkung ${getCard(supportIds[o]!).name} zählt nicht.`);
+      events.push(`Erdbeben: Die Verstärkung ${getCard(supportIds[o]!).name} zählt nicht.`); owners.push(p);
     }
   }
 
@@ -426,7 +429,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   for (const p of order) {
     if (champIds[p] === "C1" && active[p]) {
       draw(s, p, 1);
-      events.push(`Götterbote: ${s.players[p].name} zieht eine Karte.`);
+      events.push(`Götterbote: ${s.players[p].name} zieht eine Karte.`); owners.push(p);
     }
   }
 
@@ -435,7 +438,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     if (champIds[p] === "B1" && active[p]) {
       while (s.arenaDeck.length < 2) s.arenaDeck.push(...shuffleInPlace(s, ARENAS.map((a) => a.id)));
       s.players[p].knownArenas = s.arenaDeck.slice(0, 2);
-      events.push(`Weitblick: ${s.players[p].name} sieht die nächsten 2 Arenen.`);
+      events.push(`Weitblick: ${s.players[p].name} sieht die nächsten 2 Arenen.`); owners.push(p);
     }
   }
 
@@ -466,7 +469,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
       const old = ARENA_BY_ID[s.arena].name;
       s.arenaDeck.push(s.arena);
       nextArena(s);
-      events.push(`Wegkreuzung: Hekate verlässt ${old}, neue Arena ist ${ARENA_BY_ID[s.arena].name}.`);
+      events.push(`Wegkreuzung: Hekate verlässt ${old}, neue Arena ist ${ARENA_BY_ID[s.arena].name}.`); owners.push(p);
       ctx = buildCtx();
       breakdowns = [sideValue(ctx, 0), sideValue(ctx, 1)];
       values = [sum(breakdowns[0]), sum(breakdowns[1])];
@@ -484,16 +487,16 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     s.players[p].used.push("A1");
     if (winner === undefined) {
       winner = p;
-      events.push("Blitz: Zeus gewinnt die Arena ohne Vergleich.");
+      events.push("Blitz: Zeus gewinnt die Arena ohne Vergleich."); owners.push(p);
     }
   }
-  if (winner === undefined) winner = compare(ctx, values, events);
+  if (winner === undefined) winner = compare(ctx, values, events, owners);
 
   // Lorbeeren
   let laurelsWon = 0;
   if (winner === null) {
     s.stake += 1;
-    events.push("Gleichstand: Die nächste Arena zählt mehr.");
+    events.push("Gleichstand: Die nächste Arena zählt mehr."); owners.push(null);
   } else {
     laurelsWon = s.stake;
     s.players[winner].laurels += s.stake;
@@ -506,7 +509,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     const lost = winner !== null && winner !== p;
     if (champIds[p] === "E2" && lost && active[p]) {
       pl.hand.push("E2");
-      events.push("Nachwachsende Köpfe: Die Hydra kehrt auf die Hand zurück.");
+      events.push("Nachwachsende Köpfe: Die Hydra kehrt auf die Hand zurück."); owners.push(p);
     } else {
       pl.discard.push(champIds[p]);
     }
@@ -521,7 +524,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
       const i = Math.floor(rand(s) * s.players[l].hand.length);
       const [gone] = s.players[l].hand.splice(i, 1);
       s.players[l].discard.push(gone);
-      events.push(`Zeitenschlinger: ${s.players[l].name} wirft ${getCard(gone).name} ab.`);
+      events.push(`Zeitenschlinger: ${s.players[l].name} wirft ${getCard(gone).name} ab.`); owners.push(w);
     }
     if (champIds[w] === "A3" && active[w]) {
       const pool = s.players[w].discard.filter((id) => id !== "A3");
@@ -529,14 +532,14 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
         const best = pool.reduce((a, b) => (costOf(s, w, b) > costOf(s, w, a) ? b : a));
         s.players[w].discard = s.players[w].discard.filter((id) => id !== best);
         s.players[w].hand.push(best);
-        events.push(`Herr der Toten: ${getCard(best).name} kehrt auf die Hand zurück.`);
+        events.push(`Herr der Toten: ${getCard(best).name} kehrt auf die Hand zurück.`); owners.push(w);
       }
     }
   }
   for (const p of [0, 1] as const) s.players[p].bonusAmbrosia = 0;
   if (winner !== null && champIds[winner] === "F3" && active[winner]) {
     s.players[winner].bonusAmbrosia = 1;
-    events.push("Feuerraub: In der nächsten Runde +1 Ambrosia.");
+    events.push("Feuerraub: In der nächsten Runde +1 Ambrosia."); owners.push(winner);
   }
 
   for (const p of [0, 1] as const) {
@@ -557,6 +560,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     winner,
     laurelsWon,
     events,
+    eventOwners: owners,
   });
 
   // Spielende

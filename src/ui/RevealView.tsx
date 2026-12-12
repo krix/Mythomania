@@ -43,8 +43,14 @@ function Side({
   flipped,
   outcome,
   statLabel,
+  events,
+  mine,
+  showEvents,
 }: {
   statLabel: string;
+  events: string[];
+  mine: boolean;
+  showEvents: boolean;
   side: SideResult;
   title: string;
   shown: number;
@@ -55,7 +61,7 @@ function Side({
   const lines = side.breakdown.slice(0, shown);
   const running = lines.reduce((t, b) => t + b.amount, 0);
   return (
-    <div className={`breakdown ${outcome ?? ""} ${flipped ? "flipped" : ""}`}>
+    <div className={`breakdown ${mine ? "side-me" : "side-them"} ${outcome ?? ""} ${flipped ? "flipped" : ""}`}>
       <div className="breakdown-title">{title}</div>
       <div className="flip">
         <div className="flip-inner">
@@ -73,12 +79,24 @@ function Side({
       </div>
       <ul>
         {lines.map((b, i) => (
-          <li key={i} className={`line-in ${i > 0 && b.amount < 0 ? "neg" : i > 0 ? "pos" : ""}`}>
-            <span>{i === 0 ? `${statLabel}${b.label.includes("erschöpft") ? " (erschöpft, halb)" : ""}` : b.label}</span>
+          <li key={i} className={`line-in ${i > 0 && b.amount < 0 ? "neg" : i > 0 ? "pos" : ""} ${b.byOpponent ? "by-opp" : ""}`}>
+            <span>
+              {i === 0 ? `${statLabel}${b.label.includes("erschöpft") ? " (erschöpft, halb)" : ""}` : b.label}
+              {b.byOpponent && <small className="by-opp-tag">von {b.byOpponent}</small>}
+            </span>
             <span>{i === 0 ? b.amount : b.amount >= 0 ? `+${b.amount}` : b.amount}</span>
           </li>
         ))}
       </ul>
+      {showEvents && events.length > 0 && (
+        <ul className="side-events">
+          {events.map((e, i) => (
+            <li key={i} className="event-in" style={{ animationDelay: `${i * 120}ms` }}>
+              ★ {e}
+            </li>
+          ))}
+        </ul>
+      )}
       <div key={running} className={`breakdown-total ${shown > 0 ? "pop" : ""}`}>
         {shown > 0 ? running : "–"}
       </div>
@@ -142,6 +160,9 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
   }, [done, onStep]);
 
   const shown = Math.max(0, step - firstLine + 1);
+  const owners = reveal.eventOwners ?? reveal.events.map(() => null);
+  const eventsOf = (p: 0 | 1 | null) => reveal.events.filter((_, i) => (owners[i] ?? null) === p);
+  const showEvents = evStep !== null && step >= evStep;
   const arena = ARENA_BY_ID[reveal.arena];
   const outcome = (p: 0 | 1) =>
     !done ? null : reveal.winner === null ? "tie" : reveal.winner === p ? "win" : "lose";
@@ -158,12 +179,20 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
         {STAT_ICON[arena.stat]} {arena.name}: {STAT_LABELS[arena.stat]}
       </div>
       <div className="reveal">
-        <Side statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`} side={reveal.sides[me]} title={names[me]} shown={shown} flipped={step >= 1} outcome={outcome(me)} />
+        <Side
+          mine
+          events={eventsOf(me)}
+          showEvents={showEvents}
+          statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`}
+          side={reveal.sides[me]} title={names[me]} shown={shown} flipped={step >= 1} outcome={outcome(me)} />
         <div className="versus">gegen</div>
         <Side
+          mine={false}
+          events={eventsOf(other)}
+          showEvents={showEvents}
           statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`}
           side={reveal.sides[other]}
-          title={names[other]}
+          title={`${names[other]} (Gegner)`}
           shown={shown}
           flipped={step >= 1}
           outcome={outcome(other)}
@@ -174,9 +203,9 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
           {names[other]} spielt {getCard(reveal.sides[other].support!).name} als Verstärkung.
         </p>
       )}
-      {hasEvents && evStep !== null && step >= evStep && (
+      {showEvents && eventsOf(null).length > 0 && (
         <ul className="events">
-          {reveal.events.map((e, i) => (
+          {eventsOf(null).map((e, i) => (
             <li key={i} className="event-in" style={{ animationDelay: `${i * 120}ms` }}>
               ★ {e}
             </li>
