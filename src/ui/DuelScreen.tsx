@@ -20,6 +20,7 @@ import {
 } from "../duel/engine";
 import { getCard } from "../engine/cards";
 import { STAT_LABELS } from "../engine/types";
+import { SceneAnnouncement, SceneBackground } from "./Scene";
 import { CLASS_LABEL, CardView, REALM_ICON, STAT_ICON } from "./CardView";
 
 const REALM_NAME = { himmel: "Himmel", meer: "Meer", erde: "Erde", unterwelt: "Unterwelt" } as const;
@@ -56,26 +57,28 @@ function ArenaBanner({ s }: { s: DuelState }) {
   const arena = ARENA_BY_ID[s.arena];
   const upcoming = visibleUpcoming(s, HUMAN);
   return (
-    <section className="arena-banner" aria-label="Arena">
+    <section className="arena-banner" aria-label="Schauplatz">
       <div className="arena-stat" aria-hidden="true">
         {STAT_ICON[arena.stat]}
       </div>
       <div className="arena-text">
-        <div className="arena-name">{arena.name}</div>
-        <div className="arena-rule">
-          Zählt: <strong>{STAT_LABELS[arena.stat]}</strong>
-          {arena.rule ? ` · ${arena.rule}` : ""}
+        <div className="arena-line">
+          <span className="arena-name">{arena.name}</span>
+          <span className="arena-rule">
+            Zählt: <strong>{STAT_LABELS[arena.stat]}</strong>
+          </span>
         </div>
-        {upcoming.length > 0 && (
+        {(arena.rule || upcoming.length > 0) && (
           <div className="arena-next">
-            Danach: {upcoming.map((id) => `${ARENA_BY_ID[id].name} (${STAT_LABELS[ARENA_BY_ID[id].stat]})`).join(", ")}
+            {arena.rule}
+            {arena.rule && upcoming.length > 0 ? " · " : ""}
+            {upcoming.length > 0 &&
+              `Danach: ${upcoming.map((id) => `${ARENA_BY_ID[id].name} (${STAT_LABELS[ARENA_BY_ID[id].stat]})`).join(", ")}`}
           </div>
         )}
       </div>
       {(s.stake > 1 || s.suddenDeath) && (
-        <div className="arena-stake">
-          {s.suddenDeath ? "Entscheidung!" : `Einsatz ${s.stake} 🌿`}
-        </div>
+        <div className="arena-stake">{s.suddenDeath ? "Entscheidung!" : `Einsatz ${s.stake} 🌿`}</div>
       )}
     </section>
   );
@@ -138,6 +141,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [champ, setChamp] = useState<string | null>(null);
   const [support, setSupport] = useState<string | null>(null);
   const [swap, setSwap] = useState<string[]>([]);
+  const [announced, setAnnounced] = useState<number | null>(null);
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -234,10 +238,23 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     </header>
   );
 
+  const announce =
+    announced !== s.round && !reveal && s.phase !== "gameOver" ? (
+      <SceneAnnouncement
+        arenaId={s.arena}
+        round={s.round}
+        maxRounds={MAX_ROUNDS}
+        stake={s.stake}
+        onDone={() => setAnnounced(s.round)}
+      />
+    ) : null;
+
   // ---------- Neuziehen ----------
   if (s.phase === "mulligan") {
     return (
       <div className="duel">
+        <SceneBackground arenaId={s.arena} />
+        {announce}
         {hud}
         <ArenaBanner s={s} />
         <div className="message">
@@ -273,6 +290,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     const names: [string, string] = ["Du", them.name];
     return (
       <div className="duel">
+        <SceneBackground arenaId={reveal.arena} />
         {hud}
         <RevealView key={reveal.round + "-" + s.log.length} reveal={reveal} names={names} me={HUMAN} onStep={setRevealDone}>
           {(done) =>
@@ -359,6 +377,8 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
 
   return (
     <div className="duel">
+      <SceneBackground arenaId={s.arena} />
+      {announce}
       {hud}
       <ArenaBanner s={s} />
       <div className="opponent">
