@@ -212,7 +212,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .app { padding-left: 8px; padding-right: 8px; padding-bottom: 8px; }
   .hud { gap: 4px 12px; margin-bottom: 8px; padding-bottom: 6px; font-size: 0.9rem; }
   .hud-counts { gap: 10px; }
-  .table { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+  .table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
   .seat { align-items: stretch; min-width: 0; }
   .seat-label { text-align: center; font-size: 0.75rem; }
   .card { width: 100%; min-width: 0; padding: 5px; gap: 4px; border-radius: 12px; flex: 1; }
@@ -321,7 +321,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .duel-actions { max-width: 420px; width: 100%; margin: 0 auto; }
 .duel .message { margin-top: 4px; }
 .reveal-arena { text-align: center; color: var(--gold); font-weight: 700; font-size: 1.1rem; }
-.reveal { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: start; }
+.reveal { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .versus { align-self: center; color: var(--muted); font-style: italic; }
 .breakdown {
   border-radius: 14px; padding: 8px; background: rgba(20, 10, 32, 0.8); border: 2px solid rgba(255, 255, 255, 0.15);
@@ -550,3 +550,6 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .support-thumb.blocked { filter: grayscale(1); border-color: var(--lose); }
 .support-thumb.blocked .support-bonus { color: var(--lose); }
 @keyframes support-in { from { opacity: 0; transform: translate(10px, 10px) scale(0.6); } to { opacity: 1; transform: none; } }
+/* Beide Seiten beim Aufdecken exakt gleich groß; Hervorhebung erst nach der Auswertung */
+.breakdown { min-width: 0; }
+.breakdown-total { margin-top: auto; }
