@@ -1,7 +1,7 @@
 {
   "name": "mythomania",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "simulate": "vite-node scripts/simulate.ts"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

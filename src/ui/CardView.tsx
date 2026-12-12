@@ -28,6 +28,14 @@ const REALM_LABEL: Record<Card["realm"], string> = {
   erde: "Erde",
   unterwelt: "Unterwelt",
 };
+const STAT_ICON: Record<StatKey, string> = {
+  strength: "💪",
+  magic: "✨",
+  cunning: "🦉",
+  speed: "💨",
+  terror: "😱",
+  fame: "🏆",
+};
 const RARITY_PIPS: Record<Card["rarity"], number> = { gewoehnlich: 1, selten: 2, episch: 3, legendaer: 4 };
 const RARITY_LABEL: Record<Card["rarity"], string> = {
   gewoehnlich: "Gewöhnlich",
@@ -99,10 +107,10 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth 
             .join(" ");
           const content = (
             <>
-              <span className="stat-label">{STAT_LABELS[key]}</span>
-              <span className="stat-bar">
-                <span style={{ width: `${card.stats[key]}%` }} />
+              <span className="stat-icon" aria-hidden="true">
+                {STAT_ICON[key]}
               </span>
+              <span className="stat-label">{STAT_LABELS[key]}</span>
               <span className="stat-value">{card.stats[key]}</span>
             </>
           );
