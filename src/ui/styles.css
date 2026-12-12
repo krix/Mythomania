@@ -19,14 +19,24 @@
 body { background: radial-gradient(ellipse at top, var(--bg-2), var(--bg-1) 70%) no-repeat; background-color: var(--bg-1); }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; }
+/* Genau eine Bildschirmhöhe: die App scrollt nur, wenn der Inhalt wirklich länger ist (iOS: 100vh ist dort zu hoch, daher dvh) */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
 .app {
   max-width: 980px;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) 16px 24px;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
 }
+/* Spielansichten füllen die Höhe, Bedienelemente sitzen unten am Daumen */
+.app > .duel, .app > .game, .app > .odyssey { min-height: 100%; }
+.duel > .message, .game > .message { margin-top: auto; }
 
 /* ---------- Menü ---------- */
 .menu { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 4vh; }
@@ -557,3 +567,23 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .choice.buy { padding: 6px 8px; width: 100%; text-align: center; align-items: center; }
 .station-markt .station-icon { border-color: #e8c065; }
 .reward-item .choice.buy { flex: none; white-space: nowrap; font-size: 0.85rem; }
+
+/* Hohe Handys: größere Handkarten in zwei Reihen statt winziger Karten in einer Reihe */
+@media (max-width: 640px) and (min-height: 800px) {
+  .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center; flex: 1; }
+  .hcard-name { font-size: 0.85rem; }
+  .hcard-ability { display: block; font-size: 0.7rem; }
+  .hcard-cost { width: 28px; height: 28px; font-size: 1rem; }
+  .hcard-value { font-size: 1.1rem; min-width: 36px; }
+  .hcard-info { width: 26px; height: 26px; font-size: 0.85rem; }
+  .hcard-role { font-size: 0.7rem; }
+  .arena-banner { padding: 12px 14px; }
+  .arena-name { font-size: 1.2rem; }
+  .arena-rule { font-size: 0.9rem; }
+}
+@media (max-width: 640px) and (min-height: 800px) {
+  .reveal-wrap { flex: 1; }
+  .reveal-wrap > .reveal { margin-block: auto; }
+  .reveal-wrap > .message { margin-top: 0; }
+  .odyssey > .seamap { margin-block: auto; }
+}
