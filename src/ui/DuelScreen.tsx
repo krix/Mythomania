@@ -141,9 +141,8 @@ function HandCard({
           </span>
           <span className="hb-stats">
             {STAT_KEYS.map((k) => (
-              <span key={k} className={`hb-row ${k === arenaStat ? "on" : ""}`}>
+              <span key={k} className={`hb-row ${k === arenaStat ? "on" : ""}`} title={STAT_LABELS[k]} aria-label={`${STAT_LABELS[k]} ${c.stats[k]}`}>
                 <span aria-hidden="true">{STAT_ICON[k]}</span>
-                <span className="hb-label">{STAT_LABELS[k]}</span>
                 <b>{c.stats[k]}</b>
               </span>
             ))}
