@@ -720,3 +720,9 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .hb-ability { display: block; -webkit-line-clamp: unset; }
 }
 .hcard-dim:has(.is-flipped) { opacity: 1; filter: none; }
+
+/* Gegenstände */
+.item-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.item-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(232, 192, 101, 0.6); background: rgba(232, 192, 101, 0.12); font-size: 0.85rem; font-weight: 700; }
+.item-chip.on { background: var(--gold); color: #2a1640; }
+.run-items { display: inline-flex; gap: 4px; }

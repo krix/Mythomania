@@ -1,8 +1,35 @@
-import { ambrosiaFor, canSupport, costOf, estimateValue, mustPlayExhausted, type DuelState, type Play } from "./engine";
+import { ambrosiaFor, canSupport, cost, costOf, estimateValue, mustPlayExhausted, type DuelState, type Play } from "./engine";
 import type { AiLevel } from "../engine/types";
+
+/** Soll die KI einen Gegenstand zu diesem Zug legen? */
+function chooseItem(s: DuelState, p: number, play: Play): string | null {
+  const items = s.players[p].items ?? [];
+  if (!items.length) return null;
+  const me = s.players[p];
+  const opp = s.players[1 - p];
+  const pressing = s.stake > 1 || opp.laurels > me.laurels || s.round >= 4 || me.laurels === 3 || opp.laurels === 3;
+  const common = cost(play.champion) === 1;
+  if (items.includes("schmiedefeuer") && common && estimateValue(s, p, play.champion, play.support) >= 40) return "schmiedefeuer";
+  if (!pressing) return null;
+  if (items.includes("oelzweig") && s.stake > 1) return "oelzweig";
+  if (items.includes("nektar")) return "nektar";
+  if (items.includes("schild") && s.round >= 3) return "schild";
+  if (items.includes("amphore") && me.hand.length <= 3) return "amphore";
+  if (items.includes("oelzweig")) return "oelzweig";
+  return null;
+}
 
 /** Zug der KI für Spieler p. */
 export function aiPlay(s: DuelState, p: number, level: AiLevel): Play {
+  const play = aiPlayCards(s, p, level);
+  if (!mustPlayExhausted(s, p)) {
+    const item = chooseItem(s, p, play);
+    if (item) play.item = item;
+  }
+  return play;
+}
+
+function aiPlayCards(s: DuelState, p: number, level: AiLevel): Play {
   const hand = s.players[p].hand;
   if (mustPlayExhausted(s, p)) {
     const cheapest = hand.reduce((a, b) => (costOf(s, p, b) < costOf(s, p, a) ? b : a));

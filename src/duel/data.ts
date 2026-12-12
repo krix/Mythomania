@@ -137,3 +137,23 @@ export const STARTER_DECKS: StarterDeck[] = [
     cards: ["F4", "F1", "E1", "A3", "A2", "G2", "E4", "E3", "C1", "H4", "H1", "H3", "G3", "B4", "G4"],
   },
 ];
+
+// ---------- Verbrauchsgegenstände ----------
+
+export interface Item {
+  id: string;
+  name: string;
+  icon: string;
+  text: string;
+}
+
+/** Werden vor dem Ausspielen an den Champion gelegt, wirken eine Runde und sind danach verbraucht. */
+export const ITEMS: Item[] = [
+  { id: "nektar", name: "Nektar", icon: "🍯", text: "+15 auf den Wert deines Champions." },
+  { id: "schmiedefeuer", name: "Schmiedefeuer", icon: "🔥", text: "Eine gewöhnliche Karte als Champion: +30." },
+  { id: "schild", name: "Götterschild", icon: "🛡️", text: "Die Fähigkeit des gegnerischen Champions wirkt nicht." },
+  { id: "oelzweig", name: "Ölzweig", icon: "🕊️", text: "Bei Gleichstand gewinnst du die Runde." },
+  { id: "amphore", name: "Amphore", icon: "🏺", text: "Du ziehst eine Karte nach." },
+];
+export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+export const MAX_ITEMS = 3;

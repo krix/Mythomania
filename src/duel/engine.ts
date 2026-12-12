@@ -1,6 +1,6 @@
 import { getCard } from "../engine/cards";
 import type { AiLevel, Card, StatKey } from "../engine/types";
-import { ARENAS, ARENA_BY_ID, COST, SUDDEN_DEATH_ARENA, type Arena } from "./data";
+import { ARENAS, ARENA_BY_ID, COST, ITEMS, SUDDEN_DEATH_ARENA, type Arena } from "./data";
 
 export const HAND_SIZE = 5;
 export const LAURELS_TO_WIN = 4;
@@ -26,6 +26,8 @@ export interface DuelPlayer {
   mods?: Record<string, CardMod>;
   /** Artefakte aus der Odyssee. */
   artifacts?: string[];
+  /** Verbrauchsgegenstände (Item-IDs). */
+  items?: string[];
 }
 
 export type Variant = "worn" | "foil";
@@ -53,11 +55,15 @@ export function applyMod(base: Card, mod?: CardMod): Card {
 export interface Play {
   champion: string;
   support?: string | null;
+  /** Gegenstand, der in dieser Runde an den Champion gelegt wird. */
+  item?: string | null;
 }
 
 export interface SideResult {
   champion: string;
   support: string | null;
+  /** Eingesetzter Gegenstand (Item-ID). */
+  item?: string | null;
   /** Ursprünglicher Champion, falls Odysseus getauscht hat. */
   swappedFrom: string | null;
   value: number;
@@ -175,6 +181,7 @@ export function validatePlay(s: DuelState, p: number, play: Play): string | null
     if (play.support) return "Ohne bezahlbare Karte ist keine Verstärkung möglich.";
     return null;
   }
+  if (play.item && !(pl.items ?? []).includes(play.item)) return "Gegenstand nicht vorhanden.";
   let total = costOf(s, p, play.champion);
   if (play.support) {
     if (!pl.hand.includes(play.support)) return "Verstärkung ist nicht auf der Hand.";
@@ -228,6 +235,8 @@ export interface NewDuelConfig {
   bossArena?: string;
   /** Gespielte Karten werden im selben Duell nicht wieder gemischt (Heldenduell). */
   noReshuffle?: boolean;
+  /** Anzahl zufälliger Gegenstände je Spieler, falls PlayerConfig.items fehlt. */
+  itemsPerPlayer?: number;
 }
 
 export interface PlayerConfig {
@@ -237,6 +246,7 @@ export interface PlayerConfig {
   deck: string[];
   mods?: Record<string, CardMod>;
   artifacts?: string[];
+  items?: string[];
 }
 
 export function newDuel(cfg: NewDuelConfig): DuelState {
@@ -262,6 +272,7 @@ export function newDuel(cfg: NewDuelConfig): DuelState {
       knownArenas: [],
       mods: p.mods,
       artifacts: p.artifacts,
+      items: p.items?.slice() ?? [],
     }))) as unknown as [DuelPlayer, DuelPlayer],
     phase: "mulligan",
     result: null,
@@ -270,6 +281,12 @@ export function newDuel(cfg: NewDuelConfig): DuelState {
     noReshuffle: cfg.noReshuffle,
   };
   s.arenaDeck = shuffleInPlace(s, ARENAS.map((a) => a.id));
+  if (cfg.itemsPerPlayer) {
+    for (const p of [0, 1]) {
+      if (cfg.players[p].items) continue;
+      s.players[p].items = shuffleInPlace(s, ITEMS.map((i) => i.id)).slice(0, cfg.itemsPerPlayer);
+    }
+  }
   for (const p of [0, 1]) {
     shuffleInPlace(s, s.players[p].deck);
     draw(s, p, handSize(s, p));
@@ -306,6 +323,7 @@ interface Ctx {
   /** Fähigkeiten des Champions sind aktiv (nicht durch Perseus blockiert). */
   active: [boolean, boolean];
   exhausted: [boolean, boolean];
+  items: [string | null, string | null];
 }
 
 function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
@@ -320,6 +338,8 @@ function sideValue(ctx: Ctx, p: 0 | 1): SideResult["breakdown"] {
   if (arenaBonus) b.push({ label: ctx.arena.rule ?? "Arena", amount: arenaBonus });
   b.push(...artifactBonus(ctx.s, p, ctx.arena));
   const sup = ctx.supports[p];
+  if (ctx.items[p] === "nektar") b.push({ label: "Nektar", amount: 15 });
+  if (ctx.items[p] === "schmiedefeuer" && cost(c.id) === 1) b.push({ label: "Schmiedefeuer", amount: 30 });
   if (sup) b.push({ label: `Verstärkung ${sup.name}`, amount: sup.id === "F2" ? 20 : 10 });
   const blocked = ctx.blocked[p];
   if (blocked) b.push({ label: `Verstärkung ${blocked.name} (Erdbeben)`, amount: 0, byOpponent: "Poseidon" });
@@ -357,6 +377,15 @@ function compare(ctx: Ctx, values: [number, number], events: string[], owners: (
   }
   if (values[0] > values[1]) return 0;
   if (values[1] > values[0]) return 1;
+  // Ölzweig: gewinnt den Gleichstand (bei beiden: Gleichstand)
+  if (ctx.items[0] === "oelzweig" && ctx.items[1] !== "oelzweig") {
+    events.push("Ölzweig: Gewinnt den Gleichstand."); owners.push(0);
+    return 0;
+  }
+  if (ctx.items[1] === "oelzweig" && ctx.items[0] !== "oelzweig") {
+    events.push("Ölzweig: Gewinnt den Gleichstand."); owners.push(1);
+    return 1;
+  }
   // Kerberos gewinnt Gleichstand
   if (a.id === "E4" && ctx.active[0] && b.id !== "E4") {
     events.push("Torwächter: Kerberos gewinnt den Gleichstand."); owners.push(0);
@@ -400,16 +429,34 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   const swappedFrom: [string | null, string | null] = [null, null];
   let supportIds: [string | null, string | null] = [plays[0].support ?? null, plays[1].support ?? null];
 
-  // Karten aus der Hand nehmen
+  // Karten aus der Hand nehmen, Gegenstände verbrauchen
+  const itemIds: [string | null, string | null] = [plays[0].item ?? null, plays[1].item ?? null];
   for (const p of [0, 1] as const) {
     const pl = s.players[p];
     pl.hand = pl.hand.filter((id) => id !== champIds[p] && id !== supportIds[p]);
+    if (itemIds[p]) {
+      const items = pl.items ?? [];
+      const i = items.indexOf(itemIds[p]!);
+      if (i >= 0) items.splice(i, 1);
+      pl.items = items;
+    }
   }
 
-  const isActive = (): [boolean, boolean] => [champIds[1] !== "D4", champIds[0] !== "D4"];
+  // Götterschild: blockiert die Fähigkeit des gegnerischen Champions
+  const shield: [boolean, boolean] = [itemIds[0] === "schild", itemIds[1] === "schild"];
+  const isActive = (): [boolean, boolean] => [champIds[1] !== "D4" && !shield[1], champIds[0] !== "D4" && !shield[0]];
   // Perseus blockiert die Fähigkeiten des gegnerischen Champions (auch gegen Perseus selbst).
   let active = isActive();
-  if (champIds[0] === "D4" || champIds[1] === "D4") events.push("Spiegelschild: Perseus blockiert die gegnerische Fähigkeit."); owners.push((champIds[0] === "D4" && champIds[1] === "D4" ? null : champIds[0] === "D4" ? 0 : 1));
+  if (champIds[0] === "D4" || champIds[1] === "D4") {
+    events.push("Spiegelschild: Perseus blockiert die gegnerische Fähigkeit.");
+    owners.push(champIds[0] === "D4" && champIds[1] === "D4" ? null : champIds[0] === "D4" ? 0 : 1);
+  }
+  for (const p of [0, 1] as const) {
+    if (shield[p]) {
+      events.push(`Götterschild: ${s.players[p].name} blockiert die gegnerische Fähigkeit.`);
+      owners.push(p);
+    }
+  }
 
   const order: (0 | 1)[] = s.players[0].laurels <= s.players[1].laurels ? [0, 1] : [1, 0];
 
@@ -462,6 +509,14 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     }
   }
 
+  // Amphore: eine Karte nachziehen
+  for (const p of order) {
+    if (itemIds[p] === "amphore") {
+      draw(s, p, 1);
+      events.push(`Amphore: ${s.players[p].name} zieht eine Karte.`); owners.push(p);
+    }
+  }
+
   // Athene: die nächsten 2 Arenen sehen
   for (const p of order) {
     if (champIds[p] === "B1" && active[p]) {
@@ -485,6 +540,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
     ],
     active,
     exhausted,
+    items: itemIds,
   });
 
   let ctx = buildCtx();
@@ -587,6 +643,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
       champion: champIds[p],
       support: supportIds[p],
       swappedFrom: swappedFrom[p],
+      item: itemIds[p],
       value: values[p],
       breakdown: breakdowns[p],
     })) as [SideResult, SideResult],

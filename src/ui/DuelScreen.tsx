@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { aiPlay } from "../duel/ai";
-import { ABILITIES, ARENA_BY_ID } from "../duel/data";
+import { ABILITIES, ARENA_BY_ID, ITEM_BY_ID } from "../duel/data";
 import {
   LAURELS_TO_WIN,
   MAX_ROUNDS,
@@ -178,6 +178,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const [reveal, setReveal] = useState<RoundResult | null>(null);
   const [flip, setFlip] = useState<string | null>(null);
   const [playedOpen, setPlayedOpen] = useState(false);
+  const [item, setItem] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [revealDone, setRevealDone] = useState(true);
 
@@ -218,7 +219,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
 
   function play() {
     if (!champ) return;
-    const human = { champion: champ, support };
+    const human = { champion: champ, support, item };
     const err = validatePlay(s, HUMAN, human);
     if (err) {
       setHint(err);
@@ -231,6 +232,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     setReveal(next.log[next.log.length - 1]);
     setChamp(null);
     setSupport(null);
+    setItem(null);
     setHint(null);
   }
 
@@ -246,8 +248,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
   const preview = champ
     ? exhausted
       ? Math.floor(cardOf(s, HUMAN, champ).stats[ARENA_BY_ID[s.arena].stat] / 2)
-      : estimateValue(s, HUMAN, champ, support)
+      : estimateValue(s, HUMAN, champ, support) +
+        (item === "nektar" ? 15 : item === "schmiedefeuer" && cost(champ) === 1 && getCard(champ).rarity === "gewoehnlich" ? 30 : 0)
     : null;
+  const myItems = me.items ?? [];
 
   const shownLaurels = (p: number) =>
     reveal && !revealDone && reveal.winner === p ? s.players[p].laurels - reveal.laurelsWon : s.players[p].laurels;
@@ -470,6 +474,26 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
         })}
       </div>
       <div className="message" role="status" aria-live="polite">
+        {myItems.length > 0 && !exhausted && (
+          <div className="item-row" aria-label="Gegenstände">
+            {myItems.map((id, i) => {
+              const it = ITEM_BY_ID[id];
+              const on = item === id && myItems.indexOf(id) === i;
+              return (
+                <button
+                  key={`${id}-${i}`}
+                  type="button"
+                  className={`item-chip ${on ? "on" : ""}`}
+                  onClick={() => setItem(on ? null : id)}
+                  title={it.text}
+                >
+                  <span aria-hidden="true">{it.icon}</span> {it.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {item && <p className="champ-ability">{ITEM_BY_ID[item].icon} {ITEM_BY_ID[item].name}: {ITEM_BY_ID[item].text}</p>}
         <p>{prompt}</p>
         {champAbility && !exhausted && (
           <p className="champ-ability">

@@ -3,6 +3,7 @@ import { aiPlay } from "./ai";
 import { STARTER_DECKS } from "./data";
 import {
   ambrosiaFor,
+  cost,
   mulligan,
   newDuel,
   playRound,
@@ -314,5 +315,37 @@ describe("KI und Simulation", () => {
         }
       }
     }
+  });
+
+  it("Gegenstände: Nektar, Schmiedefeuer, Ölzweig, Götterschild, Verbrauch", () => {
+    const mk = (item: string | null, itemB: string | null = null, champA = "C3", champB = "C3") => {
+      const s = setup({ hands: [[champA], [champB]], arena: "wagenrennen" });
+      s.players[0].items = item ? [item, "amphore"] : [];
+      s.players[1].items = itemB ? [itemB] : [];
+      return play(s, { champion: champA, item }, { champion: champB, item: itemB });
+    };
+    // Gleichstand ohne Gegenstand
+    expect(last(mk(null)).winner).toBeNull();
+    // Nektar +15
+    const n = mk("nektar");
+    expect(last(n).winner).toBe(0);
+    expect(last(n).sides[0].value - last(n).sides[1].value).toBe(15);
+    expect(n.players[0].items).toEqual(["amphore"]);
+    // Schmiedefeuer wirkt nur bei gewöhnlichen Karten
+    expect(cost("C3")).toBe(1);
+    expect(last(mk("schmiedefeuer")).sides[0].value - last(mk(null)).sides[0].value).toBe(30);
+    expect(last(mk("schmiedefeuer", null, "E1", "C3")).sides[0].breakdown.some((b) => b.label === "Schmiedefeuer")).toBe(false);
+    // Ölzweig gewinnt den Gleichstand, beide Ölzweige heben sich auf
+    expect(last(mk("oelzweig")).winner).toBe(0);
+    expect(last(mk("oelzweig", "oelzweig")).winner).toBeNull();
+    // Götterschild blockiert die Fähigkeit des Gegners (Medusa)
+    const noShield = mk(null, null, "E1", "C3");
+    expect(last(noShield).sides[1].breakdown.some((b) => b.label === "Versteinernder Blick")).toBe(true);
+    const shield = mk(null, "schild", "E1", "C3");
+    expect(last(shield).sides[1].breakdown.some((b) => b.label === "Versteinernder Blick")).toBe(false);
+    expect(shield.players[1].items).toEqual([]);
+    // Unbekannter Gegenstand wird abgelehnt
+    const bad = setup({ hands: [["C3"], ["C3"]], arena: "wagenrennen" });
+    expect(() => play(bad, { champion: "C3", item: "nektar" }, { champion: "C3" })).toThrow();
   });
 });

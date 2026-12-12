@@ -2,7 +2,7 @@ import { newDuel, type CardMod, type DuelState, type Variant } from "../duel/eng
 import { CARDS, getCard } from "../engine/cards";
 import { createRng } from "../engine/rng";
 import { STAT_KEYS, type StatKey } from "../engine/types";
-import { COST } from "../duel/data";
+import { COST, ITEMS, ITEM_BY_ID, MAX_ITEMS } from "../duel/data";
 
 // ---------- Daten ----------
 
@@ -111,12 +111,12 @@ export type Phase =
   | { kind: "start"; options: string[] }
   | { kind: "map" }
   | { kind: "fight"; nodeId: string; boss: boolean; duel: DuelState }
-  | { kind: "reward"; cards: string[]; variants?: Record<string, Variant>; drachmen: number; damage: number; won: boolean; boss: boolean }
+  | { kind: "reward"; cards: string[]; variants?: Record<string, Variant>; drachmen: number; damage: number; won: boolean; boss: boolean; item?: string }
   | { kind: "event"; event: string }
   | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" }> }
   | { kind: "upgrade"; card: string; refund?: number; back?: Extract<Phase, { kind: "market" }> }
   | { kind: "harbor" }
-  | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; healed: boolean; forged?: boolean }
+  | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; item?: { id: string; price: number; sold: boolean }; healed: boolean; forged?: boolean }
   | { kind: "dead" }
   | { kind: "victory" };
 
@@ -131,6 +131,8 @@ export interface RunState {
   deck: string[];
   mods: Record<string, CardMod>;
   artifacts: string[];
+  /** Verbrauchsgegenstände für die Kämpfe (höchstens MAX_ITEMS). */
+  items: string[];
   map: MapNode[][];
   boss: MapNode;
   /** Aktuelle Station (null vor der ersten). */
@@ -273,6 +275,7 @@ export function newRun(seed: number): RunState {
     deck: START_DECK.slice(),
     mods: {},
     artifacts: [],
+    items: [],
     map: [],
     boss: { id: "boss", layer: LAYERS, lane: 1, type: "boss", next: [] },
     pos: null,
@@ -315,10 +318,10 @@ function startFight(r: RunState, node: MapNode) {
   const duel = newDuel({
     seed: Math.floor(rand(r) * 2 ** 32),
     players: [
-      { name: "Du", kind: "human", deck: r.deck, mods: r.mods, artifacts: r.artifacts },
+      { name: "Du", kind: "human", deck: r.deck, mods: r.mods, artifacts: r.artifacts, items: r.items },
       boss
-        ? { name: "Polyphem", kind: "ai", aiLevel: "lehrling", deck: BOSS_DECK }
-        : { name: pick(r, ENEMY_NAMES), kind: "ai", aiLevel: node.layer >= 3 ? "held" : "lehrling", deck: enemyDeck(r, node.layer) },
+        ? { name: "Polyphem", kind: "ai", aiLevel: "lehrling", deck: BOSS_DECK, items: sample(r, ITEMS, 2).map((i) => i.id) }
+        : { name: pick(r, ENEMY_NAMES), kind: "ai", aiLevel: node.layer >= 3 ? "held" : "lehrling", deck: enemyDeck(r, node.layer), items: node.layer >= 2 ? sample(r, ITEMS, 1).map((i) => i.id) : [] },
     ],
     bossArena: boss ? "kyklopenhoehle" : undefined,
   });
@@ -358,7 +361,7 @@ export function travel(state: RunState, nodeId: string): RunState {
 
 // ---------- Markt ----------
 
-export const PRICES = { gewoehnlich: 12, selten: 25, episch: 45, artifact: 35, remove: 20, heal: 12, forge: 30 } as const;
+export const PRICES = { gewoehnlich: 12, selten: 25, episch: 45, artifact: 35, remove: 20, heal: 12, forge: 30, item: 15 } as const;
 
 /** Foliierte Karten kosten mehr, abgenutzte weniger. */
 export const variantPrice = (base: number, v?: Variant) => (v === "foil" ? Math.round(base * 1.6) : v === "worn" ? Math.round(base * 0.6) : base);
@@ -374,10 +377,16 @@ function openMarket(r: RunState): Extract<Phase, { kind: "market" }> {
   });
   const free = ARTIFACTS.filter((a) => !r.artifacts.includes(a.id));
   const art = free.length ? pick(r, free) : null;
-  return { kind: "market", cards, artifact: art ? { id: art.id, price: PRICES.artifact, sold: false } : null, healed: false };
+  return {
+    kind: "market",
+    cards,
+    artifact: art ? { id: art.id, price: PRICES.artifact, sold: false } : null,
+    item: { id: pick(r, ITEMS).id, price: PRICES.item, sold: false },
+    healed: false,
+  };
 }
 
-export type MarketBuy = { card: string } | { artifact: true } | { heal: true } | { remove: true } | { forge: true };
+export type MarketBuy = { card: string } | { artifact: true } | { item: true } | { heal: true } | { remove: true } | { forge: true };
 
 export function marketBuy(state: RunState, what: MarketBuy): RunState {
   const r = clone(state);
@@ -400,6 +409,13 @@ export function marketBuy(state: RunState, what: MarketBuy): RunState {
     m.artifact.sold = true;
     r.artifacts.push(m.artifact.id);
     r.message = `${ARTIFACT_BY_ID[m.artifact.id].name} gekauft.`;
+  } else if ("item" in what) {
+    if (!m.item || m.item.sold) throw new Error("Gegenstand nicht im Angebot.");
+    if (r.items.length >= MAX_ITEMS) throw new Error("Du trägst schon die maximale Zahl an Gegenständen.");
+    pay(m.item.price);
+    m.item.sold = true;
+    r.items.push(m.item.id);
+    r.message = `${ITEM_BY_ID[m.item.id].name} gekauft.`;
   } else if ("heal" in what) {
     if (m.healed || r.hp >= r.maxHp) throw new Error("Heilung nicht möglich.");
     pay(PRICES.heal);
@@ -449,6 +465,7 @@ export function finishFight(state: RunState): RunState {
   const won = duel.result === 0;
   const damage = fightDamage(r, duel, boss);
   r.hp = Math.max(0, r.hp - damage);
+  r.items = (duel.players[0].items ?? r.items).slice();
   r.stats.fights += 1;
   if (won) r.stats.wins += 1;
   if (r.hp <= 0) {
@@ -461,13 +478,20 @@ export function finishFight(state: RunState): RunState {
   }
   let drachmen = 0;
   let cards: string[] = [];
+  let foundItem: string | null = null;
   if (won) {
     drachmen = 10 + Math.floor(rand(r) * 11) + (r.artifacts.includes("kranz") ? 10 : 0);
     if (r.artifacts.includes("krug")) r.hp = Math.min(r.maxHp, r.hp + 1);
     cards = sample(r, rewardPool(r, ["gewoehnlich", "selten"]), 3);
     r.drachmen += drachmen;
+    // Beute: manchmal liegt ein Gegenstand im Lager des Gegners
+    if (!boss && r.items.length < MAX_ITEMS && rand(r) < 0.4) {
+      const found = pick(r, ITEMS);
+      r.items.push(found.id);
+      foundItem = found.id;
+    }
   }
-  r.phase = { kind: "reward", cards, variants: rollVariants(r, cards), drachmen, damage, won, boss };
+  r.phase = { kind: "reward", cards, variants: rollVariants(r, cards), drachmen, damage, won, boss, item: foundItem ?? undefined };
   return r;
 }
 
@@ -643,7 +667,9 @@ export function loadRun(): RunState | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const r = JSON.parse(raw) as RunState;
-    return r.version === 1 ? r : null;
+    if (r.version !== 1) return null;
+    r.items = r.items ?? [];
+    return r;
   } catch {
     return null;
   }
