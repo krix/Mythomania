@@ -15,6 +15,9 @@ import {
   chooseStartArtifact,
   finishFight,
   harbor,
+  leaveMarket,
+  marketBuy,
+  PRICES,
   nodeById,
   pickCard,
   reachable,
@@ -80,7 +83,7 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
       <span className="run-stat" title="Leben">
         ❤️ {r.hp}/{r.maxHp}
       </span>
-      <span className="run-stat" title="Drachmen">
+      <span className="run-stat" title="Drachmen: Währung für den Markt">
         🪙 {r.drachmen}
       </span>
       <span className="run-artifacts">
@@ -216,7 +219,9 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     body = (
       <>
         {msg}
-        <p className="muted center">Akt 1: Die Insel der Zyklopen. Wähle deine nächste Station.</p>
+        <p className="muted center">
+          Akt 1: Die Insel der Zyklopen. Drachmen 🪙 gibst du an einem Markt aus.
+        </p>
         <SeaMap r={r} onTravel={(id) => set(travel(r, id))} />
       </>
     );
@@ -293,6 +298,66 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             <small>Eine Karte verbessern</small>
           </button>
         </div>
+      </section>
+    );
+  } else if (ph.kind === "market") {
+    const can = (price: number) => r.drachmen >= price;
+    body = (
+      <section className="panel run-panel wide">
+        <h2>🪙 Markt</h2>
+        {msg}
+        <p className="muted">Hier gibst du deine Drachmen aus. Du hast {r.drachmen} 🪙.</p>
+        <div className="reward-grid">
+          {ph.cards.map((o) => (
+            <div key={o.id} className={`reward-item ${o.sold ? "sold" : ""}`}>
+              <Tile r={r} id={o.id} onClick={o.sold ? undefined : () => setDetail(o.id)} />
+              <button
+                type="button"
+                className="choice buy"
+                disabled={o.sold || !can(o.price)}
+                onClick={() => set(marketBuy(r, { card: o.id }))}
+              >
+                {o.sold ? "Verkauft" : `Kaufen · ${o.price} 🪙`}
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="choices column">
+          {ph.artifact && (
+            <button
+              type="button"
+              className="choice"
+              disabled={ph.artifact.sold || !can(ph.artifact.price)}
+              onClick={() => set(marketBuy(r, { artifact: true }))}
+            >
+              <strong>
+                {ARTIFACT_BY_ID[ph.artifact.id].icon} {ARTIFACT_BY_ID[ph.artifact.id].name} · {ph.artifact.sold ? "verkauft" : `${ph.artifact.price} 🪙`}
+              </strong>
+              <small>{ARTIFACT_BY_ID[ph.artifact.id].text}</small>
+            </button>
+          )}
+          <button
+            type="button"
+            className="choice"
+            disabled={!can(PRICES.remove) || r.deck.length <= 2}
+            onClick={() => set(marketBuy(r, { remove: true }))}
+          >
+            <strong>🏛️ Eine Karte entfernen · {PRICES.remove} 🪙</strong>
+            <small>Ein schlankeres Deck zieht öfter deine besten Karten.</small>
+          </button>
+          <button
+            type="button"
+            className="choice"
+            disabled={ph.healed || r.hp >= r.maxHp || !can(PRICES.heal)}
+            onClick={() => set(marketBuy(r, { heal: true }))}
+          >
+            <strong>❤️ +3 Leben · {PRICES.heal} 🪙</strong>
+            <small>{ph.healed ? "Heute schon gekauft." : `${r.hp} → ${Math.min(r.maxHp, r.hp + 3)}`}</small>
+          </button>
+        </div>
+        <button type="button" className="primary" onClick={() => set(leaveMarket(r))}>
+          Markt verlassen
+        </button>
       </section>
     );
   } else if (ph.kind === "pickCard") {

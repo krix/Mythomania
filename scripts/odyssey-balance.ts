@@ -14,6 +14,7 @@ for (let i=1;i<=300;i++){
     else if(ph.kind==="fight"){ const d=autoFight(ph.duel); if(ph.boss){bossFights++; if(d.result===0)bossWins++;} else {fights++; if(d.result===0) fightWins++; dmg+=R.fightDamage(r,d,false);} r=R.finishFight(R.updateFight(r,d)); }
     else if(ph.kind==="reward") r=R.takeReward(r,ph.cards[0]??null);
     else if(ph.kind==="event") r=R.resolveEvent(r,ph.event==="aiolos"?1:0);
+    else if(ph.kind==="market"){ const b=ph.cards.find(c=>!c.sold&&c.price<=r.drachmen); r=R.leaveMarket(b?R.marketBuy(r,{card:b.id}):r); }
     else if(ph.kind==="harbor") r=R.harbor(r,"heal");
     else if(ph.kind==="pickCard") r=R.pickCard(r,(ph.cards??r.deck).find(c=>c!=="D3")??null);
     else if(ph.kind==="upgrade") r=R.applyUpgrade(r, R.canCheapen(r,(ph as any).card)?{cost:true}:{stat:"cunning"});

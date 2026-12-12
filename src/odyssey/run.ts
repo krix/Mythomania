@@ -25,13 +25,14 @@ export const ARTIFACTS: Artifact[] = [
 ];
 export const ARTIFACT_BY_ID = Object.fromEntries(ARTIFACTS.map((a) => [a.id, a]));
 
-export type StationType = "kampf" | "orakel" | "schmiede" | "tempel" | "hafen" | "boss";
+export type StationType = "kampf" | "orakel" | "schmiede" | "tempel" | "markt" | "hafen" | "boss";
 
 export const STATIONS: Record<StationType, { name: string; icon: string; text: string }> = {
   kampf: { name: "Kampf", icon: "⚔️", text: "Heldenduell gegen ein Computer-Deck. Danach eine neue Karte." },
   orakel: { name: "Orakel", icon: "🔮", text: "Ein Ereignis mit einer Entscheidung." },
   schmiede: { name: "Schmiede des Hephaistos", icon: "🔨", text: "Eine Karte verbessern." },
   tempel: { name: "Tempel", icon: "🏛️", text: "Eine Karte aus dem Deck entfernen." },
+  markt: { name: "Markt", icon: "🪙", text: "Karten, Artefakte und Heilung gegen Drachmen kaufen." },
   hafen: { name: "Hafen", icon: "⚓", text: "3 Leben heilen oder eine Karte verbessern." },
   boss: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle." },
 };
@@ -112,9 +113,10 @@ export type Phase =
   | { kind: "fight"; nodeId: string; boss: boolean; duel: DuelState }
   | { kind: "reward"; cards: string[]; drachmen: number; damage: number; won: boolean; boss: boolean }
   | { kind: "event"; event: string }
-  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[] }
+  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" }> }
   | { kind: "upgrade"; card: string }
   | { kind: "harbor" }
+  | { kind: "market"; cards: { id: string; price: number; sold: boolean }[]; artifact: { id: string; price: number; sold: boolean } | null; healed: boolean }
   | { kind: "dead" }
   | { kind: "victory" };
 
@@ -164,7 +166,8 @@ function stationFor(r: RunState, layer: number): StationType {
   if (x < 0.45) return "kampf";
   if (x < 0.65) return "orakel";
   if (x < 0.78) return "schmiede";
-  if (x < 0.88) return "tempel";
+  if (x < 0.85) return "tempel";
+  if (x < 0.93) return "markt";
   return "hafen";
 }
 
@@ -186,6 +189,10 @@ export function generateMap(r: RunState): { map: MapNode[][]; boss: MapNode } {
   // Vor dem Boss mindestens ein Hafen
   const last = map[LAYERS - 1];
   if (!last.some((n) => n.type === "hafen")) last[Math.floor(rand(r) * LANES)].type = "hafen";
+  // Drachmen sollen sich lohnen: mindestens ein Markt in den mittleren Schichten
+  if (!map.slice(1, LAYERS - 1).some((row) => row.some((n) => n.type === "markt"))) {
+    map[2][Math.floor(rand(r) * LANES)].type = "markt";
+  }
   // Nicht drei gleiche Nicht-Kampf-Stationen hintereinander in einer Schicht
   return { map, boss: { id: "boss", layer: LAYERS, lane: 1, type: "boss", next: [] } };
 }
@@ -297,7 +304,68 @@ export function travel(state: RunState, nodeId: string): RunState {
     case "hafen":
       r.phase = { kind: "harbor" };
       break;
+    case "markt":
+      r.phase = openMarket(r);
+      break;
   }
+  return r;
+}
+
+// ---------- Markt ----------
+
+export const PRICES = { gewoehnlich: 12, selten: 25, episch: 45, artifact: 35, remove: 20, heal: 12 } as const;
+
+function openMarket(r: RunState): Extract<Phase, { kind: "market" }> {
+  const cards = [
+    ...sample(r, rewardPool(r, ["gewoehnlich"]), 1),
+    ...sample(r, rewardPool(r, ["selten"]), 1),
+    ...sample(r, rewardPool(r, ["episch"]), 1),
+  ].map((id) => ({ id, price: PRICES[getCard(id).rarity as "gewoehnlich" | "selten" | "episch"], sold: false }));
+  const free = ARTIFACTS.filter((a) => !r.artifacts.includes(a.id));
+  const art = free.length ? pick(r, free) : null;
+  return { kind: "market", cards, artifact: art ? { id: art.id, price: PRICES.artifact, sold: false } : null, healed: false };
+}
+
+export type MarketBuy = { card: string } | { artifact: true } | { heal: true } | { remove: true };
+
+export function marketBuy(state: RunState, what: MarketBuy): RunState {
+  const r = clone(state);
+  if (r.phase.kind !== "market") throw new Error("Kein Markt offen.");
+  const m = r.phase;
+  const pay = (price: number) => {
+    if (r.drachmen < price) throw new Error("Nicht genug Drachmen.");
+    r.drachmen -= price;
+  };
+  if ("card" in what) {
+    const offer = m.cards.find((c) => c.id === what.card && !c.sold);
+    if (!offer) throw new Error("Karte nicht im Angebot.");
+    pay(offer.price);
+    offer.sold = true;
+    r.deck.push(offer.id);
+    r.message = `${getCard(offer.id).name} gekauft.`;
+  } else if ("artifact" in what) {
+    if (!m.artifact || m.artifact.sold) throw new Error("Artefakt nicht im Angebot.");
+    pay(m.artifact.price);
+    m.artifact.sold = true;
+    r.artifacts.push(m.artifact.id);
+    r.message = `${ARTIFACT_BY_ID[m.artifact.id].name} gekauft.`;
+  } else if ("heal" in what) {
+    if (m.healed || r.hp >= r.maxHp) throw new Error("Heilung nicht möglich.");
+    pay(PRICES.heal);
+    m.healed = true;
+    r.hp = Math.min(r.maxHp, r.hp + 3);
+    r.message = "+3 Leben gekauft.";
+  } else {
+    pay(PRICES.remove);
+    r.phase = { kind: "pickCard", purpose: "remove", then: "map", refund: PRICES.remove, back: m };
+  }
+  return r;
+}
+
+export function leaveMarket(state: RunState): RunState {
+  const r = clone(state);
+  if (r.phase.kind !== "market") throw new Error("Kein Markt offen.");
+  r.phase = { kind: "map" };
   return r;
 }
 
@@ -436,7 +504,9 @@ export function pickCard(state: RunState, card: string | null): RunState {
   if (r.phase.kind !== "pickCard") throw new Error("Keine Kartenwahl offen.");
   const purpose = r.phase.purpose;
   if (card === null) {
-    r.phase = { kind: "map" };
+    // Wer am Markt zum Entfernen bezahlt hat, bekommt das Geld zurück
+    if (r.phase.refund) r.drachmen += r.phase.refund;
+    r.phase = r.phase.back ?? { kind: "map" };
     return r;
   }
   if (!r.deck.includes(card)) throw new Error("Karte nicht im Deck");
@@ -446,7 +516,7 @@ export function pickCard(state: RunState, card: string | null): RunState {
     if (card === HERO) throw new Error("Der Held bleibt im Deck.");
     r.deck = r.deck.filter((id) => id !== card);
     r.message = `${getCard(card).name} verlässt dein Deck.`;
-    r.phase = { kind: "map" };
+    r.phase = r.phase.back ?? { kind: "map" };
   } else {
     r.deck = r.deck.filter((id) => id !== card);
     const pool = rewardPool(r, ["selten"]);
