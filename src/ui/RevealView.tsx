@@ -201,7 +201,7 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
           showEvents={showEvents}
           statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`}
           side={reveal.sides[other]}
-          title={`${names[other]} (Gegner)`}
+          title="Gegner"
           shown={shown}
           flipped={step >= 1}
           outcome={outcome(other)}
