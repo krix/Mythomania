@@ -32,13 +32,10 @@ zeigt das Spiel einen Platzhalter.
 
 ## Veröffentlichen (GitHub Pages)
 
-Der Workflow `.github/workflows/ci.yml` testet und baut jede Änderung. Auf
-`main` veröffentlicht er zusätzlich auf GitHub Pages, sobald
-
-1. GitHub Pages unter *Settings → Pages → Source: GitHub Actions* aktiviert ist
-   (bei privaten Repositories nur mit einem kostenpflichtigen GitHub-Plan) und
-2. die Repository-Variable `DEPLOY_PAGES` auf `true` steht
-   (*Settings → Secrets and variables → Actions → Variables*).
+Der Workflow `.github/workflows/ci.yml` testet und baut jede Änderung und
+veröffentlicht `main` auf GitHub Pages. Dafür muss GitHub Pages einmalig unter
+*Settings → Pages → Build and deployment → Source: GitHub Actions* aktiviert
+sein (bei privaten Repositories nur mit einem kostenpflichtigen GitHub-Plan).
 
 Die App läuft dann unter `https://<user>.github.io/Mythomania/` und lässt sich
 im Browser über „Installieren“ bzw. „Zum Home-Bildschirm“ als App einrichten.

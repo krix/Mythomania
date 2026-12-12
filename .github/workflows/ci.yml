@@ -24,13 +24,13 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
-    # Läuft nur, wenn GitHub Pages aktiviert ist und die Repository-Variable DEPLOY_PAGES=true gesetzt ist.
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+    # Veröffentlicht main auf GitHub Pages (Settings → Pages → Source: GitHub Actions).
+    if: github.ref == 'refs/heads/main'
     needs: test-build
     runs-on: ubuntu-latest
     permissions:
