@@ -285,4 +285,18 @@ describe("KI und Simulation", () => {
     const r = simulateDuel(deck, deck, "held", "lehrling", 400);
     expect(r.winsA / r.games).toBeGreaterThan(0.55);
   });
+
+  it("Ein Schauplatz gilt zwei Runden, dann wechselt er", () => {
+    let s = newDuel({ seed: 9, players: [{ name: "A", kind: "ai", deck: STARTER_DECKS[0].cards }, { name: "B", kind: "ai", deck: STARTER_DECKS[1].cards }] });
+    if (s.phase === "mulligan") s = mulligan(s, 0, []);
+    if (s.phase === "mulligan") s = mulligan(s, 1, []);
+    const arenas: string[] = [s.arena];
+    for (let i = 0; i < 4 && s.phase !== "gameOver"; i++) {
+      s = playRound(s, [aiPlay(s, 0, "held"), aiPlay(s, 1, "held")]);
+      arenas.push(s.arena);
+    }
+    expect(arenas[1]).toBe(arenas[0]);
+    expect(arenas[2]).not.toBe(arenas[1]);
+    if (arenas.length > 3) expect(arenas[3]).toBe(arenas[2]);
+  });
 });

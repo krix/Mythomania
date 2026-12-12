@@ -86,7 +86,7 @@ export interface DuelState {
   players: [DuelPlayer, DuelPlayer];
   phase: "mulligan" | "play" | "gameOver";
   result: 0 | 1 | null;
-  /** Boss-Arena, die jede dritte Runde wiederkehrt (Odyssee). */
+  /** Boss-Arena, die den zweiten Schauplatz (Runde 3 und 4) übernimmt (Odyssee). */
   bossArena?: string;
   log: RoundResult[];
 }
@@ -195,8 +195,14 @@ function draw(s: DuelState, p: number, n: number) {
   }
 }
 
+/** Ein Schauplatz gilt für zwei Runden (1+2, 3+4, 5+6); danach wechselt er. */
+export const SCENE_LENGTH = 2;
+const sceneIndex = (round: number) => Math.ceil(round / SCENE_LENGTH);
+/** Beginnt in dieser Runde ein neuer Schauplatz? */
+export const startsScene = (round: number) => round % SCENE_LENGTH === 1;
+
 function nextArena(s: DuelState) {
-  if (s.bossArena && s.round % 3 === 0) {
+  if (s.bossArena && sceneIndex(s.round) === 2) {
     s.arena = s.bossArena;
     return;
   }
@@ -516,7 +522,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   let laurelsWon = 0;
   if (winner === null) {
     s.stake += 1;
-    events.push("Gleichstand: Die nächste Arena zählt mehr."); owners.push(null);
+    events.push("Gleichstand: Die nächste Runde zählt mehr."); owners.push(null);
   } else {
     laurelsWon = s.stake;
     s.players[winner].laurels += s.stake;
@@ -604,7 +610,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
   s.round += 1;
   if (s.suddenDeath) {
     s.arena = SUDDEN_DEATH_ARENA;
-  } else {
+  } else if (startsScene(s.round)) {
     nextArena(s);
   }
   if (s.round > 30) {
@@ -617,7 +623,7 @@ export function playRound(state: DuelState, plays: [Play, Play]): DuelState {
 
 /** Was ein Spieler über kommende Arenen weiß (Delphi für beide, Athene für den Besitzer). */
 export function visibleUpcoming(s: DuelState, p: number): string[] {
-  if (s.bossArena && (s.round + 1) % 3 === 0) return [s.bossArena];
+  if (s.bossArena && sceneIndex(s.round) === 1) return [s.bossArena];
   const known = new Set(s.players[p].knownArenas);
   if (has(s, p, "ariadne") && s.arenaDeck[0]) known.add(s.arenaDeck[0]);
   if (ARENA_BY_ID[s.arena]?.revealsNext && s.arenaDeck[0]) known.add(s.arenaDeck[0]);

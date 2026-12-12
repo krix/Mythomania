@@ -119,7 +119,7 @@ export function explain(r: RoundResult, names: [string, string], me: 0 | 1): str
   const deciding = r.events.find((e) => DECIDING.some((d) => e.startsWith(d)));
   const [a, b] = [r.sides[0], r.sides[1]];
   const cn = (s: SideResult) => getCard(s.champion).name;
-  if (r.winner === null) return `Beide kommen auf ${a.value}. Gleichstand, die nächste Arena zählt mehr.`;
+  if (r.winner === null) return `Beide kommen auf ${a.value}. Gleichstand, die nächste Runde zählt mehr.`;
   const w = r.winner;
   const l = (1 - w) as 0 | 1;
   const ws = r.sides[w];
