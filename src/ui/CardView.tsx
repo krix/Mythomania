@@ -73,7 +73,7 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
   const hasImg = !imgFailed[card.slug];
 
   return (
-    <div className={`card card-${card.class} rarity-${card.rarity}`}>
+    <div className={`card card-${card.class} rarity-${card.rarity}${card.variant ? ` variant-${card.variant}` : ""}`}>
       <div className="card-head">
         <span className="card-id">{card.id}</span>
         <span className="card-name">{card.name}</span>
@@ -98,6 +98,9 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
         <div className="card-ribbon">
           {CLASS_LABEL[card.class]} · {REALM_LABEL[card.realm]}
         </div>
+        {card.variant && (
+          <span className="variant-tag">{card.variant === "foil" ? "✦ Foliiert" : "≈ Abgenutzt"}</span>
+        )}
       </div>
       <div className="meander" aria-hidden="true" />
       <ul className="card-stats">

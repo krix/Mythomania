@@ -587,3 +587,34 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .reveal-wrap > .message { margin-top: 0; }
   .odyssey > .seamap { margin-block: auto; }
 }
+
+/* ---------- Kartenvarianten ---------- */
+.variant-badge { position: absolute; left: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; z-index: 3; }
+.variant-foil .variant-badge { background: linear-gradient(135deg, #fff3b0, #f0a3ff, #8ee4ff); color: #3b1a5a; }
+.variant-worn .variant-badge { background: #8a7a5c; color: #2a2010; }
+.variant-tag { position: absolute; left: 6px; top: 6px; z-index: 3; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.variant-foil .variant-tag { background: linear-gradient(135deg, #fff3b0, #f0a3ff, #8ee4ff); color: #3b1a5a; }
+.variant-worn .variant-tag { background: #8a7a5c; color: #fff8e6; }
+.variant-note { max-width: 320px; text-align: center; margin: 8px auto; font-size: 0.9rem; }
+@keyframes holo { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.variant-foil .card-art::after, .variant-foil .lex-art::after, .variant-foil .hcard-art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: color-dodge; opacity: 0.8;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 120, 220, 0.8) 35%, rgba(120, 220, 255, 0.8) 50%, rgba(255, 240, 140, 0.8) 65%, transparent 80%);
+  background-size: 200% 100%; animation: holo 3.2s linear infinite;
+}
+.card.variant-foil, .lex-tile.variant-foil { box-shadow: 0 0 14px rgba(255, 230, 140, 0.75), 0 0 0 2px #ffe9a0 !important; }
+.variant-foil .card-name, .variant-foil .hcard-name, .variant-foil .lex-name { background-image: linear-gradient(90deg, #fff, #fff2c0, #fff); }
+.variant-worn .card-art img, .variant-worn .lex-art img, .variant-worn .hcard-art img { filter: sepia(0.55) saturate(0.7) contrast(0.9) brightness(0.92); }
+.variant-worn .card-art::after, .variant-worn .lex-art::after, .variant-worn .hcard-art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(62deg, transparent 47%, rgba(255, 255, 255, 0.35) 48%, rgba(0, 0, 0, 0.3) 50%, transparent 51%),
+    linear-gradient(-28deg, transparent 62%, rgba(255, 255, 255, 0.25) 63%, rgba(0, 0, 0, 0.25) 65%, transparent 66%),
+    radial-gradient(circle at 85% 90%, rgba(60, 40, 10, 0.45), transparent 35%);
+}
+.deck-sum { margin: 2px 0; font-size: 0.9rem; }
+.deck-stats { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.deck-stats li { display: grid; grid-template-columns: 7.5em 1fr 2.2em; align-items: center; gap: 8px; font-size: 0.85rem; }
+.deck-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.deck-bar i { display: block; height: 100%; background: var(--gold); }
+.deck-stats b { text-align: right; font-variant-numeric: tabular-nums; }

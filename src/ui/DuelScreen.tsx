@@ -87,8 +87,10 @@ function HandCard({
   dimmed,
   onClick,
   onInfo,
+  variant,
 }: {
   id: string;
+  variant?: "worn" | "foil";
   cost: number;
   value: number | null;
   role: "champion" | "support" | null;
@@ -99,13 +101,14 @@ function HandCard({
   const c = getCard(id);
   const ability = ABILITIES[id];
   return (
-    <div className={`hcard card-${c.class} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : ""}`}>
+    <div className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : ""}`}>
       <button type="button" className="hcard-main" onClick={onClick} disabled={!onClick}>
         <span className={`hcard-art realm-${c.realm}`}>
           <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
           <span className="hcard-cost" title={`Kosten ${cost} Ambrosia`}>
             {cost}
           </span>
+          {variant && <span className="variant-badge" title={variant === "foil" ? "Foliiert" : "Abgenutzt"}>{variant === "foil" ? "✦" : "≈"}</span>}
           {value !== null && <span className="hcard-value">{value}</span>}
           {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
         </span>
@@ -246,6 +249,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               dimmed={swap.includes(id)}
               onClick={() => setSwap((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))}
               onInfo={() => setDetail(id)}
+              variant={s.players[HUMAN].mods?.[id]?.variant}
             />
           ))}
         </div>
@@ -373,6 +377,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               dimmed={!role && !playable}
               onClick={() => tap(id)}
               onInfo={() => setDetail(id)}
+              variant={s.players[HUMAN].mods?.[id]?.variant}
             />
           );
         })}
