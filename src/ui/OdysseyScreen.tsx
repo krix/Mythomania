@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ABILITIES } from "../duel/data";
-import type { DuelState } from "../duel/engine";
+import { applyMod, type DuelState, type Variant } from "../duel/engine";
 import { getCard } from "../engine/cards";
 import { STAT_KEYS, STAT_LABELS, type Card } from "../engine/types";
 import {
@@ -11,7 +11,9 @@ import {
   LAYERS,
   STATIONS,
   applyUpgrade,
+  VARIANT_LABEL,
   canCheapen,
+  cancelUpgrade,
   chooseStartArtifact,
   finishFight,
   harbor,
@@ -39,25 +41,19 @@ interface Props {
   onNewRun: () => void;
 }
 
-function modded(r: RunState, id: string): Card {
-  const base = getCard(id);
-  const m = r.mods[id];
-  if (!m?.stats) return base;
-  const stats = { ...base.stats };
-  for (const [k, v] of Object.entries(m.stats)) stats[k as keyof typeof stats] += v ?? 0;
-  return { ...base, stats };
-}
+const modded = (r: RunState, id: string): Card => applyMod(getCard(id), r.mods[id]);
 
 const costIn = (r: RunState, id: string) => Math.max(1, COST[getCard(id).rarity] + (r.mods[id]?.costDelta ?? 0));
 
-function Tile({ r, id, onClick, selected }: { r: RunState; id: string; onClick?: () => void; selected?: boolean }) {
+function Tile({ r, id, onClick, selected, offer }: { r: RunState; id: string; onClick?: () => void; selected?: boolean; offer?: Variant }) {
   const c = getCard(id);
   const mod = r.mods[id];
   const upgraded = !!(mod?.stats || mod?.costDelta);
+  const variant = offer ?? mod?.variant;
   return (
     <button
       type="button"
-      className={`lex-tile card-${c.class} ${selected ? "tile-selected" : ""}`}
+      className={`lex-tile card-${c.class} ${variant ? `variant-${variant}` : ""} ${selected ? "tile-selected" : ""}`}
       onClick={onClick}
       disabled={!onClick}
     >
@@ -65,6 +61,7 @@ function Tile({ r, id, onClick, selected }: { r: RunState; id: string; onClick?:
         <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
         <span className="hcard-cost">{costIn(r, id)}</span>
         {upgraded && <span className="tile-upgraded">🔨</span>}
+        {variant && <span className="variant-badge" title={VARIANT_LABEL[variant]}>{variant === "foil" ? "✦" : "≈"}</span>}
       </span>
       <span className="lex-name">
         {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
@@ -97,6 +94,84 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
         Deck ({r.deck.length})
       </button>
     </header>
+  );
+}
+
+const CLASS_NAMES: Record<Card["class"], [string, string]> = {
+  gott: ["Gott", "Götter"],
+  held: ["Held", "Helden"],
+  monster: ["Monster", "Monster"],
+  titan: ["Titan", "Titanen"],
+  kreatur: ["Kreatur", "Kreaturen"],
+};
+
+function DeckOverview({ r, onClose, onDetail }: { r: RunState; onClose: () => void; onDetail: (id: string) => void }) {
+  const cards = r.deck.map((id) => modded(r, id));
+  const n = cards.length;
+  const avgCost = r.deck.reduce((t, id) => t + costIn(r, id), 0) / n;
+  const avg = (k: (typeof STAT_KEYS)[number]) => Math.round(cards.reduce((t, c) => t + c.stats[k], 0) / n);
+  const byClass = Object.entries(CLASS_NAMES)
+    .map(([k, [one, many]]) => {
+      const count = cards.filter((c) => c.class === k).length;
+      return count ? `${count} ${count === 1 ? one : many}` : null;
+    })
+    .filter(Boolean)
+    .join(" · ");
+  const rarity = (x: Card["rarity"]) => cards.filter((c) => c.rarity === x).length;
+  const foils = r.deck.filter((id) => r.mods[id]?.variant === "foil").length;
+  const worn = r.deck.filter((id) => r.mods[id]?.variant === "worn").length;
+  const forged = r.deck.filter((id) => r.mods[id]?.stats || r.mods[id]?.costDelta).length;
+  const sorted = r.deck.slice().sort((a, b) => costIn(r, a) - costIn(r, b) || getCard(a).name.localeCompare(getCard(b).name));
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="panel run-panel wide" onClick={(e) => e.stopPropagation()}>
+        <h2>Dein Deck ({n} Karten)</h2>
+        <p className="deck-sum">
+          Ø Kosten {avgCost.toFixed(1)} 💧 · {byClass}
+        </p>
+        <p className="deck-sum">
+          ◆ {rarity("gewoehnlich")} gewöhnlich · ◆◆ {rarity("selten")} selten · ◆◆◆ {rarity("episch")} episch
+          {rarity("legendaer") ? ` · ◆◆◆◆ ${rarity("legendaer")} legendär` : ""}
+          {foils ? ` · ✦ ${foils} foliiert` : ""}
+          {worn ? ` · ≈ ${worn} abgenutzt` : ""}
+          {forged ? ` · 🔨 ${forged} geschmiedet` : ""}
+        </p>
+        <ul className="deck-stats" aria-label="Durchschnittliche Werte im Deck">
+          {STAT_KEYS.map((k) => (
+            <li key={k}>
+              <span>
+                {STAT_ICON[k]} {STAT_LABELS[k]}
+              </span>
+              <span className="deck-bar">
+                <i style={{ width: `${Math.min(100, avg(k))}%` }} />
+              </span>
+              <b>{avg(k)}</b>
+            </li>
+          ))}
+        </ul>
+        <p className="muted">Sortiert nach Kosten. Tippe auf eine Karte für Details.</p>
+        <div className="reward-grid deck-grid">
+          {sorted.map((id) => (
+            <Tile key={id} r={r} id={id} onClick={() => onDetail(id)} />
+          ))}
+        </div>
+        {r.artifacts.length > 0 && (
+          <>
+            <h2>Artefakte</h2>
+            <ul className="artifact-list">
+              {r.artifacts.map((a) => (
+                <li key={a}>
+                  {ARTIFACT_BY_ID[a].icon} <strong>{ARTIFACT_BY_ID[a].name}:</strong> {ARTIFACT_BY_ID[a].text}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <button type="button" className="primary" onClick={onClose}>
+          Schließen
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -161,7 +236,7 @@ function SeaMap({ r, onTravel }: { r: RunState; onTravel: (id: string) => void }
 export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   const [r, setRun] = useState(initial);
   const [deckOpen, setDeckOpen] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ id: string; offer?: Variant } | null>(null);
 
   const set = useCallback((next: RunState) => {
     setRun(next);
@@ -186,14 +261,34 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   let body: React.ReactNode;
   if (ph.kind === "fight") {
     return (
-      <DuelScreen
-        key={`${ph.nodeId}-${r.stats.fights}`}
-        initial={ph.duel}
-        onExit={onExit}
-        onChange={onDuelChange}
-        onFinish={(d) => set(finishFight(updateFight(r, d)))}
-        extraHud={<span className="run-stat"> · ❤️ {r.hp}</span>}
-      />
+      <>
+        <DuelScreen
+          key={`${ph.nodeId}-${r.stats.fights}`}
+          initial={ph.duel}
+          onExit={onExit}
+          onChange={onDuelChange}
+          onFinish={(d) => set(finishFight(updateFight(r, d)))}
+          extraHud={
+            <>
+              <span className="run-stat"> · ❤️ {r.hp}</span>{" "}
+              <button type="button" className="link" onClick={() => setDeckOpen(true)}>
+                Deck ({r.deck.length})
+              </button>
+            </>
+          }
+        />
+        {deckOpen && <DeckOverview r={r} onClose={() => setDeckOpen(false)} onDetail={(id) => setDetail({ id })} />}
+        {detail && (
+          <div className="overlay detail-layer" onClick={() => setDetail(null)}>
+            <div className="detail" onClick={(e) => e.stopPropagation()}>
+              <CardView card={modded(r, detail.id)} ability={ABILITIES[detail.id] ?? null} />
+              <button type="button" className="primary" onClick={() => setDetail(null)}>
+                Schließen
+              </button>
+            </div>
+          </div>
+        )}
+      </>
     );
   } else if (ph.kind === "start") {
     body = (
@@ -247,8 +342,8 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             <div className="reward-grid">
               {ph.cards.map((id) => (
                 <div key={id} className="reward-item">
-                  <Tile r={r} id={id} onClick={() => set(takeReward(r, id))} />
-                  <button type="button" className="link" onClick={() => setDetail(id)}>
+                  <Tile r={r} id={id} offer={ph.variants?.[id]} onClick={() => set(takeReward(r, id))} />
+                  <button type="button" className="link" onClick={() => setDetail({ id, offer: ph.variants?.[id] })}>
                     Details
                   </button>
                 </div>
@@ -310,7 +405,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
         <div className="reward-grid">
           {ph.cards.map((o) => (
             <div key={o.id} className={`reward-item ${o.sold ? "sold" : ""}`}>
-              <Tile r={r} id={o.id} onClick={o.sold ? undefined : () => setDetail(o.id)} />
+              <Tile r={r} id={o.id} offer={o.variant} onClick={o.sold ? undefined : () => setDetail({ id: o.id, offer: o.variant })} />
               <button
                 type="button"
                 className="choice buy"
@@ -344,6 +439,15 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           >
             <strong>🏛️ Eine Karte entfernen · {PRICES.remove} 🪙</strong>
             <small>Ein schlankeres Deck zieht öfter deine besten Karten.</small>
+          </button>
+          <button
+            type="button"
+            className="choice"
+            disabled={!!ph.forged || !can(PRICES.forge)}
+            onClick={() => set(marketBuy(r, { forge: true }))}
+          >
+            <strong>🔨 Eine Karte verbessern · {PRICES.forge} 🪙</strong>
+            <small>{ph.forged ? "Der Schmied hat heute schon gearbeitet." : "+10 auf einen Wert oder 1 Ambrosia weniger Kosten."}</small>
           </button>
           <button
             type="button"
@@ -399,6 +503,12 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
               </small>
             </button>
           ))}
+          {r.mods[ph.card]?.variant === "worn" && (
+            <button type="button" className="choice" onClick={() => set(applyUpgrade(r, { polish: true }))}>
+              <strong>✨ Aufpolieren</strong>
+              <small>Die Abnutzung verschwindet, alle Werte sind wieder wie bei der Originalkarte.</small>
+            </button>
+          )}
           <button
             type="button"
             className="choice"
@@ -411,6 +521,11 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             </small>
           </button>
         </div>
+        {ph.back && (
+          <button type="button" className="link" onClick={() => set(cancelUpgrade(r))}>
+            Abbrechen{ph.refund ? ` (${ph.refund} 🪙 zurück)` : ""}
+          </button>
+        )}
       </section>
     );
   } else if (ph.kind === "dead") {
@@ -452,33 +567,18 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     <div className="odyssey">
       {hud}
       {body}
-      {deckOpen && (
-        <div className="overlay" onClick={() => setDeckOpen(false)}>
-          <div className="panel run-panel wide" onClick={(e) => e.stopPropagation()}>
-            <h2>Dein Deck ({r.deck.length})</h2>
-            <div className="reward-grid deck-grid">
-              {r.deck.map((id) => (
-                <Tile key={id} r={r} id={id} onClick={() => setDetail(id)} />
-              ))}
-            </div>
-            <h2>Artefakte</h2>
-            <ul className="artifact-list">
-              {r.artifacts.map((a) => (
-                <li key={a}>
-                  {ARTIFACT_BY_ID[a].icon} <strong>{ARTIFACT_BY_ID[a].name}:</strong> {ARTIFACT_BY_ID[a].text}
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="primary" onClick={() => setDeckOpen(false)}>
-              Schließen
-            </button>
-          </div>
-        </div>
-      )}
+      {deckOpen && <DeckOverview r={r} onClose={() => setDeckOpen(false)} onDetail={(id) => setDetail({ id })} />}
       {detail && (
         <div className="overlay detail-layer" onClick={() => setDetail(null)}>
           <div className="detail" onClick={(e) => e.stopPropagation()}>
-            <CardView card={modded(r, detail)} ability={ABILITIES[detail] ?? null} />
+            {detail.offer && (
+              <p className="variant-note">
+                {detail.offer === "foil"
+                  ? "✦ Foliiert: Die zwei stärksten Werte sind +8 höher."
+                  : "≈ Abgenutzt: Zwei zufällige Werte sind −8 niedriger (in der Schmiede aufpolierbar)."}
+              </p>
+            )}
+            <CardView card={{ ...modded(r, detail.id), variant: detail.offer ?? r.mods[detail.id]?.variant }} ability={ABILITIES[detail.id] ?? null} />
             <button type="button" className="primary" onClick={() => setDetail(null)}>
               Schließen
             </button>

@@ -25,6 +25,8 @@ export interface Card {
   stats: Record<StatKey, number>;
   ability: string | null;
   mythText: string;
+  /** Kartenvariante (nur in der Odyssee): abgenutzt oder foliiert. */
+  variant?: "worn" | "foil";
 }
 
 export type AiLevel = "lehrling" | "held" | "orakel";

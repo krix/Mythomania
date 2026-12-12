@@ -4,6 +4,9 @@ import { mulligan, playRound, type DuelState } from "../duel/engine";
 import {
   LAYERS,
   applyUpgrade,
+  cancelUpgrade,
+  rollVariant,
+  variantPrice,
   chooseStartArtifact,
   finishFight,
   harbor,
@@ -127,6 +130,59 @@ describe("Odyssee", () => {
     expect(() => marketBuy(r, { card: offer.id })).toThrow();
     r = marketBuy(r, { artifact: true });
     expect(r.artifacts.length).toBeGreaterThan(1);
+  });
+
+  it("Markt: Schmiede kaufen, abbrechen erstattet, danach zurück zum Markt", () => {
+    let r = chooseStartArtifact(newRun(23), (newRun(23).phase as { options: string[] }).options[0]);
+    r.map[1][0].type = "markt";
+    r.pos = "0-0";
+    r.phase = { kind: "map" };
+    r = travel(r, "1-0");
+    r.drachmen = 60;
+    r = marketBuy(r, { forge: true });
+    expect(r.drachmen).toBe(60 - PRICES.forge);
+    r = pickCard(r, "G2");
+    r = cancelUpgrade(r);
+    expect(r.drachmen).toBe(60);
+    expect(r.phase.kind).toBe("market");
+    r = marketBuy(r, { forge: true });
+    r = pickCard(r, "G2");
+    r = applyUpgrade(r, { stat: "magic" });
+    expect(r.mods.G2.stats?.magic).toBe(10);
+    expect(r.phase.kind).toBe("market");
+    expect(() => marketBuy(r, { forge: true })).toThrow();
+  });
+
+  it("Kartenvarianten: selten, ändern zwei Werte, abgenutzte lassen sich aufpolieren", () => {
+    const r0 = newRun(5);
+    const n = 4000;
+    const counts = { foil: 0, worn: 0 };
+    for (let i = 0; i < n; i++) {
+      const v = rollVariant(r0);
+      if (v) counts[v]++;
+    }
+    expect(counts.foil / n).toBeGreaterThan(0.03);
+    expect(counts.foil / n).toBeLessThan(0.09);
+    expect(counts.worn / n).toBeGreaterThan(0.06);
+    expect(counts.worn / n).toBeLessThan(0.14);
+
+    let r = chooseStartArtifact(newRun(31), (newRun(31).phase as { options: string[] }).options[0]);
+    r.phase = { kind: "reward", cards: ["A1", "A2"], variants: { A1: "foil", A2: "worn" }, drachmen: 0, damage: 0, won: true, boss: false };
+    r = takeReward(r, "A1");
+    expect(r.mods.A1.variant).toBe("foil");
+    expect(Object.values(r.mods.A1.vstats ?? {})).toEqual([8, 8]);
+    r.phase = { kind: "reward", cards: ["A2"], variants: { A2: "worn" }, drachmen: 0, damage: 0, won: true, boss: false };
+    r = takeReward(r, "A2");
+    expect(Object.values(r.mods.A2.vstats ?? {})).toEqual([-8, -8]);
+    r.phase = { kind: "upgrade", card: "A2" };
+    r = applyUpgrade(r, { polish: true });
+    expect(r.mods.A2.variant).toBeUndefined();
+    expect(r.mods.A2.vstats).toBeUndefined();
+    expect(variantPrice(40, "foil")).toBe(64);
+    expect(variantPrice(40, "worn")).toBe(24);
+    r.phase = { kind: "pickCard", purpose: "remove", then: "map" };
+    r = pickCard(r, "A1");
+    expect(r.mods.A1).toBeUndefined();
   });
 
   it("Markt: Entfernen kehrt zum Markt zurück, Abbrechen erstattet das Geld", () => {

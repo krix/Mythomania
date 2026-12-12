@@ -1,7 +1,7 @@
-import { newDuel, type CardMod, type DuelState } from "../duel/engine";
+import { newDuel, type CardMod, type DuelState, type Variant } from "../duel/engine";
 import { CARDS, getCard } from "../engine/cards";
 import { createRng } from "../engine/rng";
-import type { StatKey } from "../engine/types";
+import { STAT_KEYS, type StatKey } from "../engine/types";
 import { COST } from "../duel/data";
 
 // ---------- Daten ----------
@@ -111,12 +111,12 @@ export type Phase =
   | { kind: "start"; options: string[] }
   | { kind: "map" }
   | { kind: "fight"; nodeId: string; boss: boolean; duel: DuelState }
-  | { kind: "reward"; cards: string[]; drachmen: number; damage: number; won: boolean; boss: boolean }
+  | { kind: "reward"; cards: string[]; variants?: Record<string, Variant>; drachmen: number; damage: number; won: boolean; boss: boolean }
   | { kind: "event"; event: string }
   | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" }> }
-  | { kind: "upgrade"; card: string }
+  | { kind: "upgrade"; card: string; refund?: number; back?: Extract<Phase, { kind: "market" }> }
   | { kind: "harbor" }
-  | { kind: "market"; cards: { id: string; price: number; sold: boolean }[]; artifact: { id: string; price: number; sold: boolean } | null; healed: boolean }
+  | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; healed: boolean; forged?: boolean }
   | { kind: "dead" }
   | { kind: "victory" };
 
@@ -156,6 +156,51 @@ function sample<T>(r: RunState, arr: readonly T[], n: number): T[] {
   const out: T[] = [];
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rand(r) * pool.length), 1)[0]);
   return out;
+}
+
+// ---------- Kartenvarianten ----------
+
+/** Wahrscheinlichkeiten: foliiert ist eine echte Rarität, abgenutzt kommt etwas häufiger vor. */
+export const VARIANT_ODDS = { foil: 0.06, worn: 0.1 } as const;
+export const VARIANT_DELTA = { foil: 8, worn: -8 } as const;
+export const VARIANT_LABEL: Record<Variant, string> = { worn: "Abgenutzt", foil: "Foliiert" };
+
+export function rollVariant(r: RunState): Variant | undefined {
+  const x = rand(r);
+  if (x < VARIANT_ODDS.foil) return "foil";
+  if (x < VARIANT_ODDS.foil + VARIANT_ODDS.worn) return "worn";
+  return undefined;
+}
+
+/** Foliiert: die zwei stärksten Werte +8. Abgenutzt: zwei zufällige Werte −8. */
+function variantStats(r: RunState, id: string, v: Variant): Partial<Record<StatKey, number>> {
+  const c = getCard(id);
+  const keys: StatKey[] =
+    v === "foil"
+      ? STAT_KEYS.slice().sort((a, b) => c.stats[b] - c.stats[a]).slice(0, 2)
+      : sample(r, STAT_KEYS, 2);
+  return Object.fromEntries(keys.map((k) => [k, VARIANT_DELTA[v]]));
+}
+
+/** Legt eine Karte ins Deck, optional als Variante. */
+function addCard(r: RunState, id: string, v?: Variant) {
+  r.deck.push(id);
+  delete r.mods[id];
+  if (v) r.mods[id] = { variant: v, vstats: variantStats(r, id, v) };
+}
+
+function dropCard(r: RunState, id: string) {
+  r.deck = r.deck.filter((c) => c !== id);
+  delete r.mods[id];
+}
+
+function rollVariants(r: RunState, ids: string[]): Record<string, Variant> | undefined {
+  const out: Record<string, Variant> = {};
+  for (const id of ids) {
+    const v = rollVariant(r);
+    if (v) out[id] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 // ---------- Seekarte ----------
@@ -313,20 +358,26 @@ export function travel(state: RunState, nodeId: string): RunState {
 
 // ---------- Markt ----------
 
-export const PRICES = { gewoehnlich: 12, selten: 25, episch: 45, artifact: 35, remove: 20, heal: 12 } as const;
+export const PRICES = { gewoehnlich: 12, selten: 25, episch: 45, artifact: 35, remove: 20, heal: 12, forge: 30 } as const;
+
+/** Foliierte Karten kosten mehr, abgenutzte weniger. */
+export const variantPrice = (base: number, v?: Variant) => (v === "foil" ? Math.round(base * 1.6) : v === "worn" ? Math.round(base * 0.6) : base);
 
 function openMarket(r: RunState): Extract<Phase, { kind: "market" }> {
   const cards = [
     ...sample(r, rewardPool(r, ["gewoehnlich"]), 1),
     ...sample(r, rewardPool(r, ["selten"]), 1),
     ...sample(r, rewardPool(r, ["episch"]), 1),
-  ].map((id) => ({ id, price: PRICES[getCard(id).rarity as "gewoehnlich" | "selten" | "episch"], sold: false }));
+  ].map((id) => {
+    const variant = rollVariant(r);
+    return { id, variant, price: variantPrice(PRICES[getCard(id).rarity as "gewoehnlich" | "selten" | "episch"], variant), sold: false };
+  });
   const free = ARTIFACTS.filter((a) => !r.artifacts.includes(a.id));
   const art = free.length ? pick(r, free) : null;
   return { kind: "market", cards, artifact: art ? { id: art.id, price: PRICES.artifact, sold: false } : null, healed: false };
 }
 
-export type MarketBuy = { card: string } | { artifact: true } | { heal: true } | { remove: true };
+export type MarketBuy = { card: string } | { artifact: true } | { heal: true } | { remove: true } | { forge: true };
 
 export function marketBuy(state: RunState, what: MarketBuy): RunState {
   const r = clone(state);
@@ -341,8 +392,8 @@ export function marketBuy(state: RunState, what: MarketBuy): RunState {
     if (!offer) throw new Error("Karte nicht im Angebot.");
     pay(offer.price);
     offer.sold = true;
-    r.deck.push(offer.id);
-    r.message = `${getCard(offer.id).name} gekauft.`;
+    addCard(r, offer.id, offer.variant);
+    r.message = `${getCard(offer.id).name}${offer.variant ? ` (${VARIANT_LABEL[offer.variant]})` : ""} gekauft.`;
   } else if ("artifact" in what) {
     if (!m.artifact || m.artifact.sold) throw new Error("Artefakt nicht im Angebot.");
     pay(m.artifact.price);
@@ -355,6 +406,11 @@ export function marketBuy(state: RunState, what: MarketBuy): RunState {
     m.healed = true;
     r.hp = Math.min(r.maxHp, r.hp + 3);
     r.message = "+3 Leben gekauft.";
+  } else if ("forge" in what) {
+    if (m.forged) throw new Error("Der Schmied hat heute schon gearbeitet.");
+    pay(PRICES.forge);
+    m.forged = true;
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", refund: PRICES.forge, back: m };
   } else {
     pay(PRICES.remove);
     r.phase = { kind: "pickCard", purpose: "remove", then: "map", refund: PRICES.remove, back: m };
@@ -411,7 +467,7 @@ export function finishFight(state: RunState): RunState {
     cards = sample(r, rewardPool(r, ["gewoehnlich", "selten"]), 3);
     r.drachmen += drachmen;
   }
-  r.phase = { kind: "reward", cards, drachmen, damage, won, boss };
+  r.phase = { kind: "reward", cards, variants: rollVariants(r, cards), drachmen, damage, won, boss };
   return r;
 }
 
@@ -428,8 +484,9 @@ export function takeReward(state: RunState, card: string | null): RunState {
   const boss = r.phase.boss;
   if (card) {
     if (!r.phase.cards.includes(card)) throw new Error("Ungültige Karte");
-    r.deck.push(card);
-    r.message = `${getCard(card).name} ist jetzt in deinem Deck.`;
+    const v = r.phase.variants?.[card];
+    addCard(r, card, v);
+    r.message = `${getCard(card).name}${v ? ` (${VARIANT_LABEL[v]})` : ""} ist jetzt in deinem Deck.`;
   } else if (r.phase.won) {
     r.drachmen += 15;
     r.message = "Karte ausgelassen: +15 Drachmen.";
@@ -449,7 +506,7 @@ export function resolveEvent(state: RunState, choice: number): RunState {
     const pool = rewardPool(r, ["episch"]);
     if (pool.length) {
       const c = pick(r, pool);
-      r.deck.push(c);
+      addCard(r, c, rollVariant(r));
       r.message = `Der Gesang verrät dir ein Geheimnis: ${getCard(c).name} schließt sich dir an.`;
     }
   } else if (ev === "sirenen") {
@@ -470,7 +527,7 @@ export function resolveEvent(state: RunState, choice: number): RunState {
     const pool = r.deck.filter((id) => id !== HERO);
     if (pool.length > 1) {
       const gone = pick(r, pool);
-      r.deck = r.deck.filter((id) => id !== gone);
+      dropCard(r, gone);
       r.message = `Volle Heilung. ${getCard(gone).name} bleibt bei den Lotosessern.`;
     }
   } else if (ev === "lotos") {
@@ -506,27 +563,29 @@ export function pickCard(state: RunState, card: string | null): RunState {
   if (card === null) {
     // Wer am Markt zum Entfernen bezahlt hat, bekommt das Geld zurück
     if (r.phase.refund) r.drachmen += r.phase.refund;
+    if (r.phase.back && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
     r.phase = r.phase.back ?? { kind: "map" };
     return r;
   }
   if (!r.deck.includes(card)) throw new Error("Karte nicht im Deck");
   if (purpose === "upgrade") {
-    r.phase = { kind: "upgrade", card };
+    r.phase = { kind: "upgrade", card, refund: r.phase.refund, back: r.phase.back };
   } else if (purpose === "remove") {
     if (card === HERO) throw new Error("Der Held bleibt im Deck.");
-    r.deck = r.deck.filter((id) => id !== card);
+    dropCard(r, card);
     r.message = `${getCard(card).name} verlässt dein Deck.`;
     r.phase = r.phase.back ?? { kind: "map" };
   } else {
-    r.deck = r.deck.filter((id) => id !== card);
+    dropCard(r, card);
     const pool = rewardPool(r, ["selten"]);
-    r.phase = { kind: "reward", cards: sample(r, pool, 3), drachmen: 0, damage: 0, won: false, boss: false };
+    const cards = sample(r, pool, 3);
+    r.phase = { kind: "reward", cards, variants: rollVariants(r, cards), drachmen: 0, damage: 0, won: false, boss: false };
     r.message = `${getCard(card).name} wurde geopfert. Wähle eine seltene Karte.`;
   }
   return r;
 }
 
-export type Upgrade = { stat: StatKey } | { cost: true };
+export type Upgrade = { stat: StatKey } | { cost: true } | { polish: true };
 
 export function canCheapen(r: RunState, card: string): boolean {
   const base = COST[getCard(card).rarity];
@@ -541,13 +600,28 @@ export function applyUpgrade(state: RunState, up: Upgrade): RunState {
   if ("stat" in up) {
     mod.stats = { ...mod.stats, [up.stat]: (mod.stats?.[up.stat] ?? 0) + 10 };
     r.message = `${getCard(card).name} wurde geschmiedet: +10.`;
+  } else if ("polish" in up) {
+    if (mod.variant !== "worn") throw new Error("Nur abgenutzte Karten lassen sich aufpolieren.");
+    delete mod.variant;
+    delete mod.vstats;
+    r.message = `${getCard(card).name} glänzt wieder wie neu.`;
   } else {
     if (!canCheapen(r, card)) throw new Error("Kosten sind schon 1.");
     mod.costDelta = (mod.costDelta ?? 0) - 1;
     r.message = `${getCard(card).name} kostet jetzt 1 Ambrosia weniger.`;
   }
   r.mods[card] = mod;
-  r.phase = { kind: "map" };
+  r.phase = r.phase.back ?? { kind: "map" };
+  return r;
+}
+
+/** Verbesserung abbrechen: am Markt gibt es das Geld zurück. */
+export function cancelUpgrade(state: RunState): RunState {
+  const r = clone(state);
+  if (r.phase.kind !== "upgrade") throw new Error("Keine Verbesserung offen.");
+  if (r.phase.refund) r.drachmen += r.phase.refund;
+  if (r.phase.back && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
+  r.phase = r.phase.back ?? { kind: "map" };
   return r;
 }
 

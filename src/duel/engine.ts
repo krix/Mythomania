@@ -28,9 +28,26 @@ export interface DuelPlayer {
   artifacts?: string[];
 }
 
+export type Variant = "worn" | "foil";
+
 export interface CardMod {
+  /** Verbesserungen aus der Schmiede. */
   stats?: Partial<Record<StatKey, number>>;
   costDelta?: number;
+  /** Seltene Variante der Karte. */
+  variant?: Variant;
+  /** Wertänderung durch die Variante (getrennt von der Schmiede, damit Aufpolieren möglich ist). */
+  vstats?: Partial<Record<StatKey, number>>;
+}
+
+/** Wendet Variante und Verbesserungen auf eine Basiskarte an. */
+export function applyMod(base: Card, mod?: CardMod): Card {
+  if (!mod) return base;
+  const stats = { ...base.stats };
+  for (const part of [mod.stats, mod.vstats]) {
+    for (const [k, v] of Object.entries(part ?? {})) stats[k as StatKey] += v ?? 0;
+  }
+  return { ...base, stats, variant: mod.variant };
 }
 
 export interface Play {
@@ -104,12 +121,7 @@ const has = (s: DuelState, p: number, artifact: string) => !!s.players[p].artifa
 
 /** Karte aus Sicht eines Spielers, inklusive Verbesserungen. */
 export function cardOf(s: DuelState, p: number, id: string): Card {
-  const base = getCard(id);
-  const mod = s.players[p].mods?.[id];
-  if (!mod?.stats) return base;
-  const stats = { ...base.stats };
-  for (const [k, v] of Object.entries(mod.stats)) stats[k as StatKey] += v ?? 0;
-  return { ...base, stats };
+  return applyMod(getCard(id), s.players[p].mods?.[id]);
 }
 
 /** Kosten einer Karte für einen Spieler, inklusive Verbesserungen (mindestens 1). */
