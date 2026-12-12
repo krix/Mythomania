@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ABILITIES } from "../duel/data";
+import { ABILITIES, ITEM_BY_ID, MAX_ITEMS } from "../duel/data";
 import { applyMod, type DuelState, type Variant } from "../duel/engine";
 import { getCard } from "../engine/cards";
 import { STAT_KEYS, STAT_LABELS, type Card } from "../engine/types";
@@ -83,6 +83,15 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
       <span className="run-stat" title="Drachmen: Währung für den Markt">
         🪙 {r.drachmen}
       </span>
+      {r.items.length > 0 && (
+        <span className="run-items" aria-label="Gegenstände">
+          {r.items.map((id, i) => (
+            <span key={`${id}-${i}`} title={`${ITEM_BY_ID[id].name}: ${ITEM_BY_ID[id].text}`}>
+              {ITEM_BY_ID[id].icon}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="run-artifacts">
         {r.artifacts.map((a) => (
           <span key={a} title={`${ARTIFACT_BY_ID[a].name}: ${ARTIFACT_BY_ID[a].text}`}>
@@ -155,6 +164,18 @@ function DeckOverview({ r, onClose, onDetail }: { r: RunState; onClose: () => vo
             <Tile key={id} r={r} id={id} onClick={() => onDetail(id)} />
           ))}
         </div>
+        {r.items.length > 0 && (
+          <>
+            <h2>Gegenstände</h2>
+            <ul className="artifact-list">
+              {r.items.map((id, i) => (
+                <li key={`${id}-${i}`}>
+                  {ITEM_BY_ID[id].icon} <strong>{ITEM_BY_ID[id].name}:</strong> {ITEM_BY_ID[id].text}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {r.artifacts.length > 0 && (
           <>
             <h2>Artefakte</h2>
@@ -331,6 +352,11 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             {ph.drachmen > 0 ? ` · +${ph.drachmen} Drachmen` : ""}
           </p>
         )}
+        {ph.item && (
+          <p className="run-message">
+            {ITEM_BY_ID[ph.item].icon} Beute: {ITEM_BY_ID[ph.item].name}. {ITEM_BY_ID[ph.item].text}
+          </p>
+        )}
         {ph.damage > 0 && (
           <p className="muted">
             Jede verlorene Arena kostet 1 Leben{ph.won ? "" : `, die Niederlage ${ph.boss ? 3 : 2} weitere`}.
@@ -429,6 +455,22 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
                 {ARTIFACT_BY_ID[ph.artifact.id].icon} {ARTIFACT_BY_ID[ph.artifact.id].name} · {ph.artifact.sold ? "verkauft" : `${ph.artifact.price} 🪙`}
               </strong>
               <small>{ARTIFACT_BY_ID[ph.artifact.id].text}</small>
+            </button>
+          )}
+          {ph.item && (
+            <button
+              type="button"
+              className="choice"
+              disabled={ph.item.sold || !can(ph.item.price) || r.items.length >= MAX_ITEMS}
+              onClick={() => set(marketBuy(r, { item: true }))}
+            >
+              <strong>
+                {ITEM_BY_ID[ph.item.id].icon} {ITEM_BY_ID[ph.item.id].name} · {ph.item.sold ? "verkauft" : `${ph.item.price} 🪙`}
+              </strong>
+              <small>
+                {ITEM_BY_ID[ph.item.id].text} Einmal im Kampf einsetzbar.
+                {r.items.length >= MAX_ITEMS ? ` Du trägst schon ${MAX_ITEMS} Gegenstände.` : ""}
+              </small>
             </button>
           )}
           <button

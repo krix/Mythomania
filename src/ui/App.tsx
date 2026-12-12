@@ -74,6 +74,7 @@ export function App() {
         newDuel({
           seed,
           noReshuffle: true,
+          itemsPerPlayer: 2,
           players: [
             { name: "Du", kind: "human", deck: mine.cards },
             { name: AI_NAMES[settings.aiLevel], kind: "ai", aiLevel: settings.aiLevel, deck: theirs.cards },

@@ -185,6 +185,23 @@ describe("Odyssee", () => {
     expect(r.mods.A1).toBeUndefined();
   });
 
+  it("Markt: Gegenstände kaufen, höchstens drei, übrige bleiben nach dem Kampf", () => {
+    let r = chooseStartArtifact(newRun(41), (newRun(41).phase as { options: string[] }).options[0]);
+    r.map[1][0].type = "markt";
+    r.pos = "0-0";
+    r.phase = { kind: "map" };
+    r = travel(r, "1-0");
+    r.drachmen = 100;
+    expect((r.phase as { item?: { price: number } }).item?.price).toBe(PRICES.item);
+    r = marketBuy(r, { item: true });
+    expect(r.items).toHaveLength(1);
+    expect(r.drachmen).toBe(100 - PRICES.item);
+    expect(() => marketBuy(r, { item: true })).toThrow();
+    r.items = ["nektar", "oelzweig", "amphore"];
+    if (r.phase.kind === "market" && r.phase.item) r.phase.item.sold = false;
+    expect(() => marketBuy(r, { item: true })).toThrow();
+  });
+
   it("Markt: Entfernen kehrt zum Markt zurück, Abbrechen erstattet das Geld", () => {
     let r = chooseStartArtifact(newRun(22), (newRun(22).phase as { options: string[] }).options[0]);
     r.map[1][0].type = "markt";
