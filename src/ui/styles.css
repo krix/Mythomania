@@ -709,16 +709,6 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .played-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 3px 10px; border-radius: 999px; background: var(--cls, #d4a63a); color: #1d1208; font-size: 0.85rem; font-weight: 700; }
 
-/* Rückseite kompakt: Werte als Icon + Zahl in zwei Spalten, der Fähigkeitstext bekommt den ganzen Rest */
-.hb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; }
-.hb-row { justify-content: center; gap: 5px; }
-.hb-row .hb-label { display: none; }
-.hcard-back { height: auto; bottom: auto; min-height: 100%; }
-.hb-ability { flex: none; display: block; -webkit-line-clamp: unset; overflow: visible; margin-top: 2px; }
-@media (max-width: 640px) and (max-height: 799px) {
-  .hcard-back { height: auto; min-height: 220%; }
-  .hb-ability { display: block; -webkit-line-clamp: unset; }
-}
 .hcard-dim:has(.is-flipped) { opacity: 1; filter: none; }
 
 /* Gegenstände */
@@ -726,3 +716,14 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .item-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(232, 192, 101, 0.6); background: rgba(232, 192, 101, 0.12); font-size: 0.85rem; font-weight: 700; }
 .item-chip.on { background: var(--gold); color: #2a1640; }
 .run-items { display: inline-flex; gap: 4px; }
+
+/* Fähigkeit auf der Vorderseite antippbar */
+.hcard-ability.has-ability { cursor: help; text-decoration: underline dotted rgba(255, 248, 230, 0.6); text-underline-offset: 2px; }
+@media (max-width: 640px) and (max-height: 799px) {
+  .hcard-ability { display: block; font-size: 0.56rem; }
+}
+.ability-pop { max-width: 340px; text-align: center; }
+.ability-pop h2 { margin-bottom: 4px; }
+.hb-row { gap: 3px; padding-left: 3px; padding-right: 3px; }
+.hb-row .hb-label { text-overflow: clip; letter-spacing: -0.01em; }
+@media (max-width: 640px) and (min-height: 800px) { .hb-row { font-size: 0.74rem; } .hb-row b { font-size: 0.9rem; } }
