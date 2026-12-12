@@ -385,7 +385,11 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
           </p>
         )}
         <button type="button" className="primary" onClick={play} disabled={!champ || !!err}>
-          {champ ? `Ausspielen (Wert ${preview})` : "Ausspielen"}
+          {champ
+            ? support && preview !== null
+              ? `Ausspielen (${preview - (support === "F2" ? 20 : 10)} + ${support === "F2" ? 20 : 10} = ${preview})`
+              : `Ausspielen (Wert ${preview})`
+            : "Ausspielen"}
         </button>
       </div>
       {detail && <Detail id={detail} card={cardOf(s, HUMAN, detail)} onClose={() => setDetail(null)} />}

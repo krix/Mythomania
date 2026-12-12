@@ -59,6 +59,9 @@ function Side({
 }) {
   const c = getCard(side.champion);
   const lines = side.breakdown.slice(0, shown);
+  const supLine = side.breakdown.find((b) => b.label.startsWith("Verstärkung"));
+  const blockedSupport = !!supLine && supLine.amount === 0;
+  const supportBonus = supLine?.amount ?? 10;
   const running = lines.reduce((t, b) => t + b.amount, 0);
   return (
     <div className={`breakdown ${mine ? "side-me" : "side-them"} ${outcome ?? ""} ${flipped ? "flipped" : ""}`}>
@@ -70,6 +73,12 @@ function Side({
           </div>
           <div className="flip-front">
             <Art id={side.champion} />
+            {side.support && (
+              <span className={`support-thumb ${blockedSupport ? "blocked" : ""}`} title={`Verstärkung: ${getCard(side.support).name}`}>
+                <img src={`${import.meta.env.BASE_URL}cards/${getCard(side.support).slug}.webp`} alt="" />
+                <span className="support-bonus">{blockedSupport ? "0" : `+${supportBonus}`}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
