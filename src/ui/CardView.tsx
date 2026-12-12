@@ -2,7 +2,7 @@ import { useState } from "react";
 import { QUARTETS } from "../engine/cards";
 import { STAT_KEYS, STAT_LABELS, type Card, type StatKey } from "../engine/types";
 
-const CLASS_LABEL: Record<Card["class"], string> = {
+export const CLASS_LABEL: Record<Card["class"], string> = {
   gott: "Gott",
   held: "Held",
   monster: "Monster",
@@ -16,7 +16,7 @@ const CLASS_ICON: Record<Card["class"], string> = {
   titan: "⛰️",
   kreatur: "🦅",
 };
-const REALM_ICON: Record<Card["realm"], string> = {
+export const REALM_ICON: Record<Card["realm"], string> = {
   himmel: "☁️",
   meer: "🌊",
   erde: "🌿",
@@ -28,7 +28,7 @@ const REALM_LABEL: Record<Card["realm"], string> = {
   erde: "Erde",
   unterwelt: "Unterwelt",
 };
-const STAT_ICON: Record<StatKey, string> = {
+export const STAT_ICON: Record<StatKey, string> = {
   strength: "💪",
   magic: "✨",
   cunning: "🦉",
@@ -37,7 +37,7 @@ const STAT_ICON: Record<StatKey, string> = {
   fame: "🏆",
 };
 const RARITY_PIPS: Record<Card["rarity"], number> = { gewoehnlich: 1, selten: 2, episch: 3, legendaer: 4 };
-const RARITY_LABEL: Record<Card["rarity"], string> = {
+export const RARITY_LABEL: Record<Card["rarity"], string> = {
   gewoehnlich: "Gewöhnlich",
   selten: "Selten",
   episch: "Episch",
@@ -53,9 +53,11 @@ interface Props {
   outcome?: "win" | "lose" | "tie" | null;
   onPick?: (stat: StatKey) => void;
   showMyth?: boolean;
+  /** Fähigkeit im Heldenduell. */
+  ability?: { name: string; text: string } | null;
 }
 
-export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth }: Props) {
+export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth, ability }: Props) {
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
 
   if (!card || faceDown) {
@@ -133,6 +135,11 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth 
         </span>
         <span className="rarity-label">{RARITY_LABEL[card.rarity]}</span>
       </div>
+      {ability && (
+        <p className="card-ability">
+          <strong>★ {ability.name}:</strong> {ability.text}
+        </p>
+      )}
       {showMyth && <p className="card-myth">{card.mythText}</p>}
     </div>
   );

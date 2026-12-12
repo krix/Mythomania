@@ -3,26 +3,36 @@ import { CARDS } from "../engine/cards";
 import { newGame } from "../engine/game";
 import { randomSeed } from "../engine/rng";
 import type { GameState } from "../engine/types";
+import { STARTER_DECKS } from "../duel/data";
+import { newDuel, type DuelState } from "../duel/engine";
+import { DuelScreen } from "./DuelScreen";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
 import { UpdateBanner } from "./UpdateBanner";
 
 const SETTINGS_KEY = "mythomania.settings.v1";
+const DEFAULTS: Settings = { mode: "duel", deck: "olymp", aiLevel: "lehrling", roundLimit: 60 };
 const AI_NAMES = { lehrling: "Lehrling", held: "Held", orakel: "Orakel" } as const;
 
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw) return { aiLevel: "lehrling", roundLimit: 60, ...JSON.parse(raw) };
+    if (raw) {
+      const s = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
+      if (s.aiLevel !== "lehrling" && s.aiLevel !== "held") s.aiLevel = "held";
+      if (!STARTER_DECKS.some((d) => d.id === s.deck)) s.deck = DEFAULTS.deck;
+      return s;
+    }
   } catch {
     /* ignorieren */
   }
-  return { aiLevel: "lehrling", roundLimit: 60 };
+  return DEFAULTS;
 }
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(null);
+  const [duel, setDuel] = useState<DuelState | null>(null);
 
   function updateSettings(s: Settings) {
     setSettings(s);
@@ -30,6 +40,24 @@ export function App() {
   }
 
   function start() {
+    if (settings.mode === "duel") {
+      const mine = STARTER_DECKS.find((d) => d.id === settings.deck) ?? STARTER_DECKS[0];
+      const others = STARTER_DECKS.filter((d) => d.id !== mine.id);
+      const seed = randomSeed();
+      const theirs = others[seed % others.length];
+      setGame(null);
+      setDuel(
+        newDuel({
+          seed,
+          players: [
+            { name: "Du", kind: "human", deck: mine.cards },
+            { name: AI_NAMES[settings.aiLevel], kind: "ai", aiLevel: settings.aiLevel, deck: theirs.cards },
+          ],
+        }),
+      );
+      return;
+    }
+    setDuel(null);
     setGame(
       newGame({
         seed: randomSeed(),
@@ -45,8 +73,10 @@ export function App() {
 
   return (
     <main className="app">
-      <UpdateBanner autoApply={!game} />
-      {game ? (
+      <UpdateBanner autoApply={!game && !duel} />
+      {duel ? (
+        <DuelScreen key={duel.rng} initial={duel} onExit={() => setDuel(null)} onRestart={start} />
+      ) : game ? (
         <GameScreen key={game.seed} initial={game} onExit={() => setGame(null)} onRestart={start} />
       ) : (
         <Menu settings={settings} onChange={updateSettings} onStart={start} />
