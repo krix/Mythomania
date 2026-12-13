@@ -17,6 +17,7 @@ const FALLBACK: Record<string, [string, string]> = {
   sturm: ["#3a6aa0", "#0c1a30"],
   delphi: ["#b08ad0", "#2a1a50"],
   kyklopenhoehle: ["#6a4a30", "#0a0806"],
+  aiaia: ["#3a6a4a", "#08120c"],
 };
 
 export function sceneSrc(id: string) {

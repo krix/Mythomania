@@ -34,7 +34,7 @@ export const STATIONS: Record<StationType, { name: string; icon: string; text: s
   tempel: { name: "Tempel", icon: "🏛️", text: "Eine Karte aus dem Deck entfernen." },
   markt: { name: "Markt", icon: "🪙", text: "Karten, Artefakte und Heilung gegen Drachmen kaufen." },
   hafen: { name: "Hafen", icon: "⚓", text: "3 Leben heilen oder eine Karte verbessern." },
-  boss: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle." },
+  boss: { name: "Boss", icon: "👁️", text: "Der Boss des Akts." },
 };
 
 /** Mögliche Startkarten (Held/Heldin der Reise). Pro Lauf wird eine zufällig gezogen. */
@@ -44,6 +44,29 @@ export const START_HP = 10;
 export const LAYERS = 5; // Stationen vor dem Boss
 export const LANES = 3;
 export const BOSS_DECK = ["P1", "P2", "P3", "E3", "E2", "B4", "A2", "H2", "E4", "G3"];
+export const ACTS = 2;
+
+export interface BossInfo {
+  name: string;
+  icon: string;
+  text: string;
+  deck: string[];
+  arena: string;
+  /** Titel des Akts auf der Karte. */
+  place: string;
+}
+export const BOSSES: Record<number, BossInfo> = {
+  1: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle.", deck: BOSS_DECK, arena: "kyklopenhoehle", place: "Akt 1: Die Insel der Zyklopen" },
+  2: {
+    name: "Kirke",
+    icon: "🧪",
+    text: "Boss: die Zauberin auf Aiaia.",
+    deck: ["K1", "K2", "K3", "K4", "K5", "F3", "H3", "E1", "B1", "A4"],
+    arena: "aiaia",
+    place: "Akt 2: Die Insel der Zauberin",
+  },
+};
+export const bossOf = (r: { act: number }): BossInfo => BOSSES[r.act] ?? BOSSES[1];
 const ENEMY_NAMES = ["Kikonen", "Seeräuber", "Lästrygonen", "Krieger von Ismaros", "Wilde Hirten", "Sturmgeister"];
 
 export interface MapNode {
@@ -119,6 +142,7 @@ export type Phase =
   | { kind: "harbor" }
   | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; item?: { id: string; price: number; sold: boolean }; healed: boolean; forged?: boolean }
   | { kind: "dead" }
+  | { kind: "actEnd" }
   | { kind: "victory" };
 
 export interface RunState {
@@ -296,6 +320,24 @@ export function newRun(seed: number, hero?: string): RunState {
   return r;
 }
 
+/** Nach dem Boss: Rast, neue Seekarte, ein weiteres Artefakt zur Wahl. */
+export function nextAct(state: RunState): RunState {
+  const r = clone(state);
+  if (r.phase.kind !== "actEnd") throw new Error("Der Akt ist noch nicht vorbei.");
+  r.act += 1;
+  r.maxHp += 1;
+  r.hp = Math.min(r.maxHp, r.hp + 4);
+  r.pos = null;
+  r.visited = [];
+  r.message = undefined;
+  const { map, boss } = generateMap(r);
+  r.map = map;
+  r.boss = boss;
+  const free = ARTIFACTS.filter((a) => !r.artifacts.includes(a.id));
+  r.phase = { kind: "start", options: sample(r, free, 3).map((a) => a.id) };
+  return r;
+}
+
 export function chooseStartArtifact(state: RunState, id: string): RunState {
   const r = clone(state);
   if (r.phase.kind !== "start" || !r.phase.options.includes(id)) throw new Error("Ungültige Wahl");
@@ -321,15 +363,16 @@ export function enemyDeck(r: RunState, layer: number): string[] {
 
 function startFight(r: RunState, node: MapNode) {
   const boss = node.type === "boss";
+  const depth = node.layer + (r.act - 1) * 2; // Akt 2 beginnt dort, wo Akt 1 endete
   const duel = newDuel({
     seed: Math.floor(rand(r) * 2 ** 32),
     players: [
       { name: "Du", kind: "human", deck: r.deck, mods: r.mods, artifacts: r.artifacts, items: r.items },
       boss
-        ? { name: "Polyphem", kind: "ai", aiLevel: "lehrling", deck: BOSS_DECK, items: sample(r, ITEMS, 2).map((i) => i.id) }
-        : { name: pick(r, ENEMY_NAMES), kind: "ai", aiLevel: node.layer >= 3 ? "held" : "lehrling", deck: enemyDeck(r, node.layer), items: node.layer >= 2 ? sample(r, ITEMS, 1).map((i) => i.id) : [] },
+        ? { name: bossOf(r).name, kind: "ai", aiLevel: "lehrling", deck: bossOf(r).deck, items: sample(r, ITEMS, 2).map((i) => i.id) }
+        : { name: pick(r, ENEMY_NAMES), kind: "ai", aiLevel: depth >= 3 ? "held" : "lehrling", deck: enemyDeck(r, depth), items: depth >= 2 ? sample(r, ITEMS, 1).map((i) => i.id) : [] },
     ],
-    bossArena: boss ? "kyklopenhoehle" : undefined,
+    bossArena: boss ? bossOf(r).arena : undefined,
   });
   r.phase = { kind: "fight", nodeId: node.id, boss, duel };
 }
@@ -479,7 +522,7 @@ export function finishFight(state: RunState): RunState {
     return r;
   }
   if (boss && won) {
-    r.phase = { kind: "victory" };
+    r.phase = r.act >= ACTS ? { kind: "victory" } : { kind: "actEnd" };
     return r;
   }
   let drachmen = 0;

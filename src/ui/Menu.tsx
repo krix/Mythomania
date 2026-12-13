@@ -108,7 +108,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
         {settings.mode === "odyssee" && (
           <p className="mode-intro">
             Segle mit einem zufälligen Helden über eine zufällige Seekarte. Gewinne Kämpfe, sammle Karten und Artefakte, verbessere dein
-            Deck in der Schmiede und stelle dich am Ende Polyphem. Verlierst du alle Leben, ist der Lauf vorbei. Dein
+            Deck in der Schmiede und stelle dich am Ende jedes Aktes einem Boss: erst Polyphem, dann Kirke. Verlierst du alle Leben, ist der Lauf vorbei. Dein
             Fortschritt wird automatisch gespeichert.
           </p>
         )}
@@ -174,7 +174,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             <li>Nach einem Sieg wählst du 1 von 3 Karten für dein Deck oder nimmst 15 Drachmen.</li>
             <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
             <li>Artefakte wirken den ganzen Lauf. Deine Startkarte (zufälliger Held) bleibt immer im Deck.</li>
-            <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20.</li>
+            <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20. Auf Kirkes Insel zählt Magie, Götter und Titanen bekommen +15.</li>
           </ol>
         ) : settings.mode === "duel" ? (
           <ol>

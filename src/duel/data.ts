@@ -64,6 +64,13 @@ export const BOSS_ARENAS: Arena[] = [
     rule: "Figuren mit List ab 75 +20",
     bonus: (c) => (c.stats.cunning >= 75 ? 20 : 0),
   },
+  {
+    id: "aiaia",
+    name: "Insel der Kirke",
+    stat: "magic",
+    rule: "Götter und Titanen +15",
+    bonus: (c) => (c.class === "gott" || c.class === "titan" ? 15 : 0),
+  },
 ];
 
 export const ARENA_BY_ID: Record<string, Arena> = Object.fromEntries(
