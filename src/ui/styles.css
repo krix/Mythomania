@@ -920,3 +920,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .scene-bg { height: calc(100lvh + env(safe-area-inset-top, 0px)); min-height: calc(100% + env(safe-area-inset-top, 0px)); }
 .duel-actions { max-width: 340px; padding: 0 6px; margin-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
 .duel-actions .primary { width: 100%; }
+
+.priced-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.price-tag { font-weight: 700; color: #f7dd92; font-size: 0.9rem; }
+.price-tag.poor { color: #d08a8a; text-decoration: line-through; }

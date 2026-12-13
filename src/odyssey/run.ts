@@ -137,8 +137,8 @@ export type Phase =
   | { kind: "fight"; nodeId: string; boss: boolean; duel: DuelState }
   | { kind: "reward"; cards: string[]; variants?: Record<string, Variant>; drachmen: number; damage: number; won: boolean; boss: boolean; item?: string }
   | { kind: "event"; event: string }
-  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
-  | { kind: "upgrade"; card: string; refund?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
+  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; priced?: boolean; back?: Extract<Phase, { kind: "market" | "harbor" }> }
+  | { kind: "upgrade"; card: string; refund?: number; price?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
   | { kind: "harbor" }
   | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; item?: { id: string; price: number; sold: boolean }; healed: boolean; forged?: boolean }
   | { kind: "dead" }
@@ -473,9 +473,8 @@ export function marketBuy(state: RunState, what: MarketBuy): RunState {
     r.message = "+3 Leben gekauft.";
   } else if ("forge" in what) {
     if (m.forged) throw new Error("Der Schmied hat heute schon gearbeitet.");
-    pay(PRICES.forge);
-    m.forged = true;
-    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", refund: PRICES.forge, back: m };
+    if (r.drachmen < Math.min(...r.deck.map((id) => forgePrice(r, id)))) throw new Error("Zu wenig Drachmen.");
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", priced: true, back: m };
   } else {
     pay(PRICES.remove);
     r.phase = { kind: "pickCard", purpose: "remove", then: "map", refund: PRICES.remove, back: m };
@@ -629,6 +628,14 @@ export function harbor(state: RunState, choice: "heal" | "upgrade"): RunState {
   return r;
 }
 
+/** Preis der Schmiede am Markt: starke und schon verbesserte Karten kosten mehr. */
+export const FORGE_BASE: Record<string, number> = { gewoehnlich: 15, selten: 25, episch: 38, legendaer: 50 };
+export function forgePrice(r: RunState, id: string): number {
+  const mod = r.mods[id];
+  const done = Object.values(mod?.stats ?? {}).reduce((t, v) => t + Math.max(0, v ?? 0), 0) / 10 + Math.abs(mod?.costDelta ?? 0);
+  return (FORGE_BASE[getCard(id).rarity] ?? 25) + 6 * Math.round(done);
+}
+
 export function pickCard(state: RunState, card: string | null): RunState {
   const r = clone(state);
   if (r.phase.kind !== "pickCard") throw new Error("Keine Kartenwahl offen.");
@@ -642,7 +649,12 @@ export function pickCard(state: RunState, card: string | null): RunState {
   }
   if (!r.deck.includes(card)) throw new Error("Karte nicht im Deck");
   if (purpose === "upgrade") {
-    r.phase = { kind: "upgrade", card, refund: r.phase.refund, back: r.phase.back };
+    let price: number | undefined;
+    if (r.phase.priced) {
+      price = forgePrice(r, card);
+      if (r.drachmen < price) throw new Error("Zu wenig Drachmen.");
+    }
+    r.phase = { kind: "upgrade", card, refund: r.phase.refund, price, back: r.phase.back };
   } else if (purpose === "remove") {
     if (card === r.hero) throw new Error("Der Held bleibt im Deck.");
     dropCard(r, card);
@@ -670,6 +682,11 @@ export function applyUpgrade(state: RunState, up: Upgrade): RunState {
   if (r.phase.kind !== "upgrade") throw new Error("Keine Verbesserung offen.");
   const card = r.phase.card;
   const mod: CardMod = r.mods[card] ?? {};
+  if (r.phase.price) {
+    if (r.drachmen < r.phase.price) throw new Error("Zu wenig Drachmen.");
+    r.drachmen -= r.phase.price;
+    if (r.phase.back?.kind === "market") r.phase.back.forged = true;
+  }
   if ("stat" in up) {
     mod.stats = { ...mod.stats, [up.stat]: (mod.stats?.[up.stat] ?? 0) + 10 };
     r.message = `${getCard(card).name} wurde geschmiedet: +10.`;
@@ -684,7 +701,8 @@ export function applyUpgrade(state: RunState, up: Upgrade): RunState {
     r.message = `${getCard(card).name} kostet jetzt 1 Ambrosia weniger.`;
   }
   r.mods[card] = mod;
-  r.phase = r.phase.back ?? { kind: "map" };
+  // Nur der Markt kehrt nach dem Schmieden zurück, der Hafen ist danach erledigt
+  r.phase = r.phase.back?.kind === "market" ? r.phase.back : { kind: "map" };
   return r;
 }
 
@@ -692,7 +710,7 @@ export function applyUpgrade(state: RunState, up: Upgrade): RunState {
 export function backToPick(state: RunState): RunState {
   const r = clone(state);
   if (r.phase.kind !== "upgrade") throw new Error("Keine Verbesserung offen.");
-  r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", refund: r.phase.refund, back: r.phase.back };
+  r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", refund: r.phase.refund, priced: r.phase.price !== undefined, back: r.phase.back };
   return r;
 }
 

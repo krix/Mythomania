@@ -4,6 +4,8 @@ import { mulligan, playRound, type DuelState } from "../duel/engine";
 import {
   LAYERS,
   HEROES,
+  FORGE_BASE,
+  forgePrice,
   ACTS,
   nextAct,
   bossOf,
@@ -146,7 +148,7 @@ describe("Odyssee", () => {
     r = travel(r, "1-0");
     r.drachmen = 60;
     r = marketBuy(r, { forge: true });
-    expect(r.drachmen).toBe(60 - PRICES.forge);
+    expect(r.drachmen).toBe(60);
     r = pickCard(r, "G2");
     r = cancelUpgrade(r);
     expect(r.drachmen).toBe(60);
@@ -155,8 +157,25 @@ describe("Odyssee", () => {
     r = pickCard(r, "G2");
     r = applyUpgrade(r, { stat: "magic" });
     expect(r.mods.G2.stats?.magic).toBe(10);
+    expect(r.drachmen).toBe(60 - FORGE_BASE.gewoehnlich);
     expect(r.phase.kind).toBe("market");
     expect(() => marketBuy(r, { forge: true })).toThrow();
+  });
+
+  it("Schmiedepreis steigt mit Seltenheit und früheren Verbesserungen", () => {
+    const r = newRun(4, "D3");
+    expect(forgePrice(r, "D3")).toBeGreaterThan(forgePrice(r, "G2"));
+    const before = forgePrice(r, "G2");
+    r.mods.G2 = { stats: { magic: 10 } };
+    expect(forgePrice(r, "G2")).toBe(before + 6);
+  });
+
+  it("Hafen: Verbessern ist eine einzige Aktion", () => {
+    let r = chooseStartArtifact(newRun(11, "D3"), (newRun(11, "D3").phase as { options: string[] }).options[0]);
+    r.phase = { kind: "harbor" };
+    r = harbor(r, "upgrade");
+    r = applyUpgrade(pickCard(r, "G2"), { stat: "magic" });
+    expect(r.phase.kind).toBe("map");
   });
 
   it("Kartenvarianten: selten, ändern zwei Werte, abgenutzte lassen sich aufpolieren", () => {

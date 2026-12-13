@@ -24,6 +24,7 @@ import {
   leaveMarket,
   marketBuy,
   PRICES,
+  forgePrice,
   nodeById,
   pickCard,
   reachable,
@@ -504,11 +505,11 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           <button
             type="button"
             className="choice"
-            disabled={!!ph.forged || !can(PRICES.forge)}
+            disabled={!!ph.forged || !can(Math.min(...r.deck.map((id) => forgePrice(r, id))))}
             onClick={() => set(marketBuy(r, { forge: true }))}
           >
-            <strong>🔨 Eine Karte verbessern · {PRICES.forge} 🪙</strong>
-            <small>{ph.forged ? "Der Schmied hat heute schon gearbeitet." : "+10 auf einen Wert oder 1 Ambrosia weniger Kosten."}</small>
+            <strong>🔨 Eine Karte verbessern · ab {Math.min(...r.deck.map((id) => forgePrice(r, id)))} 🪙</strong>
+            <small>{ph.forged ? "Der Schmied hat heute schon gearbeitet." : "+10 auf einen Wert oder 1 Ambrosia weniger Kosten. Starke Karten kosten mehr."}</small>
           </button>
           <button
             type="button"
@@ -539,9 +540,16 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
         {msg}
         {ph.purpose === "remove" && <p className="muted">Ein schlankeres Deck zieht öfter deine besten Karten.</p>}
         <div className="reward-grid deck-grid">
-          {cards.map((id) => (
-            <Tile key={id} r={r} id={id} onClick={() => set(pickCard(r, id))} />
-          ))}
+          {cards.map((id) =>
+            ph.priced ? (
+              <div key={id} className="priced-tile">
+                <Tile r={r} id={id} onClick={r.drachmen >= forgePrice(r, id) ? () => set(pickCard(r, id)) : undefined} />
+                <span className={r.drachmen >= forgePrice(r, id) ? "price-tag" : "price-tag poor"}>🪙 {forgePrice(r, id)}</span>
+              </div>
+            ) : (
+              <Tile key={id} r={r} id={id} onClick={() => set(pickCard(r, id))} />
+            ),
+          )}
         </div>
         <button type="button" className="choice" onClick={() => set(pickCard(r, null))}>
           Nichts tun
@@ -552,7 +560,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     const c = modded(r, ph.card);
     body = (
       <section className="panel run-panel">
-        <h2>🔨 {c.name} schmieden</h2>
+        <h2>🔨 {c.name} schmieden{ph.price ? ` · ${ph.price} 🪙` : ""}</h2>
         <div className="choices column">
           {STAT_KEYS.map((k) => (
             <button key={k} type="button" className="choice" onClick={() => set(applyUpgrade(r, { stat: k }))}>
