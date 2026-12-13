@@ -619,7 +619,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 
 /* ---------- Schauplatz ---------- */
 .duel { position: relative; }
-.scene-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.scene-bg { position: fixed; top: calc(-1 * env(safe-area-inset-top, 0px)); left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .scene-bg img, .scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scene-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 6, 28, 0.55), rgba(14, 6, 28, 0.78)); }
 .duel > :not(.scene-bg):not(.scene-announce):not(.message):not(.overlay) { position: relative; z-index: 1; }
@@ -915,3 +915,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .chain-card.beats { border-color: #5cc07a; box-shadow: 0 0 10px rgba(92, 192, 122, 0.5); }
 .chain-card.loses { opacity: 0.75; }
 .chain-result { margin-top: 8px; }
+
+/* Schauplatz bis unter die Statusleiste, Aktionsknopf nicht am Rand abschneiden */
+.scene-bg { height: calc(100lvh + env(safe-area-inset-top, 0px)); min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+.duel-actions { max-width: 340px; padding: 0 6px; margin-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
+.duel-actions .primary { width: 100%; }
