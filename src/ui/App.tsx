@@ -1,5 +1,6 @@
 import { newChain, type ChainState } from "../chain/engine";
 import { ChainScreen } from "./ChainScreen";
+import { SchlachtHub } from "./SchlachtHub";
 import { useEffect, useState } from "react";
 import { CARDS } from "../engine/cards";
 import { newGame } from "../engine/game";
@@ -50,6 +51,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(null);
   const [duel, setDuel] = useState<DuelState | null>(null);
+  const [schlacht, setSchlacht] = useState(false);
   const [chain, setChain] = useState<ChainState | null>(null);
   const [cards, setCards] = useState(false);
   const [run, setRun] = useState<RunState | null>(null);
@@ -77,6 +79,10 @@ export function App() {
       const saved = loadRun();
       if (saved) setRun(saved);
       else startNewRun();
+      return;
+    }
+    if (settings.mode === "schlacht") {
+      setSchlacht(true);
       return;
     }
     if (settings.mode === "chain") {
@@ -121,9 +127,11 @@ export function App() {
 
   return (
     <main className="app">
-      <UpdateBanner autoApply={!game && !duel && !chain && !cards && !run} />
+      <UpdateBanner autoApply={!game && !duel && !chain && !schlacht && !cards && !run} />
       {run ? (
         <OdysseyScreen key={run.seed} initial={run} onExit={exitRun} onNewRun={startNewRun} />
+      ) : schlacht ? (
+        <SchlachtHub onExit={() => setSchlacht(false)} />
       ) : chain ? (
         <ChainScreen key={chain.rng} initial={chain} aiLevel={settings.aiLevel} onExit={() => setChain(null)} onRestart={start} />
       ) : cards ? (

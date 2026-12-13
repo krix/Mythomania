@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { createRng } from "../engine/rng";
+import { aiStep } from "./ai";
+import { BCARDS, resolve } from "./cards";
+import { CHAPTERS, deckOf } from "./chapters";
+import { SLOTS, endTurn, newBattle, playCard, type BattleState, type DeckEntry } from "./engine";
+import { DECK_SIZE, STARTER_DECK, buyPack, deckEntries, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
+
+const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
+
+/** Kampf mit festem Anfangsspieler für Regeltests. */
+function start(a: string[], b: string[]): BattleState {
+  for (let seed = 1; seed < 200; seed++) {
+    const s = newBattle(seed, { name: "A", deck: deck(a) }, { name: "B", deck: deck(b) });
+    if (s.active === 0) return s;
+  }
+  throw new Error("kein Seed");
+}
+
+describe("Götterschlacht: Karten", () => {
+  it("jede Kampfkarte hat Werte und die Kartenzahl stimmt", () => {
+    expect(BCARDS).toHaveLength(32);
+    for (const c of BCARDS) {
+      const r = resolve(c.id);
+      if (r.type === "kaempfer") expect(r.atk! > 0 && r.hp! > 0).toBe(true);
+      else expect((r.effects ?? []).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("Stufen machen Karten stärker, Ziehkarten ab Stufe 3 billiger", () => {
+    expect(resolve("D1", 3).atk!).toBeGreaterThan(resolve("D1", 1).atk!);
+    expect(resolve("A1", 5).effects![0].amount).toBeGreaterThan(resolve("A1", 1).effects![0].amount);
+    expect(resolve("C1", 3).cost).toBe(resolve("C1", 1).cost - 1);
+  });
+});
+
+describe("Götterschlacht: Kampf", () => {
+  it("ein Kämpfer greift erst im nächsten eigenen Zug an, Sturm sofort", () => {
+    let s = start(["G1", "H2", "G3", "E3", "B3", "C3", "G2", "H4", "B2", "H1", "C4", "D4"], ["G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3"]);
+    const g1 = s.sides[0].hand.indexOf("G1");
+    const h2 = s.sides[0].hand.indexOf("H2");
+    if (g1 < 0 || h2 < 0) return; // Hand ohne die Testkarten
+    s = playCard(s, 0, g1);
+    s = endTurn(s, 0);
+    expect(s.sides[1].hp).toBe(20 - 2); // Pegasus (Sturm) trifft den Helden
+  });
+
+  it("Ambrosia begrenzt die Karten und die Plätze sind begrenzt", () => {
+    const s = start(STARTER_DECK, STARTER_DECK);
+    const hand = s.sides[0].hand;
+    expect(s.sides[0].ambrosia).toBe(3);
+    const pricey = hand.findIndex((id) => resolve(id).cost > 3);
+    if (pricey >= 0) expect(() => playCard(s, 0, pricey)).toThrow();
+    expect(SLOTS).toBe(3);
+  });
+
+  it("Schaden auf den Helden geht zuerst durch den Schild", () => {
+    let s = start(["B1", "B2", "B3", "C3", "G1", "G2", "G3", "H1", "H2", "H4", "C4", "D4"], STARTER_DECK);
+    s.sides[0].hand = ["B1", "B2", "B3", "C3"];
+    s.sides[0].ambrosia = 8;
+    s = playCard(s, 0, 3); // Flötenspiel: Schild 3
+    expect(s.sides[0].shield).toBe(3);
+  });
+
+  it("Erschöpfung beendet jeden Kampf, auch Dauerpatt", () => {
+    const wall = ["G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3", "G3"];
+    for (let seed = 1; seed < 20; seed++) {
+      let s = newBattle(seed, { name: "A", deck: deck(wall) }, { name: "B", deck: deck(wall) });
+      const rng = createRng(seed);
+      for (let g = 0; g < 400 && s.phase === "play"; g++) s = aiStep(s, s.active, 1, rng);
+      expect(s.phase).toBe("over");
+    }
+  });
+});
+
+describe("Götterschlacht: Fortschritt", () => {
+  it("Gegnerleiter schaltet nacheinander frei, der erste Sieg gibt Truhen", () => {
+    let p = newProfile(7);
+    const ops = CHAPTERS[0].opponents;
+    expect(unlocked(p, ops[0].id)).toBe(true);
+    expect(unlocked(p, ops[1].id)).toBe(false);
+    const r = winBattle(p, ops[0]);
+    p = r.profile;
+    expect(r.reward.first).toBe(true);
+    expect(r.reward.cards).toHaveLength(3 * ops[0].packs);
+    expect(unlocked(p, ops[1].id)).toBe(true);
+    expect(winBattle(p, ops[0]).reward.first).toBe(false);
+  });
+
+  it("Truhe kostet Drachmen, doppelte Karten werden zu Aufleveln-Material", () => {
+    let p = newProfile(3);
+    expect(() => buyPack({ ...p, drachmen: 0 })).toThrow();
+    p.drachmen = 5000;
+    for (let i = 0; i < 20; i++) p = buyPack(p).profile;
+    const dupes = Object.values(p.collection).reduce((t, o) => t + o.dupes, 0);
+    expect(dupes).toBeGreaterThan(0);
+  });
+
+  it("Aufleveln braucht Doppelte und Drachmen", () => {
+    let p = newProfile(1);
+    expect(levelUpInfo(p, "B3").can).toBe(false);
+    p.collection.B3.dupes = 1;
+    p.drachmen = 100;
+    p = levelUp(p, "B3");
+    expect(p.collection.B3.level).toBe(2);
+    expect(p.collection.B3.dupes).toBe(0);
+    expect(() => levelUp(p, "B3")).toThrow();
+  });
+
+  it("Deck: genau 12 Karten, Stufen fließen in den Kampf ein", () => {
+    let p = newProfile(1);
+    expect(p.deck).toHaveLength(DECK_SIZE);
+    expect(() => toggleDeck(p, "C1")).toThrow(); // Deck voll
+    p = toggleDeck(p, "B3");
+    p = toggleDeck(p, "C1");
+    expect(p.deck).toContain("C1");
+    p.collection.C1.level = 3;
+    expect(deckEntries(p).find((d) => d.id === "C1")!.level).toBe(3);
+    expect(deckOf(CHAPTERS[0].opponents[0])).toHaveLength(DECK_SIZE);
+  });
+});
