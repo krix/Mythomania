@@ -141,7 +141,7 @@ export type Phase =
   | { kind: "upgrade"; card: string; refund?: number; price?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
   | { kind: "harbor" }
   | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; item?: { id: string; price: number; sold: boolean }; healed: boolean; forged?: boolean }
-  | { kind: "dead" }
+  | { kind: "dead"; info?: { enemy: string; boss: boolean; lost: number; penalty: number; won: boolean } }
   | { kind: "actEnd" }
   | { kind: "victory" };
 
@@ -517,7 +517,11 @@ export function finishFight(state: RunState): RunState {
   r.stats.fights += 1;
   if (won) r.stats.wins += 1;
   if (r.hp <= 0) {
-    r.phase = { kind: "dead" };
+    r.phase = {
+      kind: "dead",
+      info: { enemy: duel.players[1].name, boss, lost: damage - (won ? 0 : boss ? 3 : 2), penalty: won ? 0 : boss ? 3 : 2, won },
+    };
+   
     return r;
   }
   if (boss && won) {
