@@ -68,13 +68,19 @@ function useLandscape(): boolean {
   return l;
 }
 
-function Slot({
+/** Standplätze auf der Straße in Prozent des Spielfelds. Plätze 0 und 2 stehen hinten, Platz 1 weiter vorn. */
+const POS_X = [14, 28, 14];
+const POS_Y = [19, 50, 81];
+const posOf = (who: Who, slot: number) => ({ x: who === ME ? POS_X[slot] : 100 - POS_X[slot], y: POS_Y[slot] });
+
+function Token({
   f,
   side,
   who,
   i,
   floats,
-  lunge,
+  at,
+  walking,
   hl,
   onClick,
 }: {
@@ -83,7 +89,8 @@ function Slot({
   who: Who;
   i: number;
   floats: Float[];
-  lunge: boolean;
+  at: { x: number; y: number };
+  walking: boolean;
   hl: boolean;
   onClick?: () => void;
 }) {
@@ -91,37 +98,42 @@ function Slot({
   const mine_f = floats.filter((x) => x.who === who && x.slot === i);
   const hit = mine_f.some((x) => x.kind === "dmg");
   const c = f ? cardOf(side, f.card) : null;
+  const pct = f ? Math.max(0, Math.round((f.hp / f.maxHp) * 100)) : 0;
   return (
     <div
-      className={`bl-slot ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${lunge ? "lunge" : ""} ${hit ? "hit" : ""} ${f && !f.ready ? "sleepy" : ""}`}
+      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${walking ? "walking" : ""} ${hit ? "hit" : ""} ${f && !f.ready ? "sleepy" : ""}`}
+      style={{ left: `${at.x}%`, top: `${at.y}%` }}
       data-drop={mine ? "mslot" : "fslot"}
       data-i={i}
       onClick={onClick}
     >
       {f && c ? (
         <>
-          <img src={art(c.slug)} alt="" draggable={false} />
-          <div className="bl-info">
-            <span className="bl-name">
-              {roleIcon(c)} {c.name}
-              {c.level > 1 ? <i> {stars(c.level)}</i> : null}
+          <div className="bl-flag">
+            <i className="lv">{c.level}</i>
+            <span className="bl-mini">
+              <span style={{ width: `${pct}%` }} />
             </span>
-            <span className="bl-nums">
-              {f.role !== "support" && <b className="a">⚔ {f.atk}</b>}
-              <b className={`h ${f.hp < f.maxHp ? "hurt" : ""}`}>❤ {f.hp}</b>
-              {f.traits.map((t) => (
-                <span key={t} title={TRAIT_LABEL[t].name}>
-                  {TRAIT_LABEL[t].icon}
-                </span>
-              ))}
-              {f.stunned && <span>💫</span>}
-              {f.poison && <span>☠️</span>}
-              {!f.ready && <span>💤</span>}
-            </span>
+            <b className="n">{f.hp}</b>
+          </div>
+          <div className="bl-pawn">
+            <img src={art(c.slug)} alt="" draggable={false} />
+            <span className="bl-role">{roleIcon(c)}</span>
+            {f.role !== "support" && <span className="bl-atkb">{f.atk}</span>}
+          </div>
+          <div className="bl-status">
+            {f.traits.slice(0, 2).map((t) => (
+              <span key={t} title={TRAIT_LABEL[t].name}>
+                {TRAIT_LABEL[t].icon}
+              </span>
+            ))}
+            {f.stunned && <span>💫</span>}
+            {f.poison && <span>☠️</span>}
+            {!f.ready && <span>💤</span>}
           </div>
         </>
       ) : (
-        <span className="bl-empty-hint">{mine ? "frei" : ""}</span>
+        <div className="bl-spot" />
       )}
       {mine_f.map((x) => (
         <span key={x.id} className={`bl-float ${x.kind}`}>
@@ -132,20 +144,23 @@ function Slot({
   );
 }
 
-function HeroBar({ side, who, floats, hl, onClick }: { side: Side; who: Who; floats: Float[]; hl?: boolean; onClick?: () => void }) {
+function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who: Who; portrait: string; floats: Float[]; hl?: boolean; onClick?: () => void }) {
   const pct = Math.max(0, Math.round((side.hp / side.maxHp) * 100));
   const mine_f = floats.filter((x) => x.who === who && x.slot === "hero");
   return (
     <div className={`bl-hero ${who === ME ? "mine" : "foe"} ${hl ? "hl" : ""} ${mine_f.some((x) => x.kind === "dmg") ? "hit" : ""}`} data-drop={who === FOE ? "fhero" : undefined} onClick={onClick}>
-      <span className="bl-hero-name">{side.name}</span>
-      <span className="bl-hpbar" aria-label={`Leben ${side.hp} von ${side.maxHp}`}>
-        <span style={{ width: `${pct}%` }} />
-        <b>
-          ❤ {Math.max(0, side.hp)}/{side.maxHp}
-          {side.shield > 0 ? `  🛡 ${side.shield}` : ""}
-          {side.poison ? "  ☠️" : ""}
-        </b>
-      </span>
+      <img className="bl-face" src={art(portrait)} alt="" draggable={false} />
+      <div className="bl-hero-col">
+        <span className="bl-hpbar" aria-label={`Leben ${side.hp} von ${side.maxHp}`}>
+          <span style={{ width: `${pct}%` }} />
+          <b>
+            {Math.max(0, side.hp)}
+            {side.shield > 0 ? `  🛡 ${side.shield}` : ""}
+            {side.poison ? "  ☠️" : ""}
+          </b>
+        </span>
+        <span className="bl-hero-name">{side.name}</span>
+      </div>
       {mine_f.map((x) => (
         <span key={x.id} className={`bl-float ${x.kind}`}>
           {x.text}
@@ -161,6 +176,7 @@ export function BattleScreen({
   foeSkill,
   seed,
   arena = "troja",
+  foePortrait = "ares",
   onFinish,
   onExit,
 }: {
@@ -169,6 +185,7 @@ export function BattleScreen({
   foeSkill: number;
   seed: number;
   arena?: string;
+  foePortrait?: string;
   onFinish: (won: boolean) => void;
   onExit: () => void;
 }) {
@@ -180,7 +197,7 @@ export function BattleScreen({
   const [detail, setDetail] = useState<{ id: string; who: Who; index?: number } | null>(null);
   const [aiming, setAiming] = useState<number | null>(null);
   const [lines, setLines] = useState<string[]>([]);
-  const [lunge, setLunge] = useState<{ who: Who; slot: number } | null>(null);
+  const [lunge, setLunge] = useState<{ who: Who; slot: number; to: { x: number; y: number }; ranged: boolean; shot: boolean } | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
   const [drag, setDrag] = useState<{ index: number; x: number; y: number; over: Drop } | null>(null);
   const [forceRot, setForceRot] = useState(false);
@@ -248,12 +265,25 @@ export function BattleScreen({
     for (const i of attackers(cur, who)) {
       if (!alive.current || cur.phase !== "play") break;
       if (!cur.sides[who].board[i]) continue;
-      setLunge({ who, slot: i });
-      await wait(320);
+      const f = cur.sides[who].board[i]!;
+      const t = targetFor(cur, who, i);
+      const ranged = f.role === "fern";
+      const foeSide = ((1 - who) as Who);
+      let to = t && "slot" in t ? posOf(foeSide, t.slot) : { x: who === ME ? 88 : 12, y: posOf(who, i).y };
+      if (!ranged) to = { x: to.x + (who === ME ? -12 : 12), y: to.y };
+      setLunge({ who, slot: i, to, ranged, shot: false });
+      if (ranged) {
+        await wait(120);
+        setLunge((l) => (l ? { ...l, shot: true } : l));
+        await wait(380);
+      } else {
+        await wait(480);
+      }
       cur = attackStep(cur, who, i);
       setS(cur);
       await wait(520);
       setLunge(null);
+      await wait(260);
     }
     setLunge(null);
     if (alive.current && cur.phase === "play") {
@@ -395,7 +425,6 @@ export function BattleScreen({
   const hlFoeHero = !!activeCard && !dragErr && needsTarget(activeCard) && !(activeCard.effects ?? []).every((e) => e.kind === "stun");
   const fieldGlow = !!activeCard && !dragErr && !needsTarget(activeCard) && activeCard.type !== "kaempfer";
 
-  const pips = Array.from({ length: AMBROSIA_MAX }, (_, i) => i < mine.ambrosia);
   const detailCard = detail ? resolve(detail.id, (detail.who === ME ? mine : theirs).levels[detail.id] ?? 1) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
@@ -418,7 +447,7 @@ export function BattleScreen({
       )}
 
       <div className="bl-top">
-        <HeroBar side={mine} who={ME} floats={floats} />
+        <HeroBar side={mine} who={ME} portrait="zeus" floats={floats} />
         <div className="bl-mid">
           <button type="button" className="link" onClick={onExit}>
             ← Aufgeben
@@ -429,6 +458,7 @@ export function BattleScreen({
         <HeroBar
           side={theirs}
           who={FOE}
+          portrait={foePortrait}
           floats={floats}
           hl={hlFoeHero}
           onClick={aiming !== null ? () => cast(aiming, { hero: true }) : undefined}
@@ -436,21 +466,28 @@ export function BattleScreen({
       </div>
 
       <div className={`bl-field ${fieldGlow ? "glow" : ""}`} data-drop="field">
-        <div className="bl-side" data-drop="mside">
-          {Array.from({ length: SLOTS }, (_, i) => (
-            <Slot
-              key={i}
-              f={mine.board[i]}
-              side={mine}
-              who={ME}
-              i={i}
-              floats={floats}
-              lunge={lunge?.who === ME && lunge.slot === i}
-              hl={hlMine(i)}
-              onClick={mine.board[i] ? () => setDetail({ id: mine.board[i]!.card, who: ME }) : undefined}
-            />
-          ))}
-        </div>
+        <div className="bl-road" data-drop="mside" />
+        {([ME, FOE] as Who[]).flatMap((who) =>
+          Array.from({ length: SLOTS }, (_, i) => {
+            const side = s.sides[who];
+            const f = side.board[i];
+            const walking = !!lunge && !lunge.ranged && lunge.who === who && lunge.slot === i;
+            const at = walking ? lunge!.to : posOf(who, i);
+            const hl = who === ME ? hlMine(i) : hlFoeSlot(i);
+            const click =
+              who === FOE
+                ? aiming !== null && f
+                  ? () => cast(aiming, { slot: i })
+                  : f
+                    ? () => setDetail({ id: f.card, who: FOE })
+                    : undefined
+                : f
+                  ? () => setDetail({ id: f.card, who: ME })
+                  : undefined;
+            return <Token key={`${who}-${i}`} f={f} side={side} who={who} i={i} floats={floats} at={at} walking={walking} hl={hl} onClick={click} />;
+          }),
+        )}
+        {lunge?.ranged && <Shot from={posOf(lunge.who, lunge.slot)} to={lunge.to} go={lunge.shot} />}
         <div className="bl-center" aria-live="polite">
           {aiming !== null ? (
             <>
@@ -467,39 +504,15 @@ export function BattleScreen({
             <span>Zieh eine Karte aufs Spielfeld.</span>
           )}
         </div>
-        <div className="bl-side foe">
-          {Array.from({ length: SLOTS }, (_, i) => (
-            <Slot
-              key={i}
-              f={theirs.board[i]}
-              side={theirs}
-              who={FOE}
-              i={i}
-              floats={floats}
-              lunge={lunge?.who === FOE && lunge.slot === i}
-              hl={hlFoeSlot(i)}
-              onClick={
-                aiming !== null && theirs.board[i]
-                  ? () => cast(aiming, { slot: i })
-                  : theirs.board[i]
-                    ? () => setDetail({ id: theirs.board[i]!.card, who: FOE })
-                    : undefined
-              }
-            />
-          ))}
-        </div>
-        {lunge && <Aim s={s} who={lunge.who} slot={lunge.slot} />}
       </div>
 
       <div className="bl-bottom">
-        <div className="bl-amb" aria-label={`Ambrosia ${mine.ambrosia}`}>
-          <div className="bl-amb-n">{mine.ambrosia}</div>
-          <div className="bl-pips">
-            {pips.map((on, i) => (
-              <i key={i} className={on ? "on" : ""} />
-            ))}
+        <div className="bl-amb" aria-label={`Ambrosia ${mine.ambrosia} von ${AMBROSIA_MAX}`}>
+          <div className="bl-amb-n">
+            <b>{mine.ambrosia}</b>
+            <small>MAX {AMBROSIA_MAX}</small>
           </div>
-          <small>
+          <small className="bl-cnt">
             Deck {mine.deck.length} · Hand {mine.hand.length}/{HAND_MAX}
           </small>
         </div>
@@ -521,12 +534,10 @@ export function BattleScreen({
               >
                 <img src={art(c.slug)} alt="" draggable={false} />
                 <span className="bt-cost">{c.cost}</span>
-                <span className="bt-type">{roleIcon(c)}</span>
-                <span className="bl-cstats">{c.type === "kaempfer" ? (c.role === "support" ? `❤${c.hp}` : `⚔${c.atk} ❤${c.hp}`) : c.title}</span>
-                <span className="bl-cname">
-                  {c.name}
-                  {c.level > 1 ? <i> {stars(c.level)}</i> : null}
-                </span>
+                <span className="bl-roleb">{roleIcon(c)}</span>
+                <span className="bl-cname">{c.name}</span>
+                <span className="bl-clvl">Stufe {c.level}</span>
+                <span className="bl-cstats">{c.type === "kaempfer" ? (c.role === "support" ? `❤ ${c.hp}` : `⚔ ${c.atk}  ❤ ${c.hp}`) : c.title}</span>
               </div>
             );
           })}
@@ -534,6 +545,11 @@ export function BattleScreen({
         <button type="button" className="primary bl-end" onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
           {myTurn ? "Zug beenden" : s.phase === "over" ? "Vorbei" : busy ? "Kampf …" : "Gegner …"}
         </button>
+        <div className="bl-charge" aria-hidden="true">
+          {Array.from({ length: AMBROSIA_MAX }, (_, i) => (
+            <i key={i} className={i < mine.ambrosia ? "on" : ""} />
+          ))}
+        </div>
       </div>
 
       {drag && dragCard &&
@@ -576,26 +592,10 @@ export function BattleScreen({
   );
 }
 
-/** Kleiner Hinweis in der Mitte, wer gerade wen angreift (Pfeil mit Rolle). */
-function Aim({ s, who, slot }: { s: BattleState; who: Who; slot: number }) {
-  const f = s.sides[who].board[slot];
-  const t = targetFor(s, who, slot);
-  if (!f) return null;
-  const toHero = !(t && "slot" in t);
-  const ty = toHero ? 1 : (t as { slot: number }).slot;
-  const row = (n: number) => `${(n + 0.5) * (100 / SLOTS)}%`;
-  const from = who === ME ? "left" : "right";
-  return (
-    <svg className="bl-aim" aria-hidden="true">
-      <line
-        x1={from === "left" ? "28%" : "72%"}
-        y1={row(slot)}
-        x2={from === "left" ? "72%" : "28%"}
-        y2={toHero ? row(1) : row(ty)}
-        className={f.role === "fern" ? "arrow" : "swing"}
-      />
-    </svg>
-  );
+/** Geschoss eines Fernkämpfers, fliegt von der Figur zum Ziel. */
+function Shot({ from, to, go }: { from: { x: number; y: number }; to: { x: number; y: number }; go: boolean }) {
+  const p = go ? to : from;
+  return <span className={`bl-shot ${go ? "go" : ""}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} />;
 }
 
 export function DetailCard({ id, level }: { id: string; level: number }) {
