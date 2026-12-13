@@ -9,6 +9,12 @@ interface Option {
 
 /** Eine Aktion der KI: eine Karte spielen oder den Zug beenden. skill 0..1: wie oft sie die beste Wahl trifft. */
 export function aiStep(s: BattleState, p: Who, skill: number, roll: () => number): BattleState {
+  const plan = aiPlan(s, p, skill, roll);
+  return plan ? playCard(s, p, plan.index, plan.target) : endTurn(s, p);
+}
+
+/** Was die KI als Nächstes tut: eine Karte spielen (index, target) oder null für Zug beenden. */
+export function aiPlan(s: BattleState, p: Who, skill: number, roll: () => number): { index: number; target: Target } | null {
   const me = s.sides[p];
   const foe = s.sides[(1 - p) as Who];
   const options: Option[] = [];
@@ -20,7 +26,7 @@ export function aiStep(s: BattleState, p: Who, skill: number, roll: () => number
     if (canPlay(s, p, index)) return;
     const c = cardOf(me, id);
     if (c.type === "kaempfer") {
-      options.push({ index, target: undefined, score: 10 + c.cost + (c.traits?.includes("taunt") && foeFigs.length ? 2 : 0) });
+      options.push({ index, target: undefined, score: 10 + c.cost + (c.traits?.includes("taunt") && foeFigs.length ? 2 : 0) + (c.role === "support" && myFigs < 1 ? -6 : 0) });
       return;
     }
     const eff = c.effects ?? [];
@@ -59,11 +65,11 @@ export function aiStep(s: BattleState, p: Who, skill: number, roll: () => number
     if (best && (!needsTarget(c) || (best as Option).target !== undefined)) options.push(best);
   });
 
-  if (!options.length) return endTurn(s, p);
+  if (!options.length) return null;
   let pick: Option;
   if (roll() > skill) pick = options[Math.floor(roll() * options.length)];
   else pick = options.reduce((a, b) => (b.score > a.score ? b : a));
-  return playCard(s, p, pick.index, pick.target);
+  return { index: pick.index, target: pick.target };
 }
 
 /** Hilfsfunktion für Tests: Gegenüber des Angriffs. */

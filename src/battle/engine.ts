@@ -3,7 +3,7 @@
  * Jede Seite hat einen Helden, 3 Plätze für Figuren, Ambrosia und ein Deck aus Karten mit Stufen.
  */
 import { createRng, shuffle } from "../engine/rng";
-import { resolve, type Resolved, type Trait } from "./cards";
+import { resolve, type Resolved, type Role, type Trait } from "./cards";
 
 export type Who = 0 | 1;
 export const SLOTS = 3;
@@ -23,6 +23,7 @@ export interface Figure {
   uid: number;
   card: string;
   level: number;
+  role: Role;
   atk: number;
   hp: number;
   maxHp: number;
@@ -60,6 +61,11 @@ export interface BattleState {
 }
 
 export type Target = { hero: true } | { slot: number } | undefined;
+
+/** Wer greift am Ende des Zuges an: bereit, lebendig, kein Unterstützer. */
+export function canAttack(f: Figure | null): boolean {
+  return !!f && f.ready && f.hp > 0 && f.role !== "support" && f.atk > 0;
+}
 
 function rnd(s: BattleState): number {
   const v = createRng(s.rng)();
@@ -199,6 +205,10 @@ function beginTurn(s: BattleState, p: Who): void {
     }
     if (f.traits.includes("regen") && f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + 2);
     if (f.traits.includes("healer")) side.hp = Math.min(side.maxHp, side.hp + 1);
+    if (f.traits.includes("aura")) {
+      side.hp = Math.min(side.maxHp, side.hp + 1);
+      for (const g of side.board) if (g) g.hp = Math.min(g.maxHp, g.hp + 2);
+    }
     f.ready = true;
   }
   kill(s, p);
@@ -219,6 +229,11 @@ export function canPlay(s: BattleState, p: Who, handIndex: number): string | nul
   if (c.cost > side.ambrosia) return `Zu wenig Ambrosia (${c.cost}).`;
   if (c.type === "kaempfer" && freeSlot(side) < 0) return "Kein Platz auf dem Feld.";
   return null;
+}
+
+/** Ist dieser Platz auf dem Feld frei, um eine Figur dorthin zu ziehen? */
+export function slotFree(s: BattleState, p: Who, slot: number): boolean {
+  return s.sides[p].board[slot] === null;
 }
 
 function applyEffects(s: BattleState, p: Who, c: Resolved, target: Target): void {
@@ -289,11 +304,13 @@ export function playCard(state: BattleState, p: Who, handIndex: number, target?:
   const c = cardOf(side, id);
   side.ambrosia -= c.cost;
   if (c.type === "kaempfer") {
-    const slot = freeSlot(side);
+    const wanted = target && "slot" in target && side.board[target.slot] === null ? target.slot : -1;
+    const slot = wanted >= 0 ? wanted : freeSlot(side);
     const f: Figure = {
       uid: s.nextUid++,
       card: id,
       level: c.level,
+      role: c.role ?? "nah",
       atk: c.atk ?? 0,
       hp: c.hp ?? 1,
       maxHp: c.hp ?? 1,
@@ -306,6 +323,10 @@ export function playCard(state: BattleState, p: Who, handIndex: number, target?:
     side.board[slot] = f;
     say(s, `${side.name} ruft ${c.name}.`);
     if (f.traits.includes("draw")) draw(s, p, 1);
+    if (f.traits.includes("rally")) {
+      for (const g of side.board) if (g && g !== f) g.atk += 1;
+      say(s, `${c.name}: Schlachtruf, +1 Angriff für alle.`);
+    }
     if (f.traits.includes("stunRandom")) {
       const options = foe.board.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
       if (options.length) {
@@ -330,38 +351,76 @@ export function attackTarget(foe: Side, slot: number): Target {
   return { hero: true };
 }
 
-export function endTurn(state: BattleState, p: Who): BattleState {
+/** Fernkämpfer zielen auf die schwächste Figur (bei Gleichstand die gefährlichste), sonst auf den Helden. Spott zählt nicht. */
+export function rangedTarget(foe: Side): Target {
+  let best = -1;
+  foe.board.forEach((f, i) => {
+    if (!f) return;
+    const b = best >= 0 ? foe.board[best]! : null;
+    if (!b || f.hp < b.hp || (f.hp === b.hp && f.atk > b.atk)) best = i;
+  });
+  return best >= 0 ? { slot: best } : { hero: true };
+}
+
+/** Wen greift die Figur auf Platz slot an? Für Anzeige und Ablauf. */
+export function targetFor(s: BattleState, p: Who, slot: number): Target {
+  const f = s.sides[p].board[slot];
+  const foe = s.sides[(1 - p) as Who];
+  return f && f.role === "fern" ? rangedTarget(foe) : attackTarget(foe, slot);
+}
+
+/** Alle Plätze, die am Ende des Zuges angreifen werden (auch betäubte, die dann aussetzen). */
+export function attackers(s: BattleState, p: Who): number[] {
+  return s.sides[p].board.map((f, i) => (canAttack(f) ? i : -1)).filter((i) => i >= 0);
+}
+
+/** Ein einzelner Angriff der Figur auf Platz slot. */
+export function attackStep(state: BattleState, p: Who, slot: number): BattleState {
   if (state.phase !== "play" || state.active !== p) throw new Error("Nicht dein Zug.");
   const s = structuredClone(state);
   const me = s.sides[p];
   const q = (1 - p) as Who;
   const foe = s.sides[q];
-  for (let i = 0; i < SLOTS && s.phase === "play"; i++) {
-    const f = me.board[i];
-    if (!f || !f.ready || f.hp <= 0) continue;
-    if (f.stunned) {
-      f.stunned = false;
-      continue;
-    }
-    const t = attackTarget(foe, i);
-    if (t && "slot" in t) {
-      const d = foe.board[t.slot]!;
-      d.hp -= f.atk;
-      f.hp -= d.atk;
-      if (f.traits.includes("poison") && d.hp > 0) d.poison = { turns: 2, dmg: 2 };
-      say(s, `${cardOf(me, f.card).name} greift ${cardOf(foe, d.card).name} an.`);
-      kill(s, q);
-      kill(s, p);
-    } else {
-      hurtHero(s, q, f.atk);
-      say(s, `${cardOf(me, f.card).name} trifft ${foe.name} für ${f.atk}.`);
-    }
+  const f = me.board[slot];
+  if (!f || !canAttack(f)) return s;
+  if (f.stunned) {
+    f.stunned = false;
+    return s;
   }
-  if (s.phase === "play") {
-    s.turn += 1;
-    beginTurn(s, q);
+  const t = targetFor(s, p, slot);
+  if (t && "slot" in t) {
+    const d = foe.board[t.slot]!;
+    d.hp -= f.atk;
+    if (f.role !== "fern") f.hp -= d.atk;
+    if (f.traits.includes("poison") && d.hp > 0) d.poison = { turns: 2, dmg: 2 };
+    say(s, `${cardOf(me, f.card).name} greift ${cardOf(foe, d.card).name} an.`);
+    kill(s, q);
+    kill(s, p);
+  } else {
+    hurtHero(s, q, f.atk);
+    say(s, `${cardOf(me, f.card).name} trifft ${foe.name} für ${f.atk}.`);
   }
   return s;
+}
+
+/** Zug abschließen: Seitenwechsel, Ambrosia, Ziehen. Nach den Angriffen aufrufen. */
+export function finishTurn(state: BattleState, p: Who): BattleState {
+  if (state.phase !== "play" || state.active !== p) throw new Error("Nicht dein Zug.");
+  const s = structuredClone(state);
+  s.turn += 1;
+  beginTurn(s, (1 - p) as Who);
+  return s;
+}
+
+/** Ganzer Zugabschluss auf einmal: alle Angriffe, dann Seitenwechsel. */
+export function endTurn(state: BattleState, p: Who): BattleState {
+  if (state.phase !== "play" || state.active !== p) throw new Error("Nicht dein Zug.");
+  let s = state;
+  for (const i of attackers(state, p)) {
+    if (s.phase !== "play") break;
+    s = attackStep(s, p, i);
+  }
+  return s.phase === "play" ? finishTurn(s, p) : s;
 }
 
 /** Wie stark ist eine Seite? Für Anzeige und Balance. */
