@@ -16,7 +16,8 @@
   background: var(--bg-1);
   -webkit-tap-highlight-color: transparent;
 }
-body { background: radial-gradient(ellipse at top, var(--bg-2), var(--bg-1) 70%) no-repeat; background-color: var(--bg-1); }
+/* Einfarbiger, scharfer Hintergrund: kein Verlauf oder Glühen oben */
+body { background: var(--bg-1); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 
 * { box-sizing: border-box; }
 /* Genau eine Bildschirmhöhe: die App scrollt nur, wenn der Inhalt wirklich länger ist (iOS: 100vh ist dort zu hoch, daher dvh) */
@@ -727,3 +728,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .hb-row { gap: 3px; padding-left: 3px; padding-right: 3px; }
 .hb-row .hb-label { text-overflow: clip; letter-spacing: -0.01em; }
 @media (max-width: 640px) and (min-height: 800px) { .hb-row { font-size: 0.74rem; } .hb-row b { font-size: 0.9rem; } }
+
+/* Kopfzeilen: deckend und ohne Weichzeichner, Schatten oder Glühen */
+.odyssey > .hud, .game > .hud { background: var(--bg-1); text-shadow: none; filter: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hud, .hud *, .run-hud, .run-hud * { text-shadow: none; filter: none; }
+.hud .laurel:not(.on) { filter: grayscale(1); }
