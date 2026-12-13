@@ -21,7 +21,7 @@ body { background: var(--bg-1); -webkit-font-smoothing: antialiased; text-render
 
 * { box-sizing: border-box; }
 /* Genau eine Bildschirmhöhe: die App scrollt nur, wenn der Inhalt wirklich länger ist (iOS: 100vh ist dort zu hoch, daher dvh) */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; max-width: 100%; touch-action: pan-y; }
 body { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -31,6 +31,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
@@ -759,8 +760,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .menu { padding-top: 0; }
 .menu-hero {
   position: relative;
-  width: calc(100% + 32px);
-  max-width: 560px;
+  align-self: stretch;
   margin: 0 -16px;
   padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px 22px;
   display: flex;
@@ -858,5 +858,19 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .mode-tile.active .mode-art { opacity: 0.8; filter: none; }
 .mode-tile:not(.active) { transform: scale(0.985); }
 @media (min-width: 640px) {
-  .menu-hero { border-radius: 0 0 28px 28px; margin-left: auto; margin-right: auto; width: 100%; }
+  .menu-hero { margin-left: 0; margin-right: 0; border-radius: 0 0 28px 28px; }
+}
+.menu { width: 100%; overflow-x: clip; }
+.menu-hero.compact .menu-fan { display: none; }
+.menu-hero.compact { padding-bottom: 14px; }
+.menu-hero.compact .logo { font-size: clamp(2rem, 7vw, 3rem); }
+.menu-home { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.menu-home .choice { flex: none; width: 100%; }
+.primary.big { font-size: 1.4rem; padding: 18px 20px; }
+.menu-step { animation: menu-in 0.25s ease-out; }
+.setup-title { font-size: 1.3rem !important; }
+@keyframes menu-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.menu-hero { margin-top: calc(-1 * max(12px, env(safe-area-inset-top))); }
+@media (max-width: 640px) {
+  .menu-hero { margin-left: -8px; margin-right: -8px; }
 }

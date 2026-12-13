@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { SoundToggle } from "./SoundToggle";
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
@@ -48,11 +49,15 @@ const LIMITS: { value: number | null; label: string }[] = [
   { value: null, label: "Ohne Limit" },
 ];
 
+type Step = "home" | "modes" | "setup";
+
 export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }: Props) {
+  const [step, setStep] = useState<Step>("home");
+  const mode = MODES.find((m) => m.id === settings.mode) ?? MODES[0];
   return (
     <div className="menu">
       <SoundToggle />
-      <header className="menu-hero" style={{ backgroundImage: `url(${asset("arenas/olymp")})` }}>
+      <header className={step === "home" ? "menu-hero" : "menu-hero compact"} style={{ backgroundImage: `url(${asset("arenas/olymp")})` }}>
         <div className="menu-hero-shade" />
         <div className="menu-fan" aria-hidden="true">
           {FAN.map((slug, i) => (
@@ -65,27 +70,67 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
         <p className="tagline">Kartenduelle der griechischen Sagen</p>
       </header>
 
-      <section className="panel">
-        <div className="mode-tiles">
-          {MODES.map((m) => (
+      {step === "home" && (
+        <section className="menu-home">
+          <button type="button" className="primary big" onClick={() => setStep("modes")}>
+            Spielen
+          </button>
+          {hasRun && (
             <button
-              key={m.id}
               type="button"
-              className={settings.mode === m.id ? "mode-tile active" : "mode-tile"}
-              onClick={() => onChange({ ...settings, mode: m.id })}
+              className="choice resume"
+              onClick={() => {
+                onChange({ ...settings, mode: "odyssee" });
+                setStep("setup");
+              }}
             >
-              <span className="mode-art" style={{ backgroundImage: `url(${asset(m.image)})` }} />
-              <img className="mode-card" src={asset(`cards/${m.card}`)} alt="" loading="lazy" />
-              <span className="mode-text">
-                <strong>
-                  {m.icon} {m.label}
-                </strong>
-                <small>{m.hint}</small>
-              </span>
+              <strong>⛵ Odyssee fortsetzen</strong>
+              <small>Dein Lauf wartet</small>
             </button>
-          ))}
-        </div>
+          )}
+          <button type="button" className="choice" onClick={onCards}>
+            <strong>📜 Alle Karten und ihre Legenden</strong>
+          </button>
+        </section>
+      )}
 
+      {step === "modes" && (
+        <section className="panel menu-step">
+          <h2>Wie willst du spielen?</h2>
+          <div className="mode-tiles">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="mode-tile"
+                onClick={() => {
+                  onChange({ ...settings, mode: m.id });
+                  setStep("setup");
+                }}
+              >
+                <span className="mode-art" style={{ backgroundImage: `url(${asset(m.image)})` }} />
+                <img className="mode-card" src={asset(`cards/${m.card}`)} alt="" loading="lazy" />
+                <span className="mode-text">
+                  <strong>
+                    {m.icon} {m.label}
+                  </strong>
+                  <small>{m.hint}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="link" onClick={() => setStep("home")}>
+            ← Zurück
+          </button>
+        </section>
+      )}
+
+      {step === "setup" && (
+      <>
+      <section className="panel menu-step">
+        <h2 className="setup-title">
+          {mode.icon} {mode.label}
+        </h2>
         {settings.mode === "duel" && (
           <>
             <h2>Dein Deck</h2>
@@ -160,11 +205,10 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             Neuen Lauf beginnen (der alte geht verloren)
           </button>
         )}
+        <button type="button" className="link" onClick={() => setStep("modes")}>
+          ← Anderen Modus wählen
+        </button>
       </section>
-
-      <button type="button" className="panel lex-link" onClick={onCards}>
-        📜 Alle Karten und ihre Legenden
-      </button>
 
       <details className="panel rules">
         <summary>So wird gespielt</summary>
@@ -196,6 +240,8 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
           </ol>
         )}
       </details>
+      </>
+      )}
       <p className="version">Version {__APP_VERSION__}</p>
     </div>
   );
