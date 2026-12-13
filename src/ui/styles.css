@@ -924,3 +924,14 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .priced-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .price-tag { font-weight: 700; color: #f7dd92; font-size: 0.9rem; }
 .price-tag.poor { color: #d08a8a; text-decoration: line-through; }
+
+/* Arena-Bonus auf Handkarten */
+.hcard-arena { box-shadow: 0 0 0 2px #7de0a0, 0 0 16px rgba(125, 224, 160, 0.65); border-radius: 12px; }
+.hcard-arenabonus {
+  position: absolute; left: 4px; bottom: 4px;
+  white-space: nowrap; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em;
+  padding: 2px 6px; border-radius: 999px; color: #0d2a18; background: #7de0a0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); z-index: 3; pointer-events: none;
+}
+.hcard-value.boosted { background: #1f6f43; color: #eaffef; box-shadow: 0 0 0 2px #7de0a0; }
+.hcard-value.boosted::before { content: "▲"; font-size: 0.6em; margin-right: 2px; }

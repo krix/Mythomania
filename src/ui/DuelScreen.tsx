@@ -101,6 +101,7 @@ function HandCard({
   arenaStat,
   variant,
   tag,
+  arenaBonus = 0,
 }: {
   id: string;
   card: Card;
@@ -115,12 +116,14 @@ function HandCard({
   arenaStat: StatKey;
   variant?: "worn" | "foil";
   tag?: { text: string; ok: boolean } | null;
+  /** Bonus dieser Karte in der aktuellen Arena. */
+  arenaBonus?: number;
 }) {
   const c = card;
   const ability = ABILITIES[id];
   return (
     <div
-      className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}
+      className={`hcard card-${c.class} ${variant ? `variant-${variant}` : ""} ${role ? `hcard-${role}` : ""} ${arenaBonus > 0 ? "hcard-arena" : ""} ${dimmed ? "hcard-dim" : tag && !tag.ok && !role ? "hcard-soft" : ""}`}
     >
       <div className={`hcard-flip ${flipped ? "is-flipped" : ""}`}>
         <button
@@ -142,7 +145,8 @@ function HandCard({
               {cost}
             </span>
             {variant && <span className="variant-badge" title={variant === "foil" ? "Foliiert" : "Abgenutzt"}>{variant === "foil" ? "✦" : "≈"}</span>}
-            {value !== null && <span className="hcard-value">{value}</span>}
+            {arenaBonus > 0 && <span className="hcard-arenabonus" title="Passt zum Schauplatz: Bonus ist im Wert enthalten">★ +{arenaBonus}</span>}
+            {value !== null && <span className={arenaBonus > 0 ? "hcard-value boosted" : "hcard-value"}>{value}</span>}
             {!role && tag && <span className={`hcard-role hcard-tag ${tag.ok ? "tag-ok" : "tag-no"}`}>{tag.text}</span>}
             {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
           </span>
@@ -353,6 +357,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               card={cardOf(s, HUMAN, id)}
               arenaStat={ARENA_BY_ID[s.arena].stat}
               variant={s.players[HUMAN].mods?.[id]?.variant}
+              arenaBonus={ARENA_BY_ID[s.arena].bonus?.(cardOf(s, HUMAN, id)) ?? 0}
             />
           ))}
         </div>
@@ -511,6 +516,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               card={cardOf(s, HUMAN, id)}
               arenaStat={ARENA_BY_ID[s.arena].stat}
               variant={s.players[HUMAN].mods?.[id]?.variant}
+              arenaBonus={ARENA_BY_ID[s.arena].bonus?.(cardOf(s, HUMAN, id)) ?? 0}
             />
           );
         })}
