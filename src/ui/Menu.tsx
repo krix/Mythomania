@@ -33,11 +33,14 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
   ],
 };
 
-const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia" },
-  { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck" },
-  { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett" },
+const MODES: { id: Mode; label: string; hint: string; icon: string; image: string; card: string }[] = [
+  { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia", icon: "⚔️", image: "arenas/olympische-spiele", card: "achilleus" },
+  { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck", icon: "⛵", image: "arenas/kyklopenhoehle", card: "polyphem" },
+  { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett", icon: "🎴", image: "arenas/wagenrennen", card: "pegasus" },
 ];
+
+const FAN = ["athene", "herakles", "zeus", "medusa", "hermes"];
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
 
 const LIMITS: { value: number | null; label: string }[] = [
   { value: 30, label: "Schnell (30 Runden)" },
@@ -49,22 +52,36 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
   return (
     <div className="menu">
       <SoundToggle />
-      <h1 className="logo">
-        Mytho<span>Mania</span>
-      </h1>
-      <p className="tagline">Kartenduelle der griechischen Sagen</p>
+      <header className="menu-hero" style={{ backgroundImage: `url(${asset("arenas/olymp")})` }}>
+        <div className="menu-hero-shade" />
+        <div className="menu-fan" aria-hidden="true">
+          {FAN.map((slug, i) => (
+            <img key={slug} className={`fan-card fan-${i}`} src={asset(`cards/${slug}`)} alt="" loading="eager" />
+          ))}
+        </div>
+        <h1 className="logo">
+          Mytho<span>Mania</span>
+        </h1>
+        <p className="tagline">Kartenduelle der griechischen Sagen</p>
+      </header>
 
       <section className="panel">
-        <div className="choices modes">
+        <div className="mode-tiles">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
-              className={settings.mode === m.id ? "choice active" : "choice"}
+              className={settings.mode === m.id ? "mode-tile active" : "mode-tile"}
               onClick={() => onChange({ ...settings, mode: m.id })}
             >
-              <strong>{m.label}</strong>
-              <small>{m.hint}</small>
+              <span className="mode-art" style={{ backgroundImage: `url(${asset(m.image)})` }} />
+              <img className="mode-card" src={asset(`cards/${m.card}`)} alt="" loading="lazy" />
+              <span className="mode-text">
+                <strong>
+                  {m.icon} {m.label}
+                </strong>
+                <small>{m.hint}</small>
+              </span>
             </button>
           ))}
         </div>
@@ -90,7 +107,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
 
         {settings.mode === "odyssee" && (
           <p className="mode-intro">
-            Segle als Odysseus über eine zufällige Seekarte. Gewinne Kämpfe, sammle Karten und Artefakte, verbessere dein
+            Segle mit einem zufälligen Helden über eine zufällige Seekarte. Gewinne Kämpfe, sammle Karten und Artefakte, verbessere dein
             Deck in der Schmiede und stelle dich am Ende Polyphem. Verlierst du alle Leben, ist der Lauf vorbei. Dein
             Fortschritt wird automatisch gespeichert.
           </p>
@@ -156,7 +173,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             <li>Gekämpft wird nach den Regeln des Heldenduells. Jede verlorene Arena kostet 1 Leben, ein verlorener Kampf 2 weitere.</li>
             <li>Nach einem Sieg wählst du 1 von 3 Karten für dein Deck oder nimmst 15 Drachmen.</li>
             <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
-            <li>Artefakte wirken den ganzen Lauf. Odysseus ist immer im Deck.</li>
+            <li>Artefakte wirken den ganzen Lauf. Deine Startkarte (zufälliger Held) bleibt immer im Deck.</li>
             <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20.</li>
           </ol>
         ) : settings.mode === "duel" ? (
