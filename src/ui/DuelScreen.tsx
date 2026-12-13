@@ -26,6 +26,8 @@ import { CLASS_LABEL, CardView, REALM_ICON, STAT_ICON } from "./CardView";
 
 const REALM_NAME = { himmel: "Himmel", meer: "Meer", erde: "Erde", unterwelt: "Unterwelt" } as const;
 import { RevealView, explain } from "./RevealView";
+import { SoundToggle } from "./SoundToggle";
+import { play as sfx } from "./sound";
 
 const HUMAN = 0;
 const AI = 1;
@@ -234,6 +236,9 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     }
     const ai = aiPlay(s, AI, them.aiLevel ?? "held");
     const next = playRound(s, [human, ai]);
+    sfx("card");
+    if (s.players[HUMAN].mods?.[champ]?.variant === "foil") setTimeout(() => sfx("foil"), 250);
+    if (item) sfx("item");
     setS(next);
     setRevealDone(false);
     setReveal(next.log[next.log.length - 1]);
@@ -242,6 +247,11 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
     setItem(null);
     setHint(null);
   }
+
+  const ended = s.phase === "gameOver" && !reveal;
+  useEffect(() => {
+    if (ended) sfx(s.result === HUMAN ? "fanfare" : s.result === null ? "tie" : "defeat");
+  }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function cont() {
     setReveal(null);
@@ -268,6 +278,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       <button type="button" className="link" onClick={onExit}>
         ← Menü
       </button>
+      <SoundToggle />
       <div className="hud-round">
         Runde {reveal ? reveal.round : s.round} / {MAX_ROUNDS}
         {extraHud}
@@ -333,7 +344,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               role={null}
               dimmed={swap.includes(id)}
               onClick={() => setSwap((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))}
-              onInfo={() => setFlip((f) => (f === id ? null : id))}
+              onInfo={() => {
+                sfx("flip");
+                setFlip((f) => (f === id ? null : id));
+              }}
               onAbility={() => setAbilityOf(id)}
               flipped={flip === id}
               card={cardOf(s, HUMAN, id)}
@@ -487,7 +501,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
               dimmed={!role && !playable}
               tag={tag}
               onClick={() => tap(id)}
-              onInfo={() => setFlip((f) => (f === id ? null : id))}
+              onInfo={() => {
+                sfx("flip");
+                setFlip((f) => (f === id ? null : id));
+              }}
               onAbility={() => setAbilityOf(id)}
               flipped={flip === id}
               card={cardOf(s, HUMAN, id)}

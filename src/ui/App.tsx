@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CARDS } from "../engine/cards";
 import { newGame } from "../engine/game";
 import { randomSeed } from "../engine/rng";
@@ -8,6 +8,8 @@ import { newDuel, type DuelState } from "../duel/engine";
 import { CardsScreen } from "./CardsScreen";
 import { DuelScreen } from "./DuelScreen";
 import { OdysseyScreen } from "./OdysseyScreen";
+import { installUnlock, play as sfx } from "./sound";
+import { SoundToggle } from "./SoundToggle";
 import { loadRun, newRun, saveRun, type RunState } from "../odyssey/run";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
@@ -33,6 +35,16 @@ function loadSettings(): Settings {
 }
 
 export function App() {
+  useEffect(() => {
+    installUnlock();
+    // Kurzer Klick bei jedem Button
+    const onTap = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest("button");
+      if (el && !el.classList.contains("sound-toggle")) sfx("tap");
+    };
+    document.addEventListener("pointerdown", onTap);
+    return () => document.removeEventListener("pointerdown", onTap);
+  }, []);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(null);
   const [duel, setDuel] = useState<DuelState | null>(null);

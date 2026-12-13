@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { play as sfx } from "./sound";
 import { ARENA_BY_ID } from "../duel/data";
 import { STAT_LABELS } from "../engine/types";
 import { STAT_ICON } from "./CardView";
@@ -66,6 +67,9 @@ export function SceneAnnouncement({
   onDone: () => void;
 }) {
   const arena = ARENA_BY_ID[arenaId];
+  useEffect(() => {
+    sfx("scene");
+  }, [arenaId, round]);
   useEffect(() => {
     const t = setTimeout(onDone, 2800);
     return () => clearTimeout(t);
