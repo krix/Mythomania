@@ -9,7 +9,7 @@ export type Who = 0 | 1;
 export const SLOTS = 3;
 export const HAND_MAX = 7;
 export const START_HAND = 4;
-export const AMBROSIA_MAX = 8;
+export const AMBROSIA_MAX = 10;
 export const HERO_HP = 20;
 /** Ab dieser Zugnummer pro Seite kostet jeder Zug Leben, mit jedem Zug mehr. */
 export const FATIGUE_AFTER = 9;

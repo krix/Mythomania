@@ -81,6 +81,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
         foeSkill={fight.o.skill}
         seed={fight.seed}
         arena={fight.o.arena}
+        foePortrait={fight.o.portrait}
         onExit={() => setFight(null)}
         onFinish={(won) => {
           if (won) {
