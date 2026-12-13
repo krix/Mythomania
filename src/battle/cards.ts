@@ -2,7 +2,8 @@
 import { getCard } from "../engine/cards";
 
 export type BType = "kaempfer" | "angriff" | "verteidigung" | "spezial";
-export type Trait = "haste" | "taunt" | "poison" | "regen" | "rebirth" | "draw" | "stunRandom" | "healer";
+export type Role = "nah" | "fern" | "support";
+export type Trait = "aura" | "rally" | "haste" | "taunt" | "poison" | "regen" | "rebirth" | "draw" | "stunRandom" | "healer";
 export type EffKind = "damage" | "damageAll" | "poison" | "shield" | "heal" | "draw" | "ambrosia" | "stun" | "buff";
 
 export interface Eff {
@@ -14,6 +15,7 @@ export interface BCard {
   id: string;
   type: BType;
   cost: number;
+  role?: Role;
   atk?: number;
   hp?: number;
   traits?: Trait[];
@@ -30,7 +32,15 @@ export const TYPE_LABEL: Record<BType, string> = {
 };
 export const TYPE_ICON: Record<BType, string> = { kaempfer: "🗡️", angriff: "⚡", verteidigung: "🛡️", spezial: "✨" };
 
+export const ROLE_LABEL: Record<Role, { icon: string; name: string; text: string }> = {
+  nah: { icon: "⚔️", name: "Nahkämpfer", text: "Greift die Figur gegenüber an und steckt dabei Gegenschaden ein." },
+  fern: { icon: "🏹", name: "Fernkämpfer", text: "Greift die schwächste gegnerische Figur an, ohne Gegenschaden. Ignoriert Spott." },
+  support: { icon: "💚", name: "Unterstützer", text: "Greift nicht an, hilft aber deinen Figuren." },
+};
+
 export const TRAIT_LABEL: Record<Trait, { icon: string; name: string; text: string }> = {
+  aura: { icon: "✨", name: "Heilende Aura", text: "Heilt zu Beginn deines Zuges alle deine Figuren um 2 und deinen Helden um 1." },
+  rally: { icon: "📯", name: "Schlachtruf", text: "Beim Rufen: alle deine anderen Figuren erhalten dauerhaft +1 Angriff." },
   haste: { icon: "💨", name: "Sturm", text: "Greift schon in dem Zug an, in dem sie erscheint." },
   taunt: { icon: "🛑", name: "Spott", text: "Gegner müssen zuerst diese Figur angreifen." },
   poison: { icon: "☠️", name: "Gift", text: "Vergiftet getroffene Figuren: 2 Schaden zu Beginn ihrer nächsten 2 Züge." },
@@ -41,28 +51,28 @@ export const TRAIT_LABEL: Record<Trait, { icon: string; name: string; text: stri
   healer: { icon: "💚", name: "Heiler", text: "Heilt deinen Helden zu Beginn deines Zuges um 1." },
 };
 
-const K = (id: string, cost: number, atk: number, hp: number, traits: Trait[] = []): BCard => ({ id, type: "kaempfer", cost, atk, hp, traits });
+const K = (id: string, role: Role, cost: number, atk: number, hp: number, traits: Trait[] = []): BCard => ({ id, type: "kaempfer", role, cost, atk, hp, traits });
 const S = (id: string, type: BType, cost: number, title: string, effects: Eff[]): BCard => ({ id, type, cost, title, effects });
 
 export const BCARDS: BCard[] = [
   // Kämpfer
-  K("D1", 5, 7, 8),
-  K("D2", 4, 6, 4, ["haste"]),
-  K("D3", 3, 3, 4, ["draw"]),
-  K("D4", 3, 4, 3, ["stunRandom"]),
-  K("E1", 4, 4, 5, ["poison"]),
-  K("E2", 4, 3, 6, ["regen"]),
-  K("E3", 2, 4, 2),
-  K("E4", 3, 4, 4, ["taunt"]),
-  K("F1", 6, 8, 9),
-  K("F2", 3, 2, 7, ["taunt"]),
-  K("F4", 6, 9, 7),
-  K("G1", 1, 2, 1, ["haste"]),
-  K("G2", 2, 2, 3, ["healer"]),
-  K("G3", 2, 2, 4, ["taunt"]),
-  K("G4", 3, 4, 2, ["rebirth"]),
-  K("H2", 1, 1, 3),
-  K("H4", 2, 3, 2, ["haste"]),
+  K("D1", "nah", 5, 7, 8),
+  K("D2", "nah", 4, 6, 4, ["haste"]),
+  K("D3", "fern", 3, 3, 4, ["draw"]),
+  K("D4", "fern", 3, 4, 3, ["stunRandom"]),
+  K("E1", "fern", 4, 4, 5, ["poison"]),
+  K("E2", "support", 3, 0, 6, ["aura"]),
+  K("E3", "fern", 2, 4, 2),
+  K("E4", "nah", 3, 4, 4, ["taunt"]),
+  K("F1", "nah", 6, 8, 9),
+  K("F2", "nah", 3, 2, 7, ["taunt"]),
+  K("F4", "nah", 6, 9, 7),
+  K("G1", "nah", 1, 2, 1, ["haste"]),
+  K("G2", "support", 2, 0, 4, ["aura"]),
+  K("G3", "nah", 2, 2, 4, ["taunt"]),
+  K("G4", "nah", 3, 4, 2, ["rebirth"]),
+  K("H2", "support", 1, 0, 3, ["rally"]),
+  K("H4", "fern", 2, 3, 2, ["haste"]),
   // Angriff
   S("A1", "angriff", 4, "Blitz", [{ kind: "damage", amount: 7 }]),
   S("A2", "angriff", 5, "Flutwelle", [{ kind: "damageAll", amount: 4 }]),
@@ -127,7 +137,10 @@ const EFF_TEXT: Record<EffKind, (n: number) => string> = {
 
 /** Beschreibung für die Kartenansicht. */
 export function describe(c: Resolved): string {
-  if (c.type === "kaempfer") return (c.traits ?? []).map((t) => `${TRAIT_LABEL[t].name}: ${TRAIT_LABEL[t].text}`).join(" ") || "Ein starker Kämpfer ohne Besonderheit.";
+  if (c.type === "kaempfer") {
+    const role = c.role ? `${ROLE_LABEL[c.role].name}: ${ROLE_LABEL[c.role].text}` : "";
+    return [role, ...(c.traits ?? []).map((t) => `${TRAIT_LABEL[t].name}: ${TRAIT_LABEL[t].text}`)].filter(Boolean).join(" ");
+  }
   return (c.effects ?? []).map((e) => EFF_TEXT[e.kind](e.amount)).join(". ") + ".";
 }
 

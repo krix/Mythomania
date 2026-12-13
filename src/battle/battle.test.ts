@@ -3,7 +3,7 @@ import { createRng } from "../engine/rng";
 import { aiStep } from "./ai";
 import { BCARDS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
-import { SLOTS, endTurn, newBattle, playCard, type BattleState, type DeckEntry } from "./engine";
+import { SLOTS, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
 import { DECK_SIZE, STARTER_DECK, buyPack, deckEntries, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
 
 const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
@@ -22,7 +22,7 @@ describe("Götterschlacht: Karten", () => {
     expect(BCARDS).toHaveLength(32);
     for (const c of BCARDS) {
       const r = resolve(c.id);
-      if (r.type === "kaempfer") expect(r.atk! > 0 && r.hp! > 0).toBe(true);
+      if (r.type === "kaempfer") expect((r.role === "support" || r.atk! > 0) && r.hp! > 0).toBe(true);
       else expect((r.effects ?? []).length).toBeGreaterThan(0);
     }
   });
@@ -119,3 +119,43 @@ describe("Götterschlacht: Fortschritt", () => {
     expect(deckOf(CHAPTERS[0].opponents[0])).toHaveLength(DECK_SIZE);
   });
 });
+
+describe("Götterschlacht: Rollen", () => {
+  it("Fernkämpfer ignorieren Spott und nehmen keinen Gegenschaden", () => {
+    const s = start(["E3", "G1", "G1", "G1", "G1"], ["F2", "G1", "G1", "G1", "G1"]);
+    const me = s.sides[0];
+    const foe = s.sides[1];
+    foe.board[0] = { uid: 90, card: "F2", level: 1, role: "nah", atk: 2, hp: 7, maxHp: 7, traits: ["taunt"], ready: true, stunned: false, poison: null, rebirth: false };
+    foe.board[1] = { uid: 91, card: "G1", level: 1, role: "nah", atk: 2, hp: 1, maxHp: 1, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    expect(attackTarget(foe, 1)).toEqual({ slot: 0 });
+    expect(rangedTarget(foe)).toEqual({ slot: 1 });
+    me.board[0] = { uid: 92, card: "E3", level: 1, role: "fern", atk: 4, hp: 2, maxHp: 2, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    const after = endTurn(s, 0);
+    expect(after.sides[1].board[1]).toBeNull();
+    expect(after.sides[0].board[0]!.hp).toBe(2);
+  });
+
+  it("Unterstützer greifen nicht an, heilen aber Figuren zu Zugbeginn", () => {
+    const s = start(["G2", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    const side = s.sides[0];
+    side.board[0] = { uid: 80, card: "G2", level: 1, role: "support", atk: 0, hp: 4, maxHp: 4, traits: ["aura"], ready: true, stunned: false, poison: null, rebirth: false };
+    side.board[1] = { uid: 81, card: "G3", level: 1, role: "nah", atk: 2, hp: 1, maxHp: 4, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    const heroBefore = s.sides[1].hp;
+    let n = endTurn(s, 0);
+    expect(n.sides[1].hp).toBe(heroBefore - 2); // nur die Nahkämpferin schlägt zu
+    n = endTurn(n, 1);
+    expect(n.sides[0].board[1]!.hp).toBe(3);
+  });
+
+  it("Schlachtruf gibt allen anderen Figuren +1 Angriff", () => {
+    const s = start(["H2", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    const side = s.sides[0];
+    side.hand = ["H2"];
+    side.ambrosia = 5;
+    side.board[0] = { uid: 70, card: "G1", level: 1, role: "nah", atk: 2, hp: 1, maxHp: 1, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    const n = playCard(s, 0, 0, { slot: 2 });
+    expect(n.sides[0].board[0]!.atk).toBe(3);
+    expect(n.sides[0].board[2]!.card).toBe("H2");
+  });
+});
+
