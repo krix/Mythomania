@@ -373,6 +373,9 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             {ITEM_BY_ID[ph.item].icon} Beute: {ITEM_BY_ID[ph.item].name}. {ITEM_BY_ID[ph.item].text}
           </p>
         )}
+        <p className="run-message">
+          ❤️ {r.hp} / {r.maxHp} Leben{ph.won ? "" : ": Die Reise geht weiter, solange du Leben hast."}
+        </p>
         {ph.damage > 0 && (
           <p className="muted">
             Jede verlorene Arena kostet 1 Leben{ph.won ? "" : `, die Niederlage ${ph.boss ? 3 : 2} weitere`}.

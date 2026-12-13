@@ -400,12 +400,13 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       <div className="duel">
         {hud}
         <div className="panel result end-panel">
-          <h2>{won ? "Sieg!" : "Niederlage"}</h2>
+          <h2>{onFinish ? (won ? "Kampf gewonnen!" : "Kampf verloren") : won ? "Sieg!" : "Niederlage"}</h2>
           <p className="end-laurels">
             <Laurels n={me.laurels} /> {me.laurels} : {them.laurels} <Laurels n={them.laurels} />
           </p>
           <p>
             {won ? "Die Götter sind dir gewogen." : `${them.name} holt sich den Kranz.`} {s.log.length} Runden gespielt.
+            {onFinish && !won ? " Das kostet dich nur Leben. Die Reise ist erst zu Ende, wenn deine Herzen aufgebraucht sind." : ""}
           </p>
           <ol className="end-log">
             {s.log.map((r) => (
