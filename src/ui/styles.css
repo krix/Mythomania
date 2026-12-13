@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+  padding: 12px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 /* Spielansichten füllen die Höhe, Bedienelemente sitzen unten am Daumen */
 .app > .duel, .app > .game, .app > .odyssey { min-height: 100%; }
@@ -1019,7 +1019,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .hub-opp img { width: 56px; height: 72px; object-fit: cover; object-position: top; border-radius: 8px; border: 2px solid #f1d487; }
 .hub-opp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hub-opp-text small { color: var(--muted); }
-.hub-opp .primary { padding: 8px 10px; font-size: 0.95rem; flex: none; }
+.hub-opp .primary { padding: 8px 12px; font-size: 0.95rem; flex: none; width: auto; white-space: nowrap; }
 .bt-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bt-tile.locked { opacity: 0.35; filter: grayscale(1); }
 .bt-lv { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 0.65rem; color: #f7dd92; text-shadow: 0 1px 2px #000; }
@@ -1040,7 +1040,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   background-color: #140a20; background-size: cover; background-position: center; overflow: hidden;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-.bl > * { position: relative; }
+.bl > .bl-top, .bl > .bl-field, .bl > .bl-bottom { position: relative; }
+.bl > .overlay { position: fixed; }
 .bl > .bl-dim { position: absolute; inset: 0; background: rgba(12, 6, 24, 0.22); pointer-events: none; }
 .bl.rot { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg); }
 .bl-turn { position: absolute !important; inset: 0; z-index: 20; background: #140a20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
@@ -1126,3 +1127,17 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bl-ghost img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .bl-ghost span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px; font-size: 0.6rem; text-align: center; background: rgba(8, 6, 20, 0.8); }
 @media (max-height: 400px) { .bl-card { height: 108px; flex-basis: 88px; } .bl-amb-n { height: 60px; } .bl-end { padding: 10px 6px; } .bl-bottom { padding-top: 4px; padding-bottom: calc(max(env(safe-area-inset-bottom), 0px) + 10px); } }
+
+/* Götterschlacht: Querformat, Karten- und Menüansichten */
+.bt-detail, .bt-result { max-height: calc(100dvh - 24px); overflow-y: auto; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .hub { max-width: 760px; }
+  .bt-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bt-detail { max-width: 640px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 16px; align-content: center; padding: 12px 16px; }
+  .bt-detail > .bt-big { grid-row: 1 / span 6; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; align-items: start; text-align: left; }
+  .bt-big img { grid-row: 1 / span 4; width: 96px; }
+  .bt-big h3, .bt-big p { margin: 0 0 4px; }
+  .bt-detail .primary, .bt-detail .choice { padding: 10px 14px; font-size: 1rem; }
+  .bt-result { max-width: 420px; }
+  .overlay { padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+}
