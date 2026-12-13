@@ -21,6 +21,7 @@ import {
   type Target,
   type Who,
 } from "../battle/engine";
+import { Fx } from "./fx";
 import { SoundToggle } from "./SoundToggle";
 import { play as sfx } from "./sound";
 
@@ -37,6 +38,25 @@ interface Float {
   slot: number | "hero";
   text: string;
   kind: "dmg" | "heal" | "dead";
+  amt: number;
+}
+
+interface Ghost {
+  id: number;
+  who: Who;
+  slot: number;
+  slug: string;
+  name: string;
+}
+
+interface CastFx {
+  key: number;
+  who: Who;
+  slug: string;
+  name: string;
+  title: string;
+  type: string;
+  text: string;
 }
 
 type Drop = { kind: "mslot"; i: number } | { kind: "fslot"; i: number } | { kind: "fhero" } | { kind: "mside" } | { kind: "field" } | null;
@@ -69,8 +89,8 @@ function useLandscape(): boolean {
 }
 
 /** Standplätze auf der Straße in Prozent des Spielfelds. Plätze 0 und 2 stehen hinten, Platz 1 weiter vorn. */
-const POS_X = [14, 28, 14];
-const POS_Y = [19, 50, 81];
+const POS_X = [13, 28, 13];
+const POS_Y = [24, 50, 76];
 const posOf = (who: Who, slot: number) => ({ x: who === ME ? POS_X[slot] : 100 - POS_X[slot], y: POS_Y[slot] });
 
 function Token({
@@ -80,7 +100,8 @@ function Token({
   i,
   floats,
   at,
-  walking,
+  mode,
+  spawn,
   hl,
   onClick,
 }: {
@@ -90,7 +111,8 @@ function Token({
   i: number;
   floats: Float[];
   at: { x: number; y: number };
-  walking: boolean;
+  mode: "" | "wind" | "go" | "aim";
+  spawn: boolean;
   hl: boolean;
   onClick?: () => void;
 }) {
@@ -101,10 +123,11 @@ function Token({
   const pct = f ? Math.max(0, Math.round((f.hp / f.maxHp) * 100)) : 0;
   return (
     <div
-      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${walking ? "walking" : ""} ${hit ? "hit" : ""} ${f && !f.ready ? "sleepy" : ""}`}
+      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${mode} ${hit ? "hit" : ""} ${spawn ? "spawn" : ""} ${f && !f.ready ? "sleepy" : ""}`}
       style={{ left: `${at.x}%`, top: `${at.y}%` }}
       data-drop={mine ? "mslot" : "fslot"}
       data-i={i}
+      data-tok={`${who}-${i}`}
       onClick={onClick}
     >
       {f && c ? (
@@ -119,8 +142,10 @@ function Token({
           <div className="bl-pawn">
             <img src={art(c.slug)} alt="" draggable={false} />
             <span className="bl-role">{roleIcon(c)}</span>
-            {f.role !== "support" && <span className="bl-atkb">{f.atk}</span>}
+            {f.role !== "support" && <span className="bl-atkb">⚔ {f.atk}</span>}
+            <span className="bl-white" />
           </div>
+          <div className="bl-plate">{c.name}</div>
           <div className="bl-status">
             {f.traits.slice(0, 2).map((t) => (
               <span key={t} title={TRAIT_LABEL[t].name}>
@@ -136,10 +161,24 @@ function Token({
         <div className="bl-spot" />
       )}
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
           {x.text}
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Besiegte Figur, die noch kurz zerfällt. */
+function GhostTok({ g }: { g: Ghost }) {
+  const at = posOf(g.who, g.slot);
+  return (
+    <div className={`bl-tok dying ${g.who === ME ? "mine" : "foe"}`} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
+      <div className="bl-flag" />
+      <div className="bl-pawn">
+        <img src={art(g.slug)} alt="" draggable={false} />
+      </div>
+      <div className="bl-plate">{g.name}</div>
     </div>
   );
 }
@@ -148,7 +187,7 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
   const pct = Math.max(0, Math.round((side.hp / side.maxHp) * 100));
   const mine_f = floats.filter((x) => x.who === who && x.slot === "hero");
   return (
-    <div className={`bl-hero ${who === ME ? "mine" : "foe"} ${hl ? "hl" : ""} ${mine_f.some((x) => x.kind === "dmg") ? "hit" : ""}`} data-drop={who === FOE ? "fhero" : undefined} onClick={onClick}>
+    <div className={`bl-hero ${who === ME ? "mine" : "foe"} ${hl ? "hl" : ""} ${mine_f.some((x) => x.kind === "dmg") ? "hit" : ""}`} data-drop={who === FOE ? "fhero" : undefined} data-hero={who} onClick={onClick}>
       <img className="bl-face" src={art(portrait)} alt="" draggable={false} />
       <div className="bl-hero-col">
         <span className="bl-hpbar" aria-label={`Leben ${side.hp} von ${side.maxHp}`}>
@@ -162,7 +201,7 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
         <span className="bl-hero-name">{side.name}</span>
       </div>
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
           {x.text}
         </span>
       ))}
@@ -197,15 +236,24 @@ export function BattleScreen({
   const [detail, setDetail] = useState<{ id: string; who: Who; index?: number } | null>(null);
   const [aiming, setAiming] = useState<number | null>(null);
   const [lines, setLines] = useState<string[]>([]);
-  const [lunge, setLunge] = useState<{ who: Who; slot: number; to: { x: number; y: number }; ranged: boolean; shot: boolean } | null>(null);
+  const [lunge, setLunge] = useState<{ who: Who; slot: number; to: { x: number; y: number }; ranged: boolean; phase: "wind" | "go" | "aim" } | null>(null);
+  const [ghosts, setGhosts] = useState<Ghost[]>([]);
+  const [spawned, setSpawned] = useState<number[]>([]);
+  const [castFx, setCastFx] = useState<CastFx | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fxRef = useRef<Fx | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
   const [drag, setDrag] = useState<{ index: number; x: number; y: number; over: Drop } | null>(null);
   const [forceRot, setForceRot] = useState(false);
+  const landscapeRef = useRef(true);
   const landscape = useLandscape();
+  landscapeRef.current = landscape;
   const alive = useRef(true);
   const logLen = useRef(0);
   const floatId = useRef(1);
-  const prev = useRef<{ hp: [number, number]; figs: Map<number, { who: Who; slot: number; hp: number; name: string }> } | null>(null);
+  const prev = useRef<{ hp: [number, number]; figs: Map<number, { who: Who; slot: number; hp: number; name: string; slug: string }> } | null>(null);
 
   useEffect(() => {
     alive.current = true;
@@ -218,31 +266,160 @@ export function BattleScreen({
   const theirs = s.sides[FOE];
   const myTurn = s.active === ME && s.phase === "play" && !busy;
 
-  // Schadenszahlen aus dem Vergleich mit dem letzten Stand
+  // Partikelfläche über dem ganzen Bildschirm
   useEffect(() => {
-    const figs = new Map<number, { who: Who; slot: number; hp: number; name: string }>();
-    ([ME, FOE] as Who[]).forEach((w) => s.sides[w].board.forEach((f, i) => f && figs.set(f.uid, { who: w, slot: i, hp: f.hp, name: cardOf(s.sides[w], f.card).name })));
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const fx = new Fx(cv);
+    fxRef.current = fx;
+    const onResize = () => fx.resize();
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      fx.destroy();
+      fxRef.current = null;
+    };
+  }, []);
+
+  /** Mitte einer Figur oder eines Helden in Pixeln relativ zum Kampfbildschirm. */
+  const figPt = useCallback((who: Who, slot: number) => {
+    const root = rootRef.current;
+    const field = fieldRef.current;
+    if (!root || !field || !landscapeRef.current) return null;
+    const r = root.getBoundingClientRect();
+    const f = field.getBoundingClientRect();
+    const pos = posOf(who, slot);
+    return { x: f.left - r.left + (pos.x / 100) * f.width, y: f.top - r.top + (pos.y / 100) * f.height };
+  }, []);
+  const heroPt = useCallback((who: Who) => {
+    const root = rootRef.current;
+    const el = root?.querySelector(`[data-hero="${who}"] .bl-face`) as HTMLElement | null;
+    if (!root || !el || !landscapeRef.current) return null;
+    const r = root.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    return { x: e.left - r.left + e.width / 2, y: e.top - r.top + e.height / 2 };
+  }, []);
+
+  /** Bildschirm wackelt: power in Pixeln. */
+  const shake = useCallback((power: number) => {
+    const el = rootRef.current;
+    if (!el || !landscapeRef.current || typeof el.animate !== "function") return;
+    const a = power;
+    el.animate(
+      [
+        { transform: "translate(0,0)" },
+        { transform: `translate(${-a}px,${a * 0.6}px)` },
+        { transform: `translate(${a * 0.8}px,${-a * 0.5}px)` },
+        { transform: `translate(${-a * 0.5}px,${a * 0.3}px)` },
+        { transform: `translate(${a * 0.2}px,${-a * 0.1}px)` },
+        { transform: "translate(0,0)" },
+      ],
+      { duration: 280 + power * 14, easing: "ease-out" },
+    );
+  }, []);
+
+  const hitFx = useCallback(
+    (pt: { x: number; y: number } | null, amount: number, foeSide: boolean) => {
+      const fx = fxRef.current;
+      if (!fx || !pt) return;
+      const big = amount >= 5;
+      fx.flash(pt.x, pt.y, "#fff4cf", big ? 90 : 60, 0.26);
+      fx.burst(pt.x, pt.y, { count: 10 + amount * 3, color: ["#fff3c4", "#ffb347", "#ff6b3d"], speed: 170 + amount * 22, size: 3.2, gravity: 320, life: 0.6 });
+      fx.burst(pt.x, pt.y, { count: 5, kind: "streak", color: "#ffe9b0", speed: 360, size: 2, life: 0.25, gravity: 0 });
+      if (big) fx.ring(pt.x, pt.y, "#ffd27a", 74, 0.45);
+      shake(big ? 9 : 4);
+      void foeSide;
+    },
+    [shake],
+  );
+
+  // Schadenszahlen und Effekte aus dem Vergleich mit dem letzten Stand
+  useEffect(() => {
+    const figs = new Map<number, { who: Who; slot: number; hp: number; name: string; slug: string }>();
+    ([ME, FOE] as Who[]).forEach((w) =>
+      s.sides[w].board.forEach((f, i) => {
+        if (!f) return;
+        const c = cardOf(s.sides[w], f.card);
+        figs.set(f.uid, { who: w, slot: i, hp: f.hp, name: c.name, slug: c.slug });
+      }),
+    );
     const now = { hp: [s.sides[0].hp, s.sides[1].hp] as [number, number], figs };
     const old = prev.current;
     prev.current = now;
     if (!old) return;
     const add: Float[] = [];
+    const fx = fxRef.current;
     ([ME, FOE] as Who[]).forEach((w) => {
       const d = now.hp[w] - old.hp[w];
-      if (d !== 0) add.push({ id: floatId.current++, who: w, slot: "hero", text: d < 0 ? `${d}` : `+${d}`, kind: d < 0 ? "dmg" : "heal" });
+      if (d === 0) return;
+      add.push({ id: floatId.current++, who: w, slot: "hero", text: d < 0 ? `${d}` : `+${d}`, kind: d < 0 ? "dmg" : "heal", amt: Math.abs(d) });
+      const pt = heroPt(w);
+      if (d < 0) {
+        hitFx(pt, -d, w === FOE);
+        if (w === ME) {
+          const el = rootRef.current;
+          el?.classList.remove("vig");
+          void el?.offsetWidth;
+          el?.classList.add("vig");
+        }
+      } else if (pt && fx) {
+        fx.burst(pt.x, pt.y, { count: 14, color: ["#b6ffcf", "#7de0a0"], speed: 70, size: 3, gravity: -90, life: 0.9, dir: -Math.PI / 2, spread: Math.PI });
+        fx.flash(pt.x, pt.y, "#9dffc0", 44, 0.4);
+      }
     });
+    const dead: Ghost[] = [];
     old.figs.forEach((o, uid) => {
       const n = now.figs.get(uid);
-      if (!n) add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "💥", kind: "dead" });
-      else if (n.hp !== o.hp) add.push({ id: floatId.current++, who: n.who, slot: n.slot, text: n.hp < o.hp ? `${n.hp - o.hp}` : `+${n.hp - o.hp}`, kind: n.hp < o.hp ? "dmg" : "heal" });
+      const pt = figPt(o.who, o.slot);
+      if (!n) {
+        add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "💥", kind: "dead", amt: 0 });
+        dead.push({ id: floatId.current++, who: o.who, slot: o.slot, slug: o.slug, name: o.name });
+        if (pt && fx) {
+          fx.flash(pt.x, pt.y, "#ffffff", 100, 0.35);
+          fx.burst(pt.x, pt.y, { count: 12, kind: "smoke", color: "#4a3a5a", speed: 70, size: 9, gravity: -30, life: 0.9 });
+          fx.burst(pt.x, pt.y, { count: 22, color: ["#ffe29a", "#ff9b4a", "#ffffff"], speed: 260, size: 3.4, life: 0.8 });
+          fx.ring(pt.x, pt.y, "#ffffff", 90, 0.5);
+        }
+        shake(10);
+      } else if (n.hp !== o.hp) {
+        const d = n.hp - o.hp;
+        add.push({ id: floatId.current++, who: n.who, slot: n.slot, text: d < 0 ? `${d}` : `+${d}`, kind: d < 0 ? "dmg" : "heal", amt: Math.abs(d) });
+        if (d < 0) hitFx(pt, -d, n.who === FOE);
+        else if (pt && fx) {
+          fx.burst(pt.x, pt.y, { count: 12, color: ["#b6ffcf", "#7de0a0"], speed: 60, size: 3, gravity: -90, life: 0.9, dir: -Math.PI / 2, spread: Math.PI });
+          fx.flash(pt.x, pt.y, "#9dffc0", 40, 0.4);
+        }
+      }
     });
+    // Neu gerufene Figuren: Landung mit Staub
+    const fresh: number[] = [];
+    now.figs.forEach((n, uid) => {
+      if (old.figs.has(uid)) return;
+      fresh.push(uid);
+      const pt = figPt(n.who, n.slot);
+      if (pt && fx) {
+        fx.ring(pt.x, pt.y + 20, "#e6d3a8", 54, 0.4);
+        fx.burst(pt.x, pt.y + 26, { count: 10, kind: "smoke", color: "#8a7a62", speed: 90, size: 6, gravity: -10, life: 0.7, spread: Math.PI, dir: -Math.PI / 2 });
+        fx.flash(pt.x, pt.y, n.who === ME ? "#9fd8ff" : "#d9b8ff", 60, 0.35);
+      }
+      shake(3);
+    });
+    if (fresh.length) {
+      setSpawned((l) => [...l, ...fresh]);
+      setTimeout(() => setSpawned((l) => l.filter((u) => !fresh.includes(u))), 700);
+    }
+    if (dead.length) {
+      setGhosts((g) => [...g, ...dead]);
+      const ids = dead.map((d) => d.id);
+      setTimeout(() => setGhosts((g) => g.filter((x) => !ids.includes(x.id))), 800);
+    }
     if (add.length) {
       setFloats((f) => [...f, ...add]);
       if (add.some((a) => a.kind !== "heal")) sfx("lose");
       const ids = add.map((a) => a.id);
-      setTimeout(() => setFloats((f) => f.filter((x) => !ids.includes(x.id))), 1100);
+      setTimeout(() => setFloats((f) => f.filter((x) => !ids.includes(x.id))), 1300);
     }
-  }, [s]);
+  }, [s, figPt, heroPt, hitFx, shake]);
 
   // Protokoll: die letzten Zeilen
   useEffect(() => {
@@ -258,40 +435,69 @@ export function BattleScreen({
   }, [s.phase, s.winner]);
 
   /** Zugende mit sichtbaren Angriffen, dann Seitenwechsel. */
-  const runTurnEnd = useCallback(async (who: Who) => {
-    setBusy(true);
-    setAiming(null);
-    let cur = sRef.current;
-    for (const i of attackers(cur, who)) {
-      if (!alive.current || cur.phase !== "play") break;
-      if (!cur.sides[who].board[i]) continue;
-      const f = cur.sides[who].board[i]!;
-      const t = targetFor(cur, who, i);
-      const ranged = f.role === "fern";
-      const foeSide = ((1 - who) as Who);
-      let to = t && "slot" in t ? posOf(foeSide, t.slot) : { x: who === ME ? 88 : 12, y: posOf(who, i).y };
-      if (!ranged) to = { x: to.x + (who === ME ? -12 : 12), y: to.y };
-      setLunge({ who, slot: i, to, ranged, shot: false });
-      if (ranged) {
-        await wait(120);
-        setLunge((l) => (l ? { ...l, shot: true } : l));
-        await wait(380);
-      } else {
-        await wait(480);
+  const runTurnEnd = useCallback(
+    async (who: Who) => {
+      setBusy(true);
+      setAiming(null);
+      let cur = sRef.current;
+      for (const i of attackers(cur, who)) {
+        if (!alive.current || cur.phase !== "play") break;
+        if (!cur.sides[who].board[i]) continue;
+        const f = cur.sides[who].board[i]!;
+        const t = targetFor(cur, who, i);
+        const ranged = f.role === "fern";
+        const foeSide = (1 - who) as Who;
+        let to = t && "slot" in t ? posOf(foeSide, t.slot) : { x: who === ME ? 88 : 12, y: posOf(who, i).y };
+        if (!ranged) to = { x: to.x + (who === ME ? -12 : 12), y: to.y };
+        const fx = fxRef.current;
+        if (ranged) {
+          // Zielen, dann ein leuchtendes Geschoss mit Spur
+          setLunge({ who, slot: i, to, ranged, phase: "aim" });
+          const a = figPt(who, i);
+          const b = t && "slot" in t ? figPt(foeSide, t.slot) : heroPt(foeSide);
+          if (a) fx?.flash(a.x, a.y, "#ffe9b0", 56, 0.4);
+          await wait(260);
+          sfx("card");
+          if (a && b && fx) await new Promise<void>((res) => fx.shot(a, b, 340, "#ffd27a", res));
+          else await wait(340);
+        } else {
+          // Ausholen, dann blitzschnell zum Ziel
+          setLunge({ who, slot: i, to: { x: posOf(who, i).x + (who === ME ? -3.5 : 3.5), y: posOf(who, i).y }, ranged, phase: "wind" });
+          await wait(200);
+          setLunge({ who, slot: i, to, ranged, phase: "go" });
+          await wait(190);
+        }
+        cur = attackStep(cur, who, i);
+        setS(cur);
+        await wait(560);
+        setLunge(null);
+        await wait(300);
       }
-      cur = attackStep(cur, who, i);
-      setS(cur);
-      await wait(520);
       setLunge(null);
-      await wait(260);
+      if (alive.current && cur.phase === "play") {
+        cur = finishTurn(cur, who);
+        setS(cur);
+      }
+      if (alive.current) setBusy(false);
+    },
+    [figPt, heroPt],
+  );
+
+  /** Große Zauberkarte in der Mitte, kurz bevor die Wirkung eintritt. */
+  function showCast(c: Resolved, who: Who) {
+    if (c.type === "kaempfer") return;
+    const key = floatId.current++;
+    setCastFx({ key, who, slug: c.slug, name: c.name, title: c.title ?? "", type: c.type, text: describe(c) });
+    const fx = fxRef.current;
+    const root = rootRef.current;
+    if (fx && root && landscapeRef.current) {
+      const r = root.getBoundingClientRect();
+      const col = c.type === "angriff" ? ["#ff8a5a", "#ffd27a"] : c.type === "verteidigung" ? ["#8fd0ff", "#ffffff"] : ["#d2a8ff", "#ffe9ff"];
+      fx.burst(r.width / 2, r.height * 0.42, { count: 26, color: col, speed: 300, size: 3.4, life: 0.8, gravity: 60 });
+      fx.ring(r.width / 2, r.height * 0.42, col[0], 120, 0.55);
     }
-    setLunge(null);
-    if (alive.current && cur.phase === "play") {
-      cur = finishTurn(cur, who);
-      setS(cur);
-    }
-    if (alive.current) setBusy(false);
-  }, []);
+    setTimeout(() => setCastFx((cur) => (cur && cur.key === key ? null : cur)), 1050);
+  }
 
   // Gegner am Zug
   useEffect(() => {
@@ -305,11 +511,13 @@ export function BattleScreen({
         return;
       }
       const card = cur.sides[FOE].hand[plan.index];
+      const rc = cardOf(cur.sides[FOE], card);
       sfx("card");
       setDetail(null);
-      setHint(`${foe.name} spielt ${cardOf(cur.sides[FOE], card).name}.`);
+      setHint(`${foe.name} spielt ${rc.name}.`);
+      showCast(rc, FOE);
       setS(playCard(cur, FOE, plan.index, plan.target));
-    }, 900);
+    }, 1000);
     return () => clearTimeout(id);
   }, [s, busy, foeSkill, runTurnEnd, foe.name]);
 
@@ -318,6 +526,7 @@ export function BattleScreen({
       const card = mine.hand[index];
       const c = cardOf(mine, card);
       const next = playCard(s, ME, index, target);
+      showCast(c, ME);
       sfx(c.type === "kaempfer" ? "card" : c.type === "verteidigung" ? "coin" : "win");
       setS(next);
       setHint(null);
@@ -328,48 +537,43 @@ export function BattleScreen({
     setDetail(null);
   }
 
-  /** Karte ohne Ziehen ausspielen (Tippen): bei Zielkarten Zielwahl starten. */
-  function playByTap(index: number) {
+  /** Zielkarte: erst aufs Feld, dann das Ziel antippen. Ohne Ziel auf dem Feld trifft sie den Helden. */
+  function startAim(index: number) {
     const err = canPlay(s, ME, index);
     if (err) {
       setHint(err);
       return;
     }
     const c = cardOf(mine, mine.hand[index]);
-    if (needsTarget(c)) {
-      const stunOnly = (c.effects ?? []).every((e) => e.kind === "stun");
-      const figs = theirs.board.some(Boolean);
-      if (stunOnly && !figs) {
-        setHint("Der Gegner hat keine Figur, die man betäuben könnte.");
-        return;
-      }
-      if (!figs) {
-        cast(index, { hero: true });
-        return;
-      }
-      setDetail(null);
-      setAiming(index);
+    if (!needsTarget(c)) {
+      cast(index);
       return;
     }
-    cast(index);
+    const stunOnly = (c.effects ?? []).every((e) => e.kind === "stun");
+    const figs = theirs.board.some(Boolean);
+    if (stunOnly && !figs) {
+      setHint("Der Gegner hat keine Figur, die man betäuben könnte.");
+      return;
+    }
+    if (!figs) {
+      cast(index, { hero: true });
+      return;
+    }
+    setDetail(null);
+    setHint(null);
+    setAiming(index);
   }
 
-  /** Ist das Ziel unter dem Finger für diese Karte gültig, und welches Ziel ergibt sich? */
-  function resolveDrop(index: number, drop: Drop): { ok: boolean; target?: Target; msg?: string } {
+  /** Eine einzige Regel: jede Karte wird aufs Spielfeld gezogen. Kämpfer landen dort, Zielkarten fragen danach nach dem Ziel. */
+  function resolveDrop(index: number, drop: Drop): { ok: boolean; target?: Target; aim?: boolean; msg?: string } {
     const c = cardOf(mine, mine.hand[index]);
-    if (!drop) return { ok: false };
+    if (!drop) return { ok: false, msg: "Zieh die Karte aufs Spielfeld." };
     if (c.type === "kaempfer") {
-      if (drop.kind === "mslot") return mine.board[drop.i] ? { ok: false, msg: "Dieser Platz ist besetzt." } : { ok: true, target: { slot: drop.i } };
-      if (drop.kind === "mside" || drop.kind === "field") return { ok: true };
-      return { ok: false, msg: "Zieh deinen Kämpfer auf dein Spielfeld." };
+      if (drop.kind === "mslot" && !mine.board[drop.i]) return { ok: true, target: { slot: drop.i } };
+      return { ok: true };
     }
-    if (needsTarget(c)) {
-      const stunOnly = (c.effects ?? []).every((e) => e.kind === "stun");
-      if (drop.kind === "fslot") return theirs.board[drop.i] ? { ok: true, target: { slot: drop.i } } : { ok: false, msg: "Dort steht keine Figur." };
-      if (drop.kind === "fhero") return stunOnly ? { ok: false, msg: "Betäuben wirkt nur auf Figuren." } : { ok: true, target: { hero: true } };
-      return { ok: false, msg: "Zieh die Karte auf ein gegnerisches Ziel." };
-    }
-    return drop.kind ? { ok: true } : { ok: false };
+    if (needsTarget(c)) return { ok: true, aim: true };
+    return { ok: true };
   }
 
   // Ziehen per Zeiger (Maus und Finger)
@@ -407,7 +611,8 @@ export function BattleScreen({
       return;
     }
     const r = resolveDrop(d.index, drop);
-    if (r.ok) cast(d.index, r.target);
+    if (r.ok && r.aim) startAim(d.index);
+    else if (r.ok) cast(d.index, r.target);
     else if (r.msg) setHint(r.msg);
   }
   function onCardCancel() {
@@ -420,18 +625,22 @@ export function BattleScreen({
   // Welche Ziele leuchten beim Ziehen oder Zielen
   const activeIdx = drag ? drag.index : aiming;
   const activeCard = activeIdx !== null && activeIdx !== undefined && mine.hand[activeIdx] ? cardOf(mine, mine.hand[activeIdx]) : null;
-  const hlMine = (i: number) => !!activeCard && !dragErr && activeCard.type === "kaempfer" && !mine.board[i];
-  const hlFoeSlot = (i: number) => !!activeCard && !dragErr && needsTarget(activeCard) && !!theirs.board[i];
-  const hlFoeHero = !!activeCard && !dragErr && needsTarget(activeCard) && !(activeCard.effects ?? []).every((e) => e.kind === "stun");
-  const fieldGlow = !!activeCard && !dragErr && !needsTarget(activeCard) && activeCard.type !== "kaempfer";
+  // Beim Ziehen leuchtet nur das Spielfeld; erst bei der Zielwahl leuchten die Gegner
+  const hlMine = (i: number) => !!drag && !dragErr && !!activeCard && activeCard.type === "kaempfer" && !mine.board[i];
+  const hlFoeSlot = (i: number) => aiming !== null && !!theirs.board[i];
+  const hlFoeHero = aiming !== null && !!activeCard && !(activeCard.effects ?? []).every((e) => e.kind === "stun");
+  const fieldGlow = !!drag && !dragErr;
+  const dragText = dragCard ? (needsTarget(dragCard) ? "Aufs Spielfeld ziehen, danach das Ziel antippen" : dragCard.type === "kaempfer" ? "Aufs Spielfeld ziehen, um ihn zu rufen" : "Aufs Spielfeld ziehen, um sie zu wirken") : "";
 
   const detailCard = detail ? resolve(detail.id, (detail.who === ME ? mine : theirs).levels[detail.id] ?? 1) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
   const rootCls = `bl ${!landscape && forceRot ? "rot" : ""}`;
   return (
-    <div className={rootCls} style={{ backgroundImage: `url(${arenaArt(arena)})` }}>
+    <div ref={rootRef} className={rootCls} style={{ backgroundImage: `url(${arenaArt(arena)})` }}>
       <div className="bl-dim" />
+      <canvas ref={canvasRef} className="bl-fx" aria-hidden="true" />
+      <div className="bl-vigil" aria-hidden="true" />
       {!landscape && !forceRot && (
         <div className="bl-turn">
           <div className="bl-phone">📱</div>
@@ -465,14 +674,15 @@ export function BattleScreen({
         />
       </div>
 
-      <div className={`bl-field ${fieldGlow ? "glow" : ""}`} data-drop="field">
+      <div ref={fieldRef} className={`bl-field ${fieldGlow ? "glow" : ""}`} data-drop="field">
         <div className="bl-road" data-drop="mside" />
         {([ME, FOE] as Who[]).flatMap((who) =>
           Array.from({ length: SLOTS }, (_, i) => {
             const side = s.sides[who];
             const f = side.board[i];
-            const walking = !!lunge && !lunge.ranged && lunge.who === who && lunge.slot === i;
-            const at = walking ? lunge!.to : posOf(who, i);
+            const mineLunge = !!lunge && lunge.who === who && lunge.slot === i;
+            const mode = mineLunge ? lunge!.phase : "";
+            const at = mineLunge && !lunge!.ranged ? lunge!.to : posOf(who, i);
             const hl = who === ME ? hlMine(i) : hlFoeSlot(i);
             const click =
               who === FOE
@@ -484,26 +694,37 @@ export function BattleScreen({
                 : f
                   ? () => setDetail({ id: f.card, who: ME })
                   : undefined;
-            return <Token key={`${who}-${i}`} f={f} side={side} who={who} i={i} floats={floats} at={at} walking={walking} hl={hl} onClick={click} />;
+            return <Token key={`${who}-${i}`} f={f} side={side} who={who} i={i} floats={floats} at={at} mode={mode} spawn={!!f && spawned.includes(f.uid)} hl={hl} onClick={click} />;
           }),
         )}
-        {lunge?.ranged && <Shot from={posOf(lunge.who, lunge.slot)} to={lunge.to} go={lunge.shot} />}
+        {ghosts.map((g) => (
+          <GhostTok key={g.id} g={g} />
+        ))}
+        {(aiming !== null || drag) && (
+          <div className={`bl-banner ${aiming !== null ? "aim" : ""}`}>
+            {aiming !== null ? (
+              <>
+                <b>Ziel wählen: tippe eine gegnerische Figur oder den Helden an</b>
+                <button type="button" className="choice" onClick={() => setAiming(null)}>
+                  Abbrechen
+                </button>
+              </>
+            ) : (
+              <b>{dragText}</b>
+            )}
+          </div>
+        )}
         <div className="bl-center" aria-live="polite">
-          {aiming !== null ? (
-            <>
-              <b className="bl-hint">Wähle ein Ziel.</b>
-              <button type="button" className="choice" onClick={() => setAiming(null)}>
-                Abbrechen
-              </button>
-            </>
-          ) : hint ? (
-            <b className="bl-hint">{hint}</b>
-          ) : lines.length ? (
-            lines.map((l, k) => <span key={k}>{l}</span>)
-          ) : (
-            <span>Zieh eine Karte aufs Spielfeld.</span>
-          )}
+          {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
         </div>
+        {castFx && (
+          <div key={castFx.key} className={`bl-cast t-${castFx.type} ${castFx.who === ME ? "mine" : "foe"}`}>
+            <div className="bl-cast-card">
+              <img src={art(castFx.slug)} alt="" draggable={false} />
+              <b>{castFx.title || castFx.name}</b>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="bl-bottom">
@@ -566,7 +787,7 @@ export function BattleScreen({
           <div className="panel bt-detail" onClick={(e) => e.stopPropagation()}>
             <DetailCard id={detail.id} level={detailCard.level} />
             {detail.who === ME && detail.index !== undefined && myTurn && (
-              <button type="button" className="primary" onClick={() => playByTap(detail.index!)} disabled={!!detailErr}>
+              <button type="button" className="primary" onClick={() => (cardOf(mine, mine.hand[detail.index!]).type === "kaempfer" ? cast(detail.index!) : startAim(detail.index!))} disabled={!!detailErr}>
                 {detailErr ?? (detailCard.type === "kaempfer" ? "Rufen" : "Ausspielen")}
               </button>
             )}
@@ -590,12 +811,6 @@ export function BattleScreen({
       )}
     </div>
   );
-}
-
-/** Geschoss eines Fernkämpfers, fliegt von der Figur zum Ziel. */
-function Shot({ from, to, go }: { from: { x: number; y: number }; to: { x: number; y: number }; go: boolean }) {
-  const p = go ? to : from;
-  return <span className={`bl-shot ${go ? "go" : ""}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} />;
 }
 
 export function DetailCard({ id, level }: { id: string; level: number }) {
