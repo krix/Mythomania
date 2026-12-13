@@ -37,8 +37,9 @@ export const STATIONS: Record<StationType, { name: string; icon: string; text: s
   boss: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle." },
 };
 
-export const HERO = "D3";
-export const START_DECK = [HERO, "G2", "G3", "C3", "C4", "C2", "H1", "G1"];
+/** Mögliche Startkarten (Held/Heldin der Reise). Pro Lauf wird eine zufällig gezogen. */
+export const HEROES = ["D3", "D4", "B1", "C1", "F3"];
+export const START_COMMONS = ["G2", "G3", "C3", "C4", "C2", "H1", "G1"];
 export const START_HP = 10;
 export const LAYERS = 5; // Stationen vor dem Boss
 export const LANES = 3;
@@ -113,8 +114,8 @@ export type Phase =
   | { kind: "fight"; nodeId: string; boss: boolean; duel: DuelState }
   | { kind: "reward"; cards: string[]; variants?: Record<string, Variant>; drachmen: number; damage: number; won: boolean; boss: boolean; item?: string }
   | { kind: "event"; event: string }
-  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" }> }
-  | { kind: "upgrade"; card: string; refund?: number; back?: Extract<Phase, { kind: "market" }> }
+  | { kind: "pickCard"; purpose: "upgrade" | "remove" | "sacrifice"; then: "map"; cards?: string[]; refund?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
+  | { kind: "upgrade"; card: string; refund?: number; back?: Extract<Phase, { kind: "market" | "harbor" }> }
   | { kind: "harbor" }
   | { kind: "market"; cards: { id: string; price: number; sold: boolean; variant?: Variant }[]; artifact: { id: string; price: number; sold: boolean } | null; item?: { id: string; price: number; sold: boolean }; healed: boolean; forged?: boolean }
   | { kind: "dead" }
@@ -129,6 +130,8 @@ export interface RunState {
   maxHp: number;
   drachmen: number;
   deck: string[];
+  /** Startkarte dieses Laufs; bleibt immer im Deck. */
+  hero: string;
   mods: Record<string, CardMod>;
   artifacts: string[];
   /** Verbrauchsgegenstände für die Kämpfe (höchstens MAX_ITEMS). */
@@ -263,7 +266,7 @@ export function reachable(r: RunState): string[] {
 
 const clone = (r: RunState): RunState => structuredClone(r);
 
-export function newRun(seed: number): RunState {
+export function newRun(seed: number, hero?: string): RunState {
   const r: RunState = {
     version: 1,
     seed,
@@ -272,7 +275,8 @@ export function newRun(seed: number): RunState {
     hp: START_HP,
     maxHp: START_HP,
     drachmen: 0,
-    deck: START_DECK.slice(),
+    hero: hero ?? HEROES[0],
+    deck: [],
     mods: {},
     artifacts: [],
     items: [],
@@ -283,6 +287,8 @@ export function newRun(seed: number): RunState {
     phase: { kind: "map" },
     stats: { fights: 0, wins: 0 },
   };
+  if (!hero) r.hero = HEROES[Math.floor(rand(r) * HEROES.length)];
+  r.deck = [r.hero, ...START_COMMONS];
   const { map, boss } = generateMap(r);
   r.map = map;
   r.boss = boss;
@@ -548,7 +554,7 @@ export function resolveEvent(state: RunState, choice: number): RunState {
     r.message = "Ruhige Fahrt: +2 Leben.";
   } else if (ev === "lotos" && choice === 0) {
     r.hp = r.maxHp;
-    const pool = r.deck.filter((id) => id !== HERO);
+    const pool = r.deck.filter((id) => id !== r.hero);
     if (pool.length > 1) {
       const gone = pick(r, pool);
       dropCard(r, gone);
@@ -558,7 +564,7 @@ export function resolveEvent(state: RunState, choice: number): RunState {
     r.drachmen += 10;
     r.message = "+10 Drachmen.";
   } else if (ev === "opfer" && choice === 0) {
-    const commons = r.deck.filter((id) => id !== HERO && getCard(id).rarity === "gewoehnlich");
+    const commons = r.deck.filter((id) => id !== r.hero && getCard(id).rarity === "gewoehnlich");
     if (commons.length) r.phase = { kind: "pickCard", purpose: "sacrifice", then: "map", cards: commons };
     else r.message = "Du hast keine gewöhnliche Karte zum Opfern.";
   } else {
@@ -575,7 +581,7 @@ export function harbor(state: RunState, choice: "heal" | "upgrade"): RunState {
     r.message = "Frisches Wasser und Brot: +3 Leben.";
     r.phase = { kind: "map" };
   } else {
-    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map" };
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", back: { kind: "harbor" } };
   }
   return r;
 }
@@ -587,7 +593,7 @@ export function pickCard(state: RunState, card: string | null): RunState {
   if (card === null) {
     // Wer am Markt zum Entfernen bezahlt hat, bekommt das Geld zurück
     if (r.phase.refund) r.drachmen += r.phase.refund;
-    if (r.phase.back && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
+    if (r.phase.back?.kind === "market" && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
     r.phase = r.phase.back ?? { kind: "map" };
     return r;
   }
@@ -595,7 +601,7 @@ export function pickCard(state: RunState, card: string | null): RunState {
   if (purpose === "upgrade") {
     r.phase = { kind: "upgrade", card, refund: r.phase.refund, back: r.phase.back };
   } else if (purpose === "remove") {
-    if (card === HERO) throw new Error("Der Held bleibt im Deck.");
+    if (card === r.hero) throw new Error("Der Held bleibt im Deck.");
     dropCard(r, card);
     r.message = `${getCard(card).name} verlässt dein Deck.`;
     r.phase = r.phase.back ?? { kind: "map" };
@@ -639,12 +645,20 @@ export function applyUpgrade(state: RunState, up: Upgrade): RunState {
   return r;
 }
 
+/** Von der Verbesserung zurück zur Kartenwahl, um eine andere Karte zu wählen. */
+export function backToPick(state: RunState): RunState {
+  const r = clone(state);
+  if (r.phase.kind !== "upgrade") throw new Error("Keine Verbesserung offen.");
+  r.phase = { kind: "pickCard", purpose: "upgrade", then: "map", refund: r.phase.refund, back: r.phase.back };
+  return r;
+}
+
 /** Verbesserung abbrechen: am Markt gibt es das Geld zurück. */
 export function cancelUpgrade(state: RunState): RunState {
   const r = clone(state);
   if (r.phase.kind !== "upgrade") throw new Error("Keine Verbesserung offen.");
   if (r.phase.refund) r.drachmen += r.phase.refund;
-  if (r.phase.back && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
+  if (r.phase.back?.kind === "market" && r.phase.refund === PRICES.forge) r.phase.back.forged = false;
   r.phase = r.phase.back ?? { kind: "map" };
   return r;
 }
@@ -669,6 +683,7 @@ export function loadRun(): RunState | null {
     const r = JSON.parse(raw) as RunState;
     if (r.version !== 1) return null;
     r.items = r.items ?? [];
+    r.hero = r.hero ?? "D3";
     return r;
   } catch {
     return null;

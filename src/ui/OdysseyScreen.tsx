@@ -6,13 +6,13 @@ import { STAT_KEYS, STAT_LABELS, type Card } from "../engine/types";
 import {
   ARTIFACT_BY_ID,
   EVENTS,
-  HERO,
   LANES,
   LAYERS,
   STATIONS,
   applyUpgrade,
   VARIANT_LABEL,
   canCheapen,
+  backToPick,
   cancelUpgrade,
   chooseStartArtifact,
   finishFight,
@@ -316,8 +316,8 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <section className="panel run-panel">
         <h2>Die Irrfahrt beginnt</h2>
         <p>
-          Troja ist gefallen. Odysseus will heim nach Ithaka, doch das Meer ist voller Gefahren. Wähle einen Begleiter
-          der Götter für die Reise:
+          Troja ist gefallen, und das Meer ist voller Gefahren. Dein Weg beginnt mit {getCard(r.hero).name}
+          an der Spitze deines Decks. Wähle einen Begleiter der Götter für die Reise:
         </p>
         <div className="choices column">
           {ph.options.map((id) => (
@@ -507,7 +507,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       </section>
     );
   } else if (ph.kind === "pickCard") {
-    const cards = (ph.cards ?? r.deck).filter((id) => ph.purpose !== "remove" || id !== HERO);
+    const cards = (ph.cards ?? r.deck).filter((id) => ph.purpose !== "remove" || id !== r.hero);
     const title =
       ph.purpose === "upgrade"
         ? "🔨 Schmiede des Hephaistos: Welche Karte verbessern?"
@@ -563,11 +563,12 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             </small>
           </button>
         </div>
-        {ph.back && (
-          <button type="button" className="link" onClick={() => set(cancelUpgrade(r))}>
-            Abbrechen{ph.refund ? ` (${ph.refund} 🪙 zurück)` : ""}
-          </button>
-        )}
+        <button type="button" className="choice" onClick={() => set(backToPick(r))}>
+          ← Andere Karte wählen
+        </button>
+        <button type="button" className="link" onClick={() => set(cancelUpgrade(r))}>
+          Abbrechen{ph.refund ? ` (${ph.refund} 🪙 zurück)` : ""}
+        </button>
       </section>
     );
   } else if (ph.kind === "dead") {
@@ -591,7 +592,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <section className="panel run-panel result">
         <h2>Polyphem ist besiegt!</h2>
         <p>
-          Mit List statt Kraft entkommt Odysseus aus der Höhle des Zyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
+          Mit List statt Kraft entkommt {getCard(r.hero).name} aus der Höhle des Zyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
           gewonnen, {r.hp} Leben übrig.
         </p>
         <p className="muted">Akt 1 ist geschafft. Die weitere Reise nach Ithaka folgt in einem der nächsten Updates.</p>

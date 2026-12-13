@@ -1,10 +1,12 @@
+const HERO_ARG=process.argv[2];
 import { aiPlay } from "../src/duel/ai";
 import { mulligan, playRound, type DuelState } from "../src/duel/engine";
 import * as R from "../src/odyssey/run";
 function autoFight(d: DuelState): DuelState { let s=d; if (s.phase==="mulligan") s=mulligan(s,0,[]); while(s.phase!=="gameOver") s=playRound(s,[aiPlay(s,0,"held"),aiPlay(s,1,s.players[1].aiLevel??"held")]); return s; }
+const per:Record<string,number>={};
 const deathAt: Record<string,number> = {}; let wins=0; const hpBeforeBoss:number[]=[]; let bossFights=0, bossWins=0, fights=0, fightWins=0, dmg=0;
 for (let i=1;i<=300;i++){
-  let r=R.newRun(i*7919); r=R.chooseStartArtifact(r,(r.phase as any).options[0]);
+  let r=R.newRun(i*7919, HERO_ARG||undefined); r=R.chooseStartArtifact(r,(r.phase as any).options[0]);
   for(let g=0;g<200;g++){ const ph=r.phase;
     if(ph.kind==="dead"){ const k=r.pos??"?"; deathAt[k]=(deathAt[k]??0)+1; break;}
     if(ph.kind==="victory"){wins++;break;}
@@ -16,7 +18,7 @@ for (let i=1;i<=300;i++){
     else if(ph.kind==="event") r=R.resolveEvent(r,ph.event==="aiolos"?1:0);
     else if(ph.kind==="market"){ const b=ph.cards.find(c=>!c.sold&&c.price<=r.drachmen); r=R.leaveMarket(b?R.marketBuy(r,{card:b.id}):r); }
     else if(ph.kind==="harbor") r=R.harbor(r,"heal");
-    else if(ph.kind==="pickCard") r=R.pickCard(r,(ph.cards??r.deck).find(c=>c!=="D3")??null);
+    else if(ph.kind==="pickCard") r=R.pickCard(r,(ph.cards??r.deck).find(c=>c!==r.hero)??null);
     else if(ph.kind==="upgrade") r=R.applyUpgrade(r, R.canCheapen(r,(ph as any).card)?{cost:true}:{stat:"cunning"});
   }
 }

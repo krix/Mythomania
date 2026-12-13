@@ -3,6 +3,8 @@ import { aiPlay } from "../duel/ai";
 import { mulligan, playRound, type DuelState } from "../duel/engine";
 import {
   LAYERS,
+  HEROES,
+  backToPick,
   applyUpgrade,
   cancelUpgrade,
   rollVariant,
@@ -47,7 +49,7 @@ function autoRun(seed: number): RunState {
       const buy = ph.cards.find((c) => !c.sold && c.price <= r.drachmen);
       r = leaveMarket(buy ? marketBuy(r, { card: buy.id }) : r);
     }
-    else if (ph.kind === "pickCard") r = pickCard(r, (ph.cards ?? r.deck).find((c) => c !== "D3") ?? null);
+    else if (ph.kind === "pickCard") r = pickCard(r, (ph.cards ?? r.deck).find((c) => c !== r.hero) ?? null);
     else if (ph.kind === "upgrade") r = applyUpgrade(r, { stat: "cunning" });
     else throw new Error("Unbekannte Phase " + ph.kind);
   }
@@ -94,7 +96,7 @@ describe("Odyssee", () => {
   });
 
   it("Schmiede verbessert Werte und Kosten", () => {
-    let r = chooseStartArtifact(newRun(5), (newRun(5).phase as { options: string[] }).options[0]);
+    let r = chooseStartArtifact(newRun(5, "D3"), (newRun(5, "D3").phase as { options: string[] }).options[0]);
     r.phase = { kind: "pickCard", purpose: "upgrade", then: "map" };
     r = pickCard(r, "D3");
     r = applyUpgrade(r, { stat: "strength" });
@@ -105,7 +107,7 @@ describe("Odyssee", () => {
   });
 
   it("Tempel entfernt Karten, aber nie den Helden", () => {
-    let r = chooseStartArtifact(newRun(5), (newRun(5).phase as { options: string[] }).options[0]);
+    let r = chooseStartArtifact(newRun(5, "D3"), (newRun(5, "D3").phase as { options: string[] }).options[0]);
     r.phase = { kind: "pickCard", purpose: "remove", then: "map" };
     expect(() => pickCard(r, "D3")).toThrow();
     r = pickCard(r, "C3");
@@ -113,7 +115,7 @@ describe("Odyssee", () => {
   });
 
   it("Markt: Kaufen kostet Drachmen, ohne Geld geht nichts", () => {
-    let r = chooseStartArtifact(newRun(21), (newRun(21).phase as { options: string[] }).options[0]);
+    let r = chooseStartArtifact(newRun(21, "D3"), (newRun(21, "D3").phase as { options: string[] }).options[0]);
     r.pos = "0-0";
     r.phase = { kind: "map" };
     r.map[1][0].type = "markt";
@@ -154,7 +156,7 @@ describe("Odyssee", () => {
   });
 
   it("Kartenvarianten: selten, ändern zwei Werte, abgenutzte lassen sich aufpolieren", () => {
-    const r0 = newRun(5);
+    const r0 = newRun(5, "D3");
     const n = 4000;
     const counts = { foil: 0, worn: 0 };
     for (let i = 0; i < n; i++) {
@@ -253,5 +255,29 @@ describe("Odyssee", () => {
     console.log(`Odyssee Akt 1: ${wins}/${N} Siege`);
     expect(wins).toBeGreaterThan(N * 0.3);
     expect(wins).toBeLessThan(N * 0.9);
+  });
+});
+
+describe("Startheld und Zurück", () => {
+  it("Der Startheld ist je Lauf zufällig, steht im Deck und bleibt dort", () => {
+    const heroes = new Set<string>();
+    for (let i = 1; i <= 40; i++) {
+      const r = newRun(i * 31);
+      heroes.add(r.hero);
+      expect(r.deck).toContain(r.hero);
+      expect(HEROES).toContain(r.hero);
+    }
+    expect(heroes.size).toBeGreaterThan(2);
+  });
+
+  it("Verbessern: andere Karte wählen, Rückerstattung bleibt erhalten", () => {
+    let r = chooseStartArtifact(newRun(9, "D3"), (newRun(9, "D3").phase as { options: string[] }).options[0]);
+    r.phase = { kind: "pickCard", purpose: "upgrade", then: "map" };
+    r = pickCard(r, "C3");
+    expect(r.phase.kind).toBe("upgrade");
+    r = backToPick(r);
+    expect(r.phase.kind).toBe("pickCard");
+    r = pickCard(r, "G1");
+    expect(r.phase.kind).toBe("upgrade");
   });
 });
