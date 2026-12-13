@@ -68,21 +68,49 @@ function ensure(): AudioContext | null {
   return ctx;
 }
 
-/** Bei der ersten Berührung den Audiokontext starten (Pflicht auf iOS). */
+/** iOS: Ton auch bei stummgeschaltetem Klingelschalter erlauben (Safari 16.4+). */
+function useMediaChannel(): void {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = "playback";
+  } catch {
+    /* ignorieren */
+  }
+}
+
+/** Kontext starten und mit einem lautlosen Ton freischalten. Muss in einer Berührung laufen. */
+function wake(): void {
+  const c = ensure();
+  if (!c) return;
+  useMediaChannel();
+  if (c.state !== "running") void c.resume();
+  try {
+    const b = c.createBuffer(1, 1, 22050);
+    const src = c.createBufferSource();
+    src.buffer = b;
+    src.connect(c.destination);
+    src.start(0);
+  } catch {
+    /* ignorieren */
+  }
+  unlocked = true;
+  syncMusic();
+}
+
+/**
+ * Audio startet auf iOS erst nach einer Berührung, und nach Unterbrechungen (Anruf, App-Wechsel) ist der
+ * Kontext wieder gesperrt. Darum bleiben die Listener dauerhaft aktiv und wecken ihn bei jeder Berührung.
+ */
 export function installUnlock(): void {
-  const go = () => {
-    const c = ensure();
-    if (c && c.state !== "running") void c.resume();
-    unlocked = true;
-    syncMusic();
+  for (const ev of ["pointerdown", "touchend", "click", "keydown"]) {
+    window.addEventListener(ev, wake, { passive: true });
+  }
+  const back = () => {
+    if (ctx && unlocked && !document.hidden && ctx.state !== "running") void ctx.resume();
   };
-  window.addEventListener("pointerdown", go, { passive: true });
-  window.addEventListener("keydown", go);
-  document.addEventListener("visibilitychange", () => {
-    if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
-    else if (unlocked) void ctx.resume();
-  });
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("pageshow", back);
+  window.addEventListener("focus", back);
 }
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType, vol: number, to?: number, dest?: AudioNode): void {
@@ -123,7 +151,14 @@ const N = (semi: number) => 440 * Math.pow(2, semi / 12); // semi relativ zu A4
 export function play(name: Sfx): void {
   if (!prefs.sfx || !unlocked) return;
   const c = ensure();
-  if (!c || c.state !== "running") return;
+  if (!c) return;
+  if (c.state !== "running") {
+    // Nach einer Unterbrechung noch einmal wecken und dann abspielen
+    void c.resume().then(() => {
+      if (c.state === "running") play(name);
+    }).catch(() => undefined);
+    return;
+  }
   const t = c.currentTime;
   switch (name) {
     case "tap":
