@@ -3,7 +3,7 @@ import { SoundToggle } from "./SoundToggle";
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
 
-export type Mode = "duel" | "odyssee" | "quick" | "chain";
+export type Mode = "duel" | "odyssee" | "quick" | "chain" | "schlacht";
 
 export interface Settings {
   mode: Mode;
@@ -28,6 +28,7 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
     { id: "held", label: "Held", hint: "wählt immer den höchsten Wert" },
   ],
   odyssee: [],
+  schlacht: [],
   chain: [
     { id: "lehrling", label: "Lehrling", hint: "wählt manchmal zufällig" },
     { id: "held", label: "Held", hint: "antwortet gezielt" },
@@ -41,6 +42,7 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
 const MODES: { id: Mode; label: string; hint: string; icon: string; image: string; card: string }[] = [
   { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia", icon: "⚔️", image: "arenas/olympische-spiele", card: "achilleus" },
   { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck", icon: "⛵", image: "arenas/kyklopenhoehle", card: "polyphem" },
+  { id: "schlacht", label: "Götterschlacht", hint: "Sammeln, Leveln, Kartenkämpfe (neu)", icon: "🏺", image: "arenas/olymp", card: "zeus" },
   { id: "chain", label: "Kampfkette (Test)", hint: "Karten abwechselnd ausspielen", icon: "🔗", image: "arenas/labyrinth", card: "minotauros" },
   { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett", icon: "🎴", image: "arenas/wagenrennen", card: "pegasus" },
 ];
@@ -155,6 +157,14 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
           </>
         )}
 
+        {settings.mode === "schlacht" && (
+          <p className="mode-intro">
+            Rundenbasierte Kartenkämpfe: Rufe Kämpfer auf dein Feld, wirke Angriffe, Verteidigung und Spezialkarten und
+            besiege den Helden des Gegners. Sammle Karten aus Truhen, level sie auf und baue dein Deck aus, um immer
+            stärkere Gegner zu besiegen. Dein Fortschritt wird automatisch gespeichert.
+          </p>
+        )}
+
         {settings.mode === "odyssee" && (
           <p className="mode-intro">
             Segle mit einem zufälligen Helden über eine zufällige Seekarte. Gewinne Kämpfe, sammle Karten und Artefakte, verbessere dein
@@ -163,7 +173,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
           </p>
         )}
 
-        {settings.mode !== "odyssee" && <h2>Gegner</h2>}
+        {settings.mode !== "odyssee" && settings.mode !== "schlacht" && <h2>Gegner</h2>}
         <div className="choices">
           {LEVELS[settings.mode].map((l) => (
             <button
@@ -199,7 +209,9 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
         <button type="button" className="primary" onClick={onStart}>
           {settings.mode === "duel"
             ? "Duell starten"
-            : settings.mode === "chain"
+            : settings.mode === "schlacht"
+              ? "Götterschlacht starten"
+              : settings.mode === "chain"
               ? "Kampfkette starten"
             : settings.mode === "odyssee"
               ? hasRun
@@ -226,6 +238,15 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
             <li>Artefakte wirken den ganzen Lauf. Deine Startkarte (zufälliger Held) bleibt immer im Deck.</li>
             <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20. Auf Kirkes Insel zählt Magie, Götter und Titanen bekommen +15.</li>
+          </ol>
+        ) : settings.mode === "schlacht" ? (
+          <ol>
+            <li>Beide Helden haben Lebenspunkte. Wer zuerst auf 0 fällt, verliert.</li>
+            <li>Pro Zug bekommst du Ambrosia (Zug 1: 3, dann +1 bis 8) und ziehst eine Karte.</li>
+            <li>Kämpfer bleiben auf dem Feld (3 Plätze) und greifen am Ende deines Zuges die Figur gegenüber an, bei Spott diese zuerst, sonst den Helden.</li>
+            <li>Angriffe machen Schaden, Verteidigung gibt Schild oder Heilung, Spezialkarten ziehen, betäuben oder stärken.</li>
+            <li>Nach zu langen Kämpfen kostet jeder Zug Leben (Erschöpfung).</li>
+            <li>Siege bringen Drachmen und Truhen. Doppelte Karten und Drachmen lassen Karten bis Stufe 5 aufsteigen.</li>
           </ol>
         ) : settings.mode === "chain" ? (
           <ol>
