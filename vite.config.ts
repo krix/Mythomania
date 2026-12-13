@@ -22,7 +22,7 @@ export default defineConfig({
         short_name: "MythoMania",
         description: "Quartett-Duell mit Figuren der griechischen Mythologie",
         lang: "de",
-        theme_color: "#2a1640",
+        theme_color: "#140a20",
         background_color: "#140a20",
         display: "standalone",
         orientation: "any",
