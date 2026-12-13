@@ -305,14 +305,15 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           onExit={onExit}
           onChange={onDuelChange}
           onFinish={(d) => set(finishFight(updateFight(r, d)))}
-          extraHud={
+          maxLosses={r.hp + (r.artifacts.includes("aigis") ? 1 : 0)}
+          extraHud={(lost: number) => (
             <>
-              <span className="run-stat"> · ❤️ {r.hp}</span>{" "}
+              <span className="run-stat"> · ❤️ {Math.max(0, r.hp - Math.max(0, lost - (r.artifacts.includes("aigis") ? 1 : 0)))}</span>{" "}
               <button type="button" className="link" onClick={() => setDeckOpen(true)}>
                 Deck ({r.deck.length})
               </button>
             </>
-          }
+          )}
         />
         {deckOpen && <DeckOverview r={r} onClose={() => setDeckOpen(false)} onDetail={(id) => setDetail({ id })} />}
         {detail && (
@@ -616,13 +617,13 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <section className="panel run-panel result">
         <h2>Dein Schiff ist gesunken</h2>
         <p>
-          Keine Herzen mehr. Das Schiff sinkt, weil alle {r.maxHp} Leben aufgebraucht sind, nicht wegen der Zahl der
-          gewonnenen Kämpfe.
+          Keine Herzen mehr. Das Schiff sinkt, weil deine Leben aufgebraucht sind, nicht wegen der Zahl der gewonnenen
+          Kämpfe.
         </p>
         {ph.info && (
           <p className="run-message">
             Letzter Kampf gegen {ph.info.enemy}: {ph.info.won ? "gewonnen" : "verloren"}.{" "}
-            {ph.info.lost > 0 ? `${ph.info.lost} verlorene ${ph.info.lost === 1 ? "Arena" : "Arenen"} kosteten ${ph.info.lost} Leben` : "Keine Arena verloren"}
+            {ph.info.lost > 0 ? `${ph.info.lost} ${ph.info.lost === 1 ? "verlorene Arena kostete" : "verlorene Arenen kosteten"} ${ph.info.lost} Leben` : "Keine Arena verloren"}
             {ph.info.penalty > 0 ? `, die Niederlage kostete weitere ${ph.info.penalty}` : ""}.
           </p>
         )}

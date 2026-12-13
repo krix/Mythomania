@@ -28,13 +28,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .app {
   max-width: 980px;
   margin: 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  /* Der scrollende Bereich beginnt erst unter der Statusleiste, damit dort kein Inhalt durchscheint */
+  margin-top: env(safe-area-inset-top, 0px);
+  height: calc(100vh - env(safe-area-inset-top, 0px));
+  height: calc(100dvh - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: 12px 16px max(16px, env(safe-area-inset-bottom));
 }
 /* Spielansichten füllen die Höhe, Bedienelemente sitzen unten am Daumen */
 .app > .duel, .app > .game, .app > .odyssey { min-height: 100%; }
@@ -621,7 +623,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 
 /* ---------- Schauplatz ---------- */
 .duel { position: relative; }
-.scene-bg { position: fixed; top: calc(-1 * env(safe-area-inset-top, 0px)); left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.scene-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .scene-bg img, .scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scene-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 6, 28, 0.55), rgba(14, 6, 28, 0.78)); }
 .duel > :not(.scene-bg):not(.scene-announce):not(.message):not(.overlay) { position: relative; z-index: 1; }
@@ -751,7 +753,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   z-index: 5;
   text-shadow: 0 1px 4px #000;
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 0.4rem);
+  top: 0.4rem;
   right: 0.6rem;
 }
 .menu {
@@ -764,7 +766,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   position: relative;
   align-self: stretch;
   margin: 0 -16px;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px 22px;
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -872,7 +874,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .menu-step { animation: menu-in 0.25s ease-out; }
 .setup-title { font-size: 1.3rem !important; }
 @keyframes menu-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
-.menu-hero { margin-top: calc(-1 * max(12px, env(safe-area-inset-top))); }
+.menu-hero { margin-top: -12px; }
 @media (max-width: 640px) {
   .menu-hero { margin-left: -8px; margin-right: -8px; }
 }
@@ -919,7 +921,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .chain-result { margin-top: 8px; }
 
 /* Schauplatz bis unter die Statusleiste, Aktionsknopf nicht am Rand abschneiden */
-.scene-bg { height: calc(100lvh + env(safe-area-inset-top, 0px)); min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+.scene-bg { height: 100lvh; }
 .duel-actions { max-width: 340px; padding: 0 6px; margin-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
 .duel-actions .primary { width: 100%; }
 

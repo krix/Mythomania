@@ -41,7 +41,9 @@ interface Props {
   /** Odyssee: Zwischenstand speichern. */
   onChange?: (s: DuelState) => void;
   /** Zusatzinfo in der Kopfzeile, z. B. Leben. */
-  extraHud?: React.ReactNode;
+  extraHud?: React.ReactNode | ((lostShown: number) => React.ReactNode);
+  /** Odyssee: Ab so vielen verlorenen Runden sind die Herzen weg und der Kampf ist sofort verloren. */
+  maxLosses?: number;
 }
 
 function Laurels({ n }: { n: number }) {
@@ -177,7 +179,7 @@ function HandCard({
   );
 }
 
-export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, extraHud }: Props) {
+export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, extraHud, maxLosses }: Props) {
   const [s, setS] = useState(initial);
   useEffect(() => {
     onChange?.(s);
@@ -239,7 +241,10 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       return;
     }
     const ai = aiPlay(s, AI, them.aiLevel ?? "held");
-    const next = playRound(s, [human, ai]);
+    let next = playRound(s, [human, ai]);
+    if (maxLosses !== undefined && next.phase !== "gameOver" && next.log.filter((x) => x.winner === AI).length >= maxLosses) {
+      next = { ...next, phase: "gameOver", result: AI };
+    }
     sfx("card");
     if (s.players[HUMAN].mods?.[champ]?.variant === "foil") setTimeout(() => sfx("foil"), 250);
     if (item) sfx("item");
@@ -285,7 +290,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
       <SoundToggle />
       <div className="hud-round">
         Runde {reveal ? reveal.round : s.round} / {MAX_ROUNDS}
-        {extraHud}
+        {typeof extraHud === "function" ? extraHud(s.log.filter((x) => x.winner === AI).length - (reveal && !revealDone && reveal.winner === AI ? 1 : 0)) : extraHud}
       </div>
       <div className="hud-players">
         <span>
