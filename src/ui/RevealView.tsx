@@ -4,6 +4,7 @@ import type { RoundResult, SideResult } from "../duel/engine";
 import { getCard } from "../engine/cards";
 import { STAT_LABELS } from "../engine/types";
 import { STAT_ICON } from "./CardView";
+import { play as sfx } from "./sound";
 
 const STEP_MS = 750;
 
@@ -167,6 +168,14 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
   useEffect(() => {
     onStep?.(done);
   }, [done, onStep]);
+
+  // Ton: Karten umdrehen, dann Ergebnis
+  useEffect(() => {
+    if (step === 1) sfx("flip");
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (done) sfx(reveal.winner === null ? "tie" : reveal.winner === me ? "win" : "lose");
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = Math.max(0, step - firstLine + 1);
   const owners = reveal.eventOwners ?? reveal.events.map(() => null);

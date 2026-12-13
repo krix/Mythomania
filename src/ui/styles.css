@@ -733,3 +733,22 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .odyssey > .hud, .game > .hud { background: var(--bg-1); text-shadow: none; filter: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .hud, .hud *, .run-hud, .run-hud * { text-shadow: none; filter: none; }
 .hud .laurel:not(.on) { filter: grayscale(1); }
+
+/* Ton-Schalter */
+.sound-toggle {
+  background: transparent;
+  border: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.menu .sound-toggle {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 0.4rem);
+  right: 0.6rem;
+}
+.menu {
+  position: relative;
+}

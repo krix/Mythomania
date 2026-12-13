@@ -1,3 +1,4 @@
+import { SoundToggle } from "./SoundToggle";
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
 
@@ -47,6 +48,7 @@ const LIMITS: { value: number | null; label: string }[] = [
 export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }: Props) {
   return (
     <div className="menu">
+      <SoundToggle />
       <h1 className="logo">
         Mytho<span>Mania</span>
       </h1>

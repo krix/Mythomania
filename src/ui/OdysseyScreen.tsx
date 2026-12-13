@@ -1,7 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ABILITIES, ITEM_BY_ID, MAX_ITEMS } from "../duel/data";
 import { applyMod, type DuelState, type Variant } from "../duel/engine";
 import { getCard } from "../engine/cards";
+import { SoundToggle } from "./SoundToggle";
+import { play as sfx } from "./sound";
 import { STAT_KEYS, STAT_LABELS, type Card } from "../engine/types";
 import {
   ARTIFACT_BY_ID,
@@ -77,6 +79,7 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
       <button type="button" className="link" onClick={onExit}>
         ← Menü
       </button>
+      <SoundToggle />
       <span className="run-stat" title="Leben">
         ❤️ {r.hp}/{r.maxHp}
       </span>
@@ -258,6 +261,16 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   const [r, setRun] = useState(initial);
   const [deckOpen, setDeckOpen] = useState(false);
   const [detail, setDetail] = useState<{ id: string; offer?: Variant } | null>(null);
+
+  const prev = useRef(initial);
+  useEffect(() => {
+    const o = prev.current;
+    prev.current = r;
+    if (r.phase.kind === "victory" && o.phase.kind !== "victory") sfx("fanfare");
+    else if (r.phase.kind === "dead" && o.phase.kind !== "dead") sfx("defeat");
+    else if (r.items.length > o.items.length) sfx("item");
+    else if (r.drachmen < o.drachmen || r.deck.length > o.deck.length) sfx("coin");
+  }, [r]);
 
   const set = useCallback((next: RunState) => {
     setRun(next);
