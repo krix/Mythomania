@@ -106,7 +106,7 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
         ))}
       </span>
       <button type="button" className="choice deck-btn" onClick={onDeck}>
-        Deck ({r.deck.length})
+        Deck {r.deck.length}
       </button>
     </header>
   );
@@ -616,6 +616,17 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <section className="panel run-panel result">
         <h2>Dein Schiff ist gesunken</h2>
         <p>
+          Keine Herzen mehr. Das Schiff sinkt, weil alle {r.maxHp} Leben aufgebraucht sind, nicht wegen der Zahl der
+          gewonnenen Kämpfe.
+        </p>
+        {ph.info && (
+          <p className="run-message">
+            Letzter Kampf gegen {ph.info.enemy}: {ph.info.won ? "gewonnen" : "verloren"}.{" "}
+            {ph.info.lost > 0 ? `${ph.info.lost} verlorene ${ph.info.lost === 1 ? "Arena" : "Arenen"} kosteten ${ph.info.lost} Leben` : "Keine Arena verloren"}
+            {ph.info.penalty > 0 ? `, die Niederlage kostete weitere ${ph.info.penalty}` : ""}.
+          </p>
+        )}
+        <p className="muted">
           Station {r.visited.length} von {LAYERS + 1}, {r.stats.wins} von {r.stats.fights} Kämpfen gewonnen.
         </p>
         <p className="muted">Jeder Lauf ist anders. Versuch es noch einmal!</p>
