@@ -1,3 +1,5 @@
+import { newChain, type ChainState } from "../chain/engine";
+import { ChainScreen } from "./ChainScreen";
 import { useEffect, useState } from "react";
 import { CARDS } from "../engine/cards";
 import { newGame } from "../engine/game";
@@ -48,6 +50,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(null);
   const [duel, setDuel] = useState<DuelState | null>(null);
+  const [chain, setChain] = useState<ChainState | null>(null);
   const [cards, setCards] = useState(false);
   const [run, setRun] = useState<RunState | null>(null);
   const [hasRun, setHasRun] = useState(() => loadRun() !== null);
@@ -74,6 +77,13 @@ export function App() {
       const saved = loadRun();
       if (saved) setRun(saved);
       else startNewRun();
+      return;
+    }
+    if (settings.mode === "chain") {
+      const mine = STARTER_DECKS.find((d) => d.id === settings.deck) ?? STARTER_DECKS[0];
+      const others = STARTER_DECKS.filter((d) => d.id !== mine.id);
+      const seed = randomSeed();
+      setChain(newChain(seed, mine.cards, others[seed % others.length].cards));
       return;
     }
     if (settings.mode === "duel") {
@@ -111,9 +121,11 @@ export function App() {
 
   return (
     <main className="app">
-      <UpdateBanner autoApply={!game && !duel && !cards && !run} />
+      <UpdateBanner autoApply={!game && !duel && !chain && !cards && !run} />
       {run ? (
         <OdysseyScreen key={run.seed} initial={run} onExit={exitRun} onNewRun={startNewRun} />
+      ) : chain ? (
+        <ChainScreen key={chain.rng} initial={chain} aiLevel={settings.aiLevel} onExit={() => setChain(null)} onRestart={start} />
       ) : cards ? (
         <CardsScreen onExit={() => setCards(false)} />
       ) : duel ? (

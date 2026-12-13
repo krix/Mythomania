@@ -3,7 +3,7 @@ import { SoundToggle } from "./SoundToggle";
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
 
-export type Mode = "duel" | "odyssee" | "quick";
+export type Mode = "duel" | "odyssee" | "quick" | "chain";
 
 export interface Settings {
   mode: Mode;
@@ -28,6 +28,10 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
     { id: "held", label: "Held", hint: "wählt immer den höchsten Wert" },
   ],
   odyssee: [],
+  chain: [
+    { id: "lehrling", label: "Lehrling", hint: "wählt manchmal zufällig" },
+    { id: "held", label: "Held", hint: "antwortet gezielt" },
+  ],
   duel: [
     { id: "lehrling", label: "Lehrling", hint: "spielt einfach seine stärkste Karte" },
     { id: "held", label: "Held", hint: "nutzt Verstärkung und spart Ambrosia" },
@@ -37,6 +41,7 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
 const MODES: { id: Mode; label: string; hint: string; icon: string; image: string; card: string }[] = [
   { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia", icon: "⚔️", image: "arenas/olympische-spiele", card: "achilleus" },
   { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck", icon: "⛵", image: "arenas/kyklopenhoehle", card: "polyphem" },
+  { id: "chain", label: "Kampfkette (Test)", hint: "Karten abwechselnd ausspielen", icon: "🔗", image: "arenas/labyrinth", card: "minotauros" },
   { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett", icon: "🎴", image: "arenas/wagenrennen", card: "pegasus" },
 ];
 
@@ -131,7 +136,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
         <h2 className="setup-title">
           {mode.icon} {mode.label}
         </h2>
-        {settings.mode === "duel" && (
+        {(settings.mode === "duel" || settings.mode === "chain") && (
           <>
             <h2>Dein Deck</h2>
             <div className="choices">
@@ -194,6 +199,8 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
         <button type="button" className="primary" onClick={onStart}>
           {settings.mode === "duel"
             ? "Duell starten"
+            : settings.mode === "chain"
+              ? "Kampfkette starten"
             : settings.mode === "odyssee"
               ? hasRun
                 ? "Lauf fortsetzen"
@@ -219,6 +226,14 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             <li>Orakel bieten riskante Entscheidungen, die Schmiede verbessert Karten, im Tempel wirst du schwache Karten los, im Hafen heilst du.</li>
             <li>Artefakte wirken den ganzen Lauf. Deine Startkarte (zufälliger Held) bleibt immer im Deck.</li>
             <li>In der Höhle des Zyklopen zählt Stärke, aber listige Figuren bekommen +20. Auf Kirkes Insel zählt Magie, Götter und Titanen bekommen +15.</li>
+          </ol>
+        ) : settings.mode === "chain" ? (
+          <ol>
+            <li>Ein Kampf besteht aus sechs Karten: Ihr spielt abwechselnd je drei aus, jeder Kampf beginnt der andere.</li>
+            <li>Alle fünf Schauplätze des Kampfes sind von Anfang an sichtbar. Jede Karte antwortet auf die vorige.</li>
+            <li>Beim Vergleich zählt der Wert des Schauplatzes: Wer mehr hat, bekommt einen Treffer. Mitten in der Kette wird eine Karte zweimal geprüft, als Antwort und als Angriffsziel.</li>
+            <li>Mehr Treffer gewinnt den Kampf, bei Gleichstand die höhere Wertesumme.</li>
+            <li>Dein Deck wird in drei Hände zu je fünf Karten geteilt. Wer zwei von drei Kämpfen gewinnt, siegt. Das ist ein Testmodus.</li>
           </ol>
         ) : settings.mode === "duel" ? (
           <ol>
