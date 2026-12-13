@@ -11,6 +11,8 @@ import {
   LANES,
   LAYERS,
   STATIONS,
+  bossOf,
+  nextAct,
   applyUpgrade,
   VARIANT_LABEL,
   canCheapen,
@@ -230,7 +232,7 @@ function SeaMap({ r, onTravel }: { r: RunState; onTravel: (id: string) => void }
         ))}
       </svg>
       {all.map((n) => {
-        const st = STATIONS[n.type];
+        const st = n.type === "boss" ? { ...STATIONS.boss, ...bossOf(r) } : STATIONS[n.type];
         const cls = [
           "station",
           `station-${n.type}`,
@@ -327,10 +329,11 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   } else if (ph.kind === "start") {
     body = (
       <section className="panel run-panel">
-        <h2>Die Irrfahrt beginnt</h2>
+        <h2>{r.act > 1 ? "Die Reise geht weiter" : "Die Irrfahrt beginnt"}</h2>
         <p>
-          Troja ist gefallen, und das Meer ist voller Gefahren. Dein Weg beginnt mit {getCard(r.hero).name}
-          an der Spitze deines Decks. Wähle einen Begleiter der Götter für die Reise:
+          {r.act > 1
+            ? `Die Zyklopeninsel liegt hinter dir. Du hast dich ausgeruht (+4 Leben, +1 Maximum). Vor dir liegt ${bossOf(r).place.split(": ")[1]}. Wähle ein weiteres Artefakt:`
+            : `Troja ist gefallen, und das Meer ist voller Gefahren. Dein Weg beginnt mit ${getCard(r.hero).name} an der Spitze deines Decks. Wähle einen Begleiter der Götter für die Reise:`}
         </p>
         <div className="choices column">
           {ph.options.map((id) => (
@@ -349,7 +352,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <>
         {msg}
         <p className="muted center">
-          Akt 1: Die Insel der Zyklopen. Drachmen 🪙 gibst du an einem Markt aus.
+          {bossOf(r).place}. Drachmen 🪙 gibst du an einem Markt aus.
         </p>
         <SeaMap r={r} onTravel={(id) => set(travel(r, id))} />
       </>
@@ -396,7 +399,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           </>
         ) : (
           <button type="button" className="primary" onClick={() => set(takeReward(r, null))}>
-            {ph.boss ? "Noch einmal gegen Polyphem" : "Weiter"}
+            {ph.boss ? `Noch einmal gegen ${bossOf(r).name}` : "Weiter"}
           </button>
         )}
       </section>
@@ -584,6 +587,19 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
         </button>
       </section>
     );
+  } else if (ph.kind === "actEnd") {
+    body = (
+      <section className="panel run-panel result">
+        <h2>{bossOf(r).name} ist besiegt!</h2>
+        <p>
+          Mit List statt Kraft entkommt {getCard(r.hero).name} aus der Höhle des Zyklopen. Doch Ithaka ist noch weit. Im
+          zweiten Akt wartet die Insel der Zauberin Kirke, und die Gegner werden stärker.
+        </p>
+        <button type="button" className="primary" onClick={() => set(nextAct(r))}>
+          Weiter zu Akt 2
+        </button>
+      </section>
+    );
   } else if (ph.kind === "dead") {
     body = (
       <section className="panel run-panel result">
@@ -603,12 +619,12 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   } else {
     body = (
       <section className="panel run-panel result">
-        <h2>Polyphem ist besiegt!</h2>
+        <h2>Kirke ist besiegt!</h2>
         <p>
-          Mit List statt Kraft entkommt {getCard(r.hero).name} aus der Höhle des Zyklopen. {r.stats.wins} von {r.stats.fights} Kämpfen
-          gewonnen, {r.hp} Leben übrig.
+          Kirkes Zauber ist gebrochen, und {getCard(r.hero).name} findet den Weg weiter nach Ithaka. {r.stats.wins} von{" "}
+          {r.stats.fights} Kämpfen gewonnen, {r.hp} Leben übrig.
         </p>
-        <p className="muted">Akt 1 ist geschafft. Die weitere Reise nach Ithaka folgt in einem der nächsten Updates.</p>
+        <p className="muted">Beide Akte sind geschafft. Die letzte Etappe nach Ithaka folgt in einem der nächsten Updates.</p>
         <button type="button" className="primary" onClick={onNewRun}>
           Neuer Lauf
         </button>

@@ -3,6 +3,7 @@ import { aiPlay } from "../src/duel/ai";
 import { mulligan, playRound, type DuelState } from "../src/duel/engine";
 import * as R from "../src/odyssey/run";
 function autoFight(d: DuelState): DuelState { let s=d; if (s.phase==="mulligan") s=mulligan(s,0,[]); while(s.phase!=="gameOver") s=playRound(s,[aiPlay(s,0,"held"),aiPlay(s,1,s.players[1].aiLevel??"held")]); return s; }
+let act1=0;
 const per:Record<string,number>={};
 const deathAt: Record<string,number> = {}; let wins=0; const hpBeforeBoss:number[]=[]; let bossFights=0, bossWins=0, fights=0, fightWins=0, dmg=0;
 for (let i=1;i<=300;i++){
@@ -10,6 +11,8 @@ for (let i=1;i<=300;i++){
   for(let g=0;g<200;g++){ const ph=r.phase;
     if(ph.kind==="dead"){ const k=r.pos??"?"; deathAt[k]=(deathAt[k]??0)+1; break;}
     if(ph.kind==="victory"){wins++;break;}
+    if(ph.kind==="actEnd"){act1++; r=R.nextAct(r); continue;}
+    if(ph.kind==="start"){ r=R.chooseStartArtifact(r,ph.options[0]); continue;}
     if(ph.kind==="map"){ const opts=R.reachable(r); if(opts[0]==="boss") hpBeforeBoss.push(r.hp);
       // bevorzugt Hafen wenn wenig Leben
       const pref = opts.find(id=>R.nodeById(r,id).type==="hafen" && r.hp<7) ?? opts[0]; r=R.travel(r,pref);}
@@ -22,4 +25,4 @@ for (let i=1;i<=300;i++){
     else if(ph.kind==="upgrade") r=R.applyUpgrade(r, R.canCheapen(r,(ph as any).card)?{cost:true}:{stat:"cunning"});
   }
 }
-console.log({wins, deathAt, avgHpBeforeBoss: hpBeforeBoss.reduce((a,b)=>a+b,0)/hpBeforeBoss.length, bossFights, bossWins, fights, fightWins, avgDmg: dmg/fights});
+console.log({act1, wins, deathAt, avgHpBeforeBoss: hpBeforeBoss.reduce((a,b)=>a+b,0)/hpBeforeBoss.length, bossFights, bossWins, fights, fightWins, avgDmg: dmg/fights});

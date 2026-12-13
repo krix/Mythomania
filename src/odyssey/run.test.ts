@@ -4,6 +4,9 @@ import { mulligan, playRound, type DuelState } from "../duel/engine";
 import {
   LAYERS,
   HEROES,
+  ACTS,
+  nextAct,
+  bossOf,
   backToPick,
   applyUpgrade,
   cancelUpgrade,
@@ -37,7 +40,7 @@ function autoFight(d: DuelState): DuelState {
 function autoRun(seed: number): RunState {
   let r = newRun(seed);
   r = chooseStartArtifact(r, (r.phase as { options: string[] }).options[0]);
-  for (let guard = 0; guard < 200; guard++) {
+  for (let guard = 0; guard < 400; guard++) {
     const ph = r.phase;
     if (ph.kind === "dead" || ph.kind === "victory") return r;
     if (ph.kind === "map") r = travel(r, reachable(r)[0]);
@@ -51,7 +54,8 @@ function autoRun(seed: number): RunState {
     }
     else if (ph.kind === "pickCard") r = pickCard(r, (ph.cards ?? r.deck).find((c) => c !== r.hero) ?? null);
     else if (ph.kind === "upgrade") r = applyUpgrade(r, { stat: "cunning" });
-    else throw new Error("Unbekannte Phase " + ph.kind);
+    else if (ph.kind === "actEnd") r = nextAct(r);
+    else r = chooseStartArtifact(r, (ph as { options: string[] }).options[0]);
   }
   throw new Error("Lauf endet nicht");
 }
@@ -279,5 +283,25 @@ describe("Startheld und Zurück", () => {
     expect(r.phase.kind).toBe("pickCard");
     r = pickCard(r, "G1");
     expect(r.phase.kind).toBe("upgrade");
+  });
+});
+
+describe("Akt 2", () => {
+  it("Nach dem Boss von Akt 1 beginnt Akt 2 mit neuer Karte und Kirke als Boss", () => {
+    let r = chooseStartArtifact(newRun(3, "D3"), (newRun(3, "D3").phase as { options: string[] }).options[0]);
+    r.hp = 3;
+    r.phase = { kind: "actEnd" };
+    r = nextAct(r);
+    expect(r.act).toBe(2);
+    expect(ACTS).toBe(2);
+    expect(r.hp).toBe(7);
+    expect(r.maxHp).toBe(11);
+    expect(r.pos).toBeNull();
+    expect(bossOf(r).name).toBe("Kirke");
+    expect(r.phase.kind).toBe("start");
+    const opts = (r.phase as { options: string[] }).options;
+    expect(opts.some((o) => r.artifacts.includes(o))).toBe(false);
+    r = chooseStartArtifact(r, opts[0]);
+    expect(r.phase.kind).toBe("map");
   });
 });

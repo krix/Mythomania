@@ -20,3 +20,4 @@ Gleicher Fantasy-Stil wie die Karten, keine Figuren im Vordergrund, kein Text im
 | sturm.webp | Sturm auf dem Meer | Wilde Wellen, Blitze, Segelschiff, dunkle Wolken, Poseidons Reich |
 | delphi.webp | Orakel von Delphi | Tempel am Berghang, aufsteigender Dunst, Lorbeer, mystisches Licht |
 | kyklopenhoehle.webp | Höhle des Zyklopen | Riesige Felshöhle, Feuerstelle, Schafe, Knochen, düster |
+| aiaia.webp | Insel der Kirke | Üppige Zauberinsel, Marmorhaus im Wald, grüner Nebel, Schweine, magisches Licht (Akt 2 der Odyssee) |
