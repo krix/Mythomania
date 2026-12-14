@@ -1181,3 +1181,21 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .shatter-fx .ico { width: 1.15em; height: 1.15em; filter: drop-shadow(0 0 6px rgba(255, 220, 130, 0.9)); animation: shatterBurst 0.55s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
 @keyframes shatterBurst { 0% { transform: scale(0.3) rotate(-25deg); opacity: 0; } 40% { transform: scale(1.35) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0.95; } }
 @media (prefers-reduced-motion: reduce) { .shatter-fx .ico { animation: none; } }
+
+/* Freistehende Figuren (Experiment): ohne Kartenrahmen, atmen im Stand, Schlag beim Angriff */
+.bl-pawn.free { border: 0; background: none; box-shadow: none; width: 34cqh; height: 44cqh; margin-top: -4cqh; flex-shrink: 0; }
+.bl-tok.foe .bl-pawn.free, .bl-tok.hl .bl-pawn.free { border: 0; box-shadow: none; }
+.bl-pawn.free img { object-fit: contain; object-position: bottom; border-radius: 0; transform-origin: 50% 100%; animation: bl-breathe 2.4s ease-in-out infinite; animation-delay: var(--ph, 0s); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+.bl-pawn.free .bl-ground { position: absolute; left: 6%; right: 6%; bottom: -1.5cqh; height: 6cqh; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%); }
+.bl-pawn.free .bl-white { display: none; }
+.bl-tok.sleepy .bl-pawn.free img { animation-play-state: paused; filter: grayscale(0.55) brightness(0.8) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+.bl-tok.hl .bl-pawn.free img { filter: drop-shadow(0 0 6px #ff7b6b) drop-shadow(0 0 12px rgba(255, 123, 107, 0.9)); }
+.bl-tok.hit .bl-pawn.free img { animation: bl-free-hit 0.38s ease-out; }
+.bl-tok.wind .bl-pawn.free img { animation: bl-free-wind 0.2s ease-out forwards; }
+.bl-tok.go .bl-pawn.free img { animation: bl-free-strike 0.18s ease-in forwards; }
+@keyframes bl-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.035); } }
+@keyframes bl-free-wind { to { transform: rotate(-9deg) scale(0.96, 1.03); } }
+@keyframes bl-free-strike { to { transform: rotate(10deg) scale(1.12); } }
+@keyframes bl-free-hit { 0% { filter: brightness(3) saturate(0); transform: scale(1.08) rotate(-4deg); } 40% { filter: brightness(1.4); transform: scale(0.94) rotate(3deg); } 100% { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bl-pawn.free img { animation: none; } }
+.bl-tok .bl-plate { flex-shrink: 0; }

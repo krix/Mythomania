@@ -29,6 +29,9 @@ import { Icon, ShatterFx } from "./Icon";
 const ME: Who = 0;
 const FOE: Who = 1;
 const art = (slug: string) => `${import.meta.env.BASE_URL}cards/${slug}.webp`;
+/** Freigestellte Figuren (ohne Kartenrahmen), mit Idle- und Kampf-Animationen. */
+const FREI = new Set(["herakles", "minotauros"]);
+const freiArt = (slug: string) => `${import.meta.env.BASE_URL}figuren/${slug}.webp`;
 const arenaArt = (id: string) => `${import.meta.env.BASE_URL}arenas/${id}.webp`;
 const stars = (n: number) => "★".repeat(n);
 const roleIcon = (c: Resolved) => <Icon name={c.role ? ROLE_LABEL[c.role].icon : TYPE_ICON[c.type]} />;
@@ -140,8 +143,9 @@ function Token({
             </span>
             <b className="n">{f.hp}</b>
           </div>
-          <div className="bl-pawn">
-            <img src={art(c.slug)} alt="" draggable={false} />
+          <div className={`bl-pawn ${FREI.has(c.slug) ? "free" : ""}`} style={FREI.has(c.slug) ? ({ "--ph": `${(i * 0.7) % 2.4}s` } as React.CSSProperties) : undefined}>
+            {FREI.has(c.slug) && <span className="bl-ground" />}
+            <img src={FREI.has(c.slug) ? freiArt(c.slug) : art(c.slug)} alt="" draggable={false} />
             <span className="bl-role">{roleIcon(c)}</span>
             {f.role !== "support" && <span className="bl-atkb"><Icon name="swords" /> {f.atk}</span>}
             <span className="bl-white" />
@@ -176,8 +180,8 @@ function GhostTok({ g }: { g: Ghost }) {
   return (
     <div className={`bl-tok dying ${g.who === ME ? "mine" : "foe"}`} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
       <div className="bl-flag" />
-      <div className="bl-pawn">
-        <img src={art(g.slug)} alt="" draggable={false} />
+      <div className={`bl-pawn ${FREI.has(g.slug) ? "free" : ""}`}>
+        <img src={FREI.has(g.slug) ? freiArt(g.slug) : art(g.slug)} alt="" draggable={false} />
       </div>
       <div className="bl-plate">{g.name}</div>
     </div>
