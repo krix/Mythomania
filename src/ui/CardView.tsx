@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { STAT_KEYS, STAT_LABELS, type Card, type StatKey } from "../engine/types";
+import { Icon } from "./Icon";
 
 export const CLASS_LABEL: Record<Card["class"], string> = {
   gott: "Gott",
@@ -9,17 +10,17 @@ export const CLASS_LABEL: Record<Card["class"], string> = {
   kreatur: "Kreatur",
 };
 const CLASS_ICON: Record<Card["class"], string> = {
-  gott: "⚡",
-  held: "🛡️",
-  monster: "🐍",
-  titan: "⛰️",
-  kreatur: "🦅",
+  gott: "gott",
+  held: "held",
+  monster: "monster",
+  titan: "titan",
+  kreatur: "kreatur",
 };
 export const REALM_ICON: Record<Card["realm"], string> = {
-  himmel: "☁️",
-  meer: "🌊",
-  erde: "🌿",
-  unterwelt: "🔥",
+  himmel: "himmel",
+  meer: "meer",
+  erde: "erde",
+  unterwelt: "unterwelt",
 };
 const REALM_LABEL: Record<Card["realm"], string> = {
   himmel: "Himmel",
@@ -28,12 +29,12 @@ const REALM_LABEL: Record<Card["realm"], string> = {
   unterwelt: "Unterwelt",
 };
 export const STAT_ICON: Record<StatKey, string> = {
-  strength: "💪",
-  magic: "✨",
-  cunning: "🦉",
-  speed: "💨",
-  terror: "😱",
-  fame: "🏆",
+  strength: "strength",
+  magic: "magic",
+  cunning: "cunning",
+  speed: "speed",
+  terror: "terror",
+  fame: "fame",
 };
 const RARITY_PIPS: Record<Card["rarity"], number> = { gewoehnlich: 1, selten: 2, episch: 3, legendaer: 4 };
 export const RARITY_LABEL: Record<Card["rarity"], string> = {
@@ -78,7 +79,7 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
         <span className="card-id">{card.id}</span>
         <span className="card-name">{card.name}</span>
         <span className="card-realm" title={REALM_LABEL[card.realm]}>
-          {REALM_ICON[card.realm]}
+          <Icon name={REALM_ICON[card.realm]} />
         </span>
       </div>
       <div className="meander" aria-hidden="true" />
@@ -91,7 +92,7 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
           />
         ) : (
           <div className="card-art-placeholder">
-            <span className="card-art-icon">{CLASS_ICON[card.class]}</span>
+            <span className="card-art-icon"><Icon name={CLASS_ICON[card.class]} /></span>
             <span className="card-art-name">{card.name}</span>
           </div>
         )}
@@ -112,7 +113,7 @@ export function CardView({ card, faceDown, highlight, outcome, onPick, showMyth,
           const content = (
             <>
               <span className="stat-icon" aria-hidden="true">
-                {STAT_ICON[key]}
+                <Icon name={STAT_ICON[key]} />
               </span>
               <span className="stat-label">{STAT_LABELS[key]}</span>
               <span className="stat-value">{card.stats[key]}</span>

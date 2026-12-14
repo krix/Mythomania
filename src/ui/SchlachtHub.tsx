@@ -26,6 +26,7 @@ import { randomSeed } from "../engine/rng";
 import { BattleScreen, DetailCard } from "./BattleScreen";
 import { SoundToggle } from "./SoundToggle";
 import { play as sfx } from "./sound";
+import { Icon } from "./Icon";
 
 type Tab = "kaempfe" | "sammlung" | "truhe";
 const art = (slug: string) => `${import.meta.env.BASE_URL}cards/${slug}.webp`;
@@ -39,7 +40,7 @@ function Tile({ p, id, onClick }: { p: Profile; id: string; onClick: () => void 
     <button type="button" className={`bt-tile t-${c.type} ${o ? "" : "locked"} ${inDeck ? "indeck" : ""}`} onClick={onClick}>
       <img src={art(c.slug)} alt="" />
       <span className="bt-cost">{c.cost}</span>
-      <span className="bt-type">{TYPE_ICON[c.type]}</span>
+      <span className="bt-type"><Icon name={TYPE_ICON[c.type]} /></span>
       {o && o.level > 0 && <span className="bt-lv">{stars(o.level)}</span>}
       {o && o.dupes > 0 && <span className="bt-dupes">×{o.dupes + 1}</span>}
       {inDeck && <span className="bt-in">✓</span>}
@@ -109,7 +110,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
           ← Menü
         </button>
         <SoundToggle />
-        <span className="run-stat">🪙 {p.drachmen}</span>
+        <span className="run-stat"><Icon name="coin" /> {p.drachmen}</span>
         <span className={deckReady(p) ? "run-stat" : "run-stat warn"}>
           Deck {p.deck.length}/{DECK_SIZE}
         </span>
@@ -118,7 +119,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
       <nav className="hub-tabs">
         {(["kaempfe", "sammlung", "truhe"] as Tab[]).map((t) => (
           <button key={t} type="button" className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-            {t === "kaempfe" ? "⚔️ Kämpfe" : t === "sammlung" ? `🃏 Sammlung ${owned}/${BCARDS.length}` : "🎁 Truhe"}
+            {t === "kaempfe" ? <><Icon name="swords" /> Kämpfe</> : t === "sammlung" ? <><Icon name="cards" /> Sammlung {owned}/{BCARDS.length}</> : <><Icon name="chest" /> Truhe</>}
           </button>
         ))}
       </nav>
@@ -131,7 +132,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
           {result.won && result.reward ? (
             <>
               <p>
-                +{result.reward.drachmen} 🪙{result.reward.first ? " und eine Belohnung für den ersten Sieg" : ""}.
+                +{result.reward.drachmen} <Icon name="coin" />{result.reward.first ? " und eine Belohnung für den ersten Sieg" : ""}.
               </p>
               {result.reward.cards.length > 0 && (
                 <div className="bt-pack">
@@ -146,7 +147,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               )}
             </>
           ) : (
-            <p>Diesmal hat es nicht gereicht (+8 🪙 Trostpreis). Verbessere dein Deck in der Sammlung und versuch es noch einmal.</p>
+            <p>Diesmal hat es nicht gereicht (+8 <Icon name="coin" /> Trostpreis). Verbessere dein Deck in der Sammlung und versuch es noch einmal.</p>
           )}
           <button type="button" className="primary" onClick={() => setResult(null)}>
             Weiter
@@ -172,7 +173,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
                       </strong>
                       <small>{o.blurb}</small>
                       <small>
-                        ❤ {o.hp} · Karten Stufe {o.level} · {done ? `Belohnung ${Math.round(o.drachmen / 3)} 🪙` : `${o.drachmen} 🪙 + ${o.packs} ${o.packs === 1 ? "Truhe" : "Truhen"}`}
+                        <Icon name="heart" /> {o.hp} · Karten Stufe {o.level} · {done ? <>Belohnung {Math.round(o.drachmen / 3)} <Icon name="coin" /></> : <>{o.drachmen} <Icon name="coin" /> + {o.packs} {o.packs === 1 ? "Truhe" : "Truhen"}</>}
                       </small>
                     </div>
                     <button
@@ -184,7 +185,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
                         setFight({ o, seed: randomSeed() });
                       }}
                     >
-                      {open ? "Kämpfen" : "🔒"}
+                      {open ? "Kämpfen" : <Icon name="lock" title="gesperrt" />}
                     </button>
                   </div>
                 );
@@ -224,7 +225,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               }
             }}
           >
-            Truhe öffnen · {PACK_PRICE} 🪙
+            Truhe öffnen · {PACK_PRICE} <Icon name="coin" />
           </button>
           {pack && (
             <div className="bt-pack">
@@ -260,7 +261,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
                   }
                 }}
               >
-                Aufleveln: {info.dupes}× doppelt + {info.cost} 🪙
+                Aufleveln: {info.dupes}× doppelt + {info.cost} <Icon name="coin" />
               </button>
             ) : (
               <p className="run-message">Höchste Stufe erreicht.</p>

@@ -28,6 +28,7 @@ const REALM_NAME = { himmel: "Himmel", meer: "Meer", erde: "Erde", unterwelt: "U
 import { RevealView, explain } from "./RevealView";
 import { SoundToggle } from "./SoundToggle";
 import { play as sfx } from "./sound";
+import { Icon } from "./Icon";
 
 const HUMAN = 0;
 const AI = 1;
@@ -51,7 +52,7 @@ function Laurels({ n }: { n: number }) {
     <span className="laurels" aria-label={`${n} von ${LAURELS_TO_WIN} Lorbeeren`}>
       {Array.from({ length: LAURELS_TO_WIN }, (_, i) => (
         <span key={i} className={i < n ? "laurel on" : "laurel"}>
-          🌿
+          <Icon name="laurel" />
         </span>
       ))}
     </span>
@@ -64,7 +65,7 @@ function ArenaBanner({ s }: { s: DuelState }) {
   return (
     <section className="arena-banner" aria-label="Schauplatz">
       <div className="arena-stat" aria-hidden="true">
-        {STAT_ICON[arena.stat]}
+        <Icon name={STAT_ICON[arena.stat]} />
       </div>
       <div className="arena-text">
         <div className="arena-line">
@@ -83,7 +84,7 @@ function ArenaBanner({ s }: { s: DuelState }) {
         )}
       </div>
       {(s.stake > 1 || s.suddenDeath) && (
-        <div className="arena-stake">{s.suddenDeath ? "Entscheidung!" : `Einsatz ${s.stake} 🌿`}</div>
+        <div className="arena-stake">{s.suddenDeath ? "Entscheidung!" : <>Einsatz {s.stake} <Icon name="laurel" /></>}</div>
       )}
     </section>
   );
@@ -153,18 +154,18 @@ function HandCard({
             {role && <span className="hcard-role">{role === "champion" ? "Champion" : "Verstärkung"}</span>}
           </span>
           <span className="hcard-name">
-            {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+            {c.name} <span aria-hidden="true"><Icon name={REALM_ICON[c.realm]} /></span>
           </span>
           <span className={ability ? "hcard-ability has-ability" : "hcard-ability"} title={ability?.text}>{ability ? `★ ${ability.name}` : "\u00a0"}</span>
         </button>
         <button type="button" className="hcard-back hcard-face" onClick={onInfo} tabIndex={flipped ? 0 : -1} aria-hidden={!flipped}>
           <span className="hb-name">
-            {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+            {c.name} <span aria-hidden="true"><Icon name={REALM_ICON[c.realm]} /></span>
           </span>
           <span className="hb-stats">
             {STAT_KEYS.map((k) => (
               <span key={k} className={`hb-row ${k === arenaStat ? "on" : ""}`} title={STAT_LABELS[k]} aria-label={`${STAT_LABELS[k]} ${c.stats[k]}`}>
-                <span aria-hidden="true">{STAT_ICON[k]}</span>
+                <span aria-hidden="true"><Icon name={STAT_ICON[k]} /></span>
                 <span className="hb-label">{STAT_LABELS[k]}</span>
                 <b>{c.stats[k]}</b>
               </span>
@@ -540,13 +541,13 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
                   onClick={() => setItem(on ? null : id)}
                   title={it.text}
                 >
-                  <span aria-hidden="true">{it.icon}</span> {it.name}
+                  <span aria-hidden="true"><Icon name={it.icon} /></span> {it.name}
                 </button>
               );
             })}
           </div>
         )}
-        {item && <p className="champ-ability">{ITEM_BY_ID[item].icon} {ITEM_BY_ID[item].name}: {ITEM_BY_ID[item].text}</p>}
+        {item && <p className="champ-ability"><Icon name={ITEM_BY_ID[item].icon} /> {ITEM_BY_ID[item].name}: {ITEM_BY_ID[item].text}</p>}
         <p>{prompt}</p>
         {champAbility && !exhausted && (
           <p className="champ-ability">

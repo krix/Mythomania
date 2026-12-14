@@ -156,11 +156,11 @@ export interface Item {
 
 /** Werden vor dem Ausspielen an den Champion gelegt, wirken eine Runde und sind danach verbraucht. */
 export const ITEMS: Item[] = [
-  { id: "nektar", name: "Nektar", icon: "🍯", text: "+15 auf den Wert deines Champions." },
-  { id: "schmiedefeuer", name: "Schmiedefeuer", icon: "🔥", text: "Eine gewöhnliche Karte als Champion: +30." },
-  { id: "schild", name: "Götterschild", icon: "🛡️", text: "Die Fähigkeit des gegnerischen Champions wirkt nicht." },
-  { id: "oelzweig", name: "Ölzweig", icon: "🕊️", text: "Bei Gleichstand gewinnst du die Runde." },
-  { id: "amphore", name: "Amphore", icon: "🏺", text: "Du ziehst eine Karte nach." },
+  { id: "nektar", name: "Nektar", icon: "honey", text: "+15 auf den Wert deines Champions." },
+  { id: "schmiedefeuer", name: "Schmiedefeuer", icon: "unterwelt", text: "Eine gewöhnliche Karte als Champion: +30." },
+  { id: "schild", name: "Götterschild", icon: "held", text: "Die Fähigkeit des gegnerischen Champions wirkt nicht." },
+  { id: "oelzweig", name: "Ölzweig", icon: "olive", text: "Bei Gleichstand gewinnst du die Runde." },
+  { id: "amphore", name: "Amphore", icon: "amphora", text: "Du ziehst eine Karte nach." },
 ];
 export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const MAX_ITEMS = 3;

@@ -3,6 +3,7 @@ import { play as sfx } from "./sound";
 import { ARENA_BY_ID } from "../duel/data";
 import { STAT_LABELS } from "../engine/types";
 import { STAT_ICON } from "./CardView";
+import { Icon } from "./Icon";
 
 /** Ersatzfarben, solange für einen Schauplatz noch kein Bild in public/arenas/ liegt. */
 const FALLBACK: Record<string, [string, string]> = {
@@ -82,12 +83,12 @@ export function SceneAnnouncement({
       <div className="scene-announce-text">
         <div className="scene-round">
           {stays ? `Runde ${round} und ${round + 1}` : `Runde ${round} / ${maxRounds}`}
-          {stake > 1 ? ` · Einsatz ${stake} 🌿` : ""}
+          {stake > 1 ? <> · Einsatz {stake} <Icon name="laurel" /></> : ""}
         </div>
         <div className="scene-label">Schauplatz</div>
         <h2>{arena.name}</h2>
         <div className="scene-stat">
-          <span aria-hidden="true">{STAT_ICON[arena.stat]}</span> Es zählt: <strong>{STAT_LABELS[arena.stat]}</strong>
+          <span aria-hidden="true"><Icon name={STAT_ICON[arena.stat]} /></span> Es zählt: <strong>{STAT_LABELS[arena.stat]}</strong>
         </div>
         {arena.rule && <div className="scene-rule">{arena.rule}</div>}
         <div className="scene-tap">Tippen zum Weiterspielen</div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SoundToggle } from "./SoundToggle";
 import { STARTER_DECKS } from "../duel/data";
 import type { AiLevel } from "../engine/types";
+import { Icon } from "./Icon";
 
 export type Mode = "duel" | "odyssee" | "quick" | "chain" | "schlacht";
 
@@ -40,11 +41,11 @@ const LEVELS: Record<Mode, { id: AiLevel; label: string; hint: string }[]> = {
 };
 
 const MODES: { id: Mode; label: string; hint: string; icon: string; image: string; card: string }[] = [
-  { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia", icon: "⚔️", image: "arenas/olympische-spiele", card: "achilleus" },
-  { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck", icon: "⛵", image: "arenas/kyklopenhoehle", card: "polyphem" },
-  { id: "schlacht", label: "Götterschlacht", hint: "Sammeln, Leveln, Kartenkämpfe (neu)", icon: "🏺", image: "arenas/olymp", card: "zeus" },
-  { id: "chain", label: "Kampfkette (Test)", hint: "Karten abwechselnd ausspielen", icon: "🔗", image: "arenas/labyrinth", card: "minotauros" },
-  { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett", icon: "🎴", image: "arenas/wagenrennen", card: "pegasus" },
+  { id: "duel", label: "Heldenduell", hint: "Deck, Arenen, Ambrosia", icon: "swords", image: "arenas/olympische-spiele", card: "achilleus" },
+  { id: "odyssee", label: "Odyssee", hint: "Irrfahrt mit wachsendem Deck", icon: "boat", image: "arenas/kyklopenhoehle", card: "polyphem" },
+  { id: "schlacht", label: "Götterschlacht", hint: "Sammeln, Leveln, Kartenkämpfe (neu)", icon: "amphora", image: "arenas/olymp", card: "zeus" },
+  { id: "chain", label: "Kampfkette (Test)", hint: "Karten abwechselnd ausspielen", icon: "chain", image: "arenas/labyrinth", card: "minotauros" },
+  { id: "quick", label: "Schnelles Spiel", hint: "klassisches Quartett", icon: "cards", image: "arenas/wagenrennen", card: "pegasus" },
 ];
 
 const FAN = ["athene", "herakles", "zeus", "medusa", "hermes"];
@@ -91,12 +92,12 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
                 setStep("setup");
               }}
             >
-              <strong>⛵ Odyssee fortsetzen</strong>
+              <strong><Icon name="boat" /> Odyssee fortsetzen</strong>
               <small>Dein Lauf wartet</small>
             </button>
           )}
           <button type="button" className="choice" onClick={onCards}>
-            <strong>📜 Alle Karten und ihre Legenden</strong>
+            <strong><Icon name="scroll" /> Alle Karten und ihre Legenden</strong>
           </button>
         </section>
       )}
@@ -119,7 +120,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
                 <img className="mode-card" src={asset(`cards/${m.card}`)} alt="" loading="lazy" />
                 <span className="mode-text">
                   <strong>
-                    {m.icon} {m.label}
+                    <Icon name={m.icon} /> {m.label}
                   </strong>
                   <small>{m.hint}</small>
                 </span>
@@ -136,7 +137,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
       <>
       <section className="panel menu-step">
         <h2 className="setup-title">
-          {mode.icon} {mode.label}
+          <Icon name={mode.icon} /> {mode.label}
         </h2>
         {(settings.mode === "duel" || settings.mode === "chain") && (
           <>

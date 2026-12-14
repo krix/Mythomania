@@ -39,6 +39,7 @@ import {
 import { COST } from "../duel/data";
 import { CardView, REALM_ICON, STAT_ICON } from "./CardView";
 import { DuelScreen } from "./DuelScreen";
+import { Icon } from "./Icon";
 
 interface Props {
   initial: RunState;
@@ -65,11 +66,11 @@ function Tile({ r, id, onClick, selected, offer }: { r: RunState; id: string; on
       <span className={`lex-art realm-${c.realm}`}>
         <img src={`${import.meta.env.BASE_URL}cards/${c.slug}.webp`} alt="" loading="lazy" />
         <span className="hcard-cost">{costIn(r, id)}</span>
-        {upgraded && <span className="tile-upgraded">🔨</span>}
+        {upgraded && <span className="tile-upgraded"><Icon name="hammer" /></span>}
         {variant && <span className="variant-badge" title={VARIANT_LABEL[variant]}>{variant === "foil" ? "✦" : "≈"}</span>}
       </span>
       <span className="lex-name">
-        {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+        {c.name} <span aria-hidden="true"><Icon name={REALM_ICON[c.realm]} /></span>
       </span>
       <span className="lex-ability">{ABILITIES[id] ? `★ ${ABILITIES[id].name}` : "\u00a0"}</span>
     </button>
@@ -84,16 +85,16 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
       </button>
       <SoundToggle />
       <span className="run-stat" title="Leben">
-        ❤️ {r.hp}/{r.maxHp}
+        <Icon name="heart" /> {r.hp}/{r.maxHp}
       </span>
       <span className="run-stat" title="Drachmen: Währung für den Markt">
-        🪙 {r.drachmen}
+        <Icon name="coin" /> {r.drachmen}
       </span>
       {r.items.length > 0 && (
         <span className="run-items" aria-label="Gegenstände">
           {r.items.map((id, i) => (
             <span key={`${id}-${i}`} title={`${ITEM_BY_ID[id].name}: ${ITEM_BY_ID[id].text}`}>
-              {ITEM_BY_ID[id].icon}
+              <Icon name={ITEM_BY_ID[id].icon} />
             </span>
           ))}
         </span>
@@ -101,7 +102,7 @@ function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit
       <span className="run-artifacts">
         {r.artifacts.map((a) => (
           <span key={a} title={`${ARTIFACT_BY_ID[a].name}: ${ARTIFACT_BY_ID[a].text}`}>
-            {ARTIFACT_BY_ID[a].icon}
+            <Icon name={ARTIFACT_BY_ID[a].icon} />
           </span>
         ))}
       </span>
@@ -142,20 +143,20 @@ function DeckOverview({ r, onClose, onDetail }: { r: RunState; onClose: () => vo
       <div className="panel run-panel wide" onClick={(e) => e.stopPropagation()}>
         <h2>Dein Deck ({n} Karten)</h2>
         <p className="deck-sum">
-          Ø Kosten {avgCost.toFixed(1)} 💧 · {byClass}
+          Ø Kosten {avgCost.toFixed(1)} <Icon name="drop" /> · {byClass}
         </p>
         <p className="deck-sum">
           ◆ {rarity("gewoehnlich")} gewöhnlich · ◆◆ {rarity("selten")} selten · ◆◆◆ {rarity("episch")} episch
           {rarity("legendaer") ? ` · ◆◆◆◆ ${rarity("legendaer")} legendär` : ""}
           {foils ? ` · ✦ ${foils} foliiert` : ""}
           {worn ? ` · ≈ ${worn} abgenutzt` : ""}
-          {forged ? ` · 🔨 ${forged} geschmiedet` : ""}
+          {forged ? <> · <Icon name="hammer" /> {forged} geschmiedet</> : ""}
         </p>
         <ul className="deck-stats" aria-label="Durchschnittliche Werte im Deck">
           {STAT_KEYS.map((k) => (
             <li key={k}>
               <span>
-                {STAT_ICON[k]} {STAT_LABELS[k]}
+                <Icon name={STAT_ICON[k]} /> {STAT_LABELS[k]}
               </span>
               <span className="deck-bar">
                 <i style={{ width: `${Math.min(100, avg(k))}%` }} />
@@ -176,7 +177,7 @@ function DeckOverview({ r, onClose, onDetail }: { r: RunState; onClose: () => vo
             <ul className="artifact-list">
               {r.items.map((id, i) => (
                 <li key={`${id}-${i}`}>
-                  {ITEM_BY_ID[id].icon} <strong>{ITEM_BY_ID[id].name}:</strong> {ITEM_BY_ID[id].text}
+                  <Icon name={ITEM_BY_ID[id].icon} /> <strong>{ITEM_BY_ID[id].name}:</strong> {ITEM_BY_ID[id].text}
                 </li>
               ))}
             </ul>
@@ -188,7 +189,7 @@ function DeckOverview({ r, onClose, onDetail }: { r: RunState; onClose: () => vo
             <ul className="artifact-list">
               {r.artifacts.map((a) => (
                 <li key={a}>
-                  {ARTIFACT_BY_ID[a].icon} <strong>{ARTIFACT_BY_ID[a].name}:</strong> {ARTIFACT_BY_ID[a].text}
+                  <Icon name={ARTIFACT_BY_ID[a].icon} /> <strong>{ARTIFACT_BY_ID[a].name}:</strong> {ARTIFACT_BY_ID[a].text}
                 </li>
               ))}
             </ul>
@@ -251,7 +252,7 @@ function SeaMap({ r, onTravel }: { r: RunState; onTravel: (id: string) => void }
             onClick={() => onTravel(n.id)}
             title={`${st.name}: ${st.text}`}
           >
-            <span className="station-icon">{st.icon}</span>
+            <span className="station-icon"><Icon name={st.icon} /></span>
             <span className="station-name">{st.name}</span>
           </button>
         );
@@ -308,7 +309,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           maxLosses={r.hp + (r.artifacts.includes("aigis") ? 1 : 0)}
           extraHud={(lost: number) => (
             <>
-              <span className="run-stat"> · ❤️ {Math.max(0, r.hp - Math.max(0, lost - (r.artifacts.includes("aigis") ? 1 : 0)))}</span>{" "}
+              <span className="run-stat"> · <Icon name="heart" /> {Math.max(0, r.hp - Math.max(0, lost - (r.artifacts.includes("aigis") ? 1 : 0)))}</span>{" "}
               <button type="button" className="link" onClick={() => setDeckOpen(true)}>
                 Deck ({r.deck.length})
               </button>
@@ -341,7 +342,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           {ph.options.map((id) => (
             <button key={id} type="button" className="choice" onClick={() => set(chooseStartArtifact(r, id))}>
               <strong>
-                {ARTIFACT_BY_ID[id].icon} {ARTIFACT_BY_ID[id].name}
+                <Icon name={ARTIFACT_BY_ID[id].icon} /> {ARTIFACT_BY_ID[id].name}
               </strong>
               <small>{ARTIFACT_BY_ID[id].text}</small>
             </button>
@@ -354,7 +355,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
       <>
         {msg}
         <p className="muted center">
-          {bossOf(r).place}. Drachmen 🪙 gibst du an einem Markt aus.
+          {bossOf(r).place}. Drachmen <Icon name="coin" /> gibst du an einem Markt aus.
         </p>
         <SeaMap r={r} onTravel={(id) => set(travel(r, id))} />
       </>
@@ -372,11 +373,11 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
         )}
         {ph.item && (
           <p className="run-message">
-            {ITEM_BY_ID[ph.item].icon} Beute: {ITEM_BY_ID[ph.item].name}. {ITEM_BY_ID[ph.item].text}
+            <Icon name={ITEM_BY_ID[ph.item].icon} /> Beute: {ITEM_BY_ID[ph.item].name}. {ITEM_BY_ID[ph.item].text}
           </p>
         )}
         <p className="run-message">
-          ❤️ {r.hp} / {r.maxHp} Leben{ph.won ? "" : ": Die Reise geht weiter, solange du Leben hast."}
+          <Icon name="heart" /> {r.hp} / {r.maxHp} Leben{ph.won ? "" : ": Die Reise geht weiter, solange du Leben hast."}
         </p>
         {ph.damage > 0 && (
           <p className="muted">
@@ -413,7 +414,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     const ev = EVENTS.find((e) => e.id === ph.event)!;
     body = (
       <section className="panel run-panel">
-        <h2>🔮 {ev.title}</h2>
+        <h2><Icon name="orb" /> {ev.title}</h2>
         <p>{ev.text}</p>
         <div className="choices column">
           {ev.choices.map((c, i) => (
@@ -428,7 +429,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
   } else if (ph.kind === "harbor") {
     body = (
       <section className="panel run-panel">
-        <h2>⚓ Hafen</h2>
+        <h2><Icon name="anchor" /> Hafen</h2>
         <p>Ein sicherer Hafen. Deine Mannschaft kann sich ausruhen oder das Schiff ausbessern.</p>
         <div className="choices column">
           <button type="button" className="choice" onClick={() => set(harbor(r, "heal"))} disabled={r.hp >= r.maxHp}>
@@ -446,9 +447,9 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     const can = (price: number) => r.drachmen >= price;
     body = (
       <section className="panel run-panel wide">
-        <h2>🪙 Markt</h2>
+        <h2><Icon name="coin" /> Markt</h2>
         {msg}
-        <p className="muted">Hier gibst du deine Drachmen aus. Du hast {r.drachmen} 🪙.</p>
+        <p className="muted">Hier gibst du deine Drachmen aus. Du hast {r.drachmen} <Icon name="coin" />.</p>
         <div className="reward-grid">
           {ph.cards.map((o) => (
             <div key={o.id} className={`reward-item ${o.sold ? "sold" : ""}`}>
@@ -459,7 +460,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
                 disabled={o.sold || !can(o.price)}
                 onClick={() => set(marketBuy(r, { card: o.id }))}
               >
-                {o.sold ? "Verkauft" : `Kaufen · ${o.price} 🪙`}
+                {o.sold ? "Verkauft" : <>Kaufen · {o.price} <Icon name="coin" /></>}
               </button>
             </div>
           ))}
@@ -473,7 +474,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
               onClick={() => set(marketBuy(r, { artifact: true }))}
             >
               <strong>
-                {ARTIFACT_BY_ID[ph.artifact.id].icon} {ARTIFACT_BY_ID[ph.artifact.id].name} · {ph.artifact.sold ? "verkauft" : `${ph.artifact.price} 🪙`}
+                <Icon name={ARTIFACT_BY_ID[ph.artifact.id].icon} /> {ARTIFACT_BY_ID[ph.artifact.id].name} · {ph.artifact.sold ? "verkauft" : <>{ph.artifact.price} <Icon name="coin" /></>}
               </strong>
               <small>{ARTIFACT_BY_ID[ph.artifact.id].text}</small>
             </button>
@@ -486,7 +487,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
               onClick={() => set(marketBuy(r, { item: true }))}
             >
               <strong>
-                {ITEM_BY_ID[ph.item.id].icon} {ITEM_BY_ID[ph.item.id].name} · {ph.item.sold ? "verkauft" : `${ph.item.price} 🪙`}
+                <Icon name={ITEM_BY_ID[ph.item.id].icon} /> {ITEM_BY_ID[ph.item.id].name} · {ph.item.sold ? "verkauft" : <>{ph.item.price} <Icon name="coin" /></>}
               </strong>
               <small>
                 {ITEM_BY_ID[ph.item.id].text} Einmal im Kampf einsetzbar.
@@ -500,7 +501,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             disabled={!can(PRICES.remove) || r.deck.length <= 2}
             onClick={() => set(marketBuy(r, { remove: true }))}
           >
-            <strong>🏛️ Eine Karte entfernen · {PRICES.remove} 🪙</strong>
+            <strong><Icon name="temple" /> Eine Karte entfernen · {PRICES.remove} <Icon name="coin" /></strong>
             <small>Ein schlankeres Deck zieht öfter deine besten Karten.</small>
           </button>
           <button
@@ -509,7 +510,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             disabled={!!ph.forged || !can(Math.min(...r.deck.map((id) => forgePrice(r, id))))}
             onClick={() => set(marketBuy(r, { forge: true }))}
           >
-            <strong>🔨 Eine Karte verbessern · ab {Math.min(...r.deck.map((id) => forgePrice(r, id)))} 🪙</strong>
+            <strong><Icon name="hammer" /> Eine Karte verbessern · ab {Math.min(...r.deck.map((id) => forgePrice(r, id)))} <Icon name="coin" /></strong>
             <small>{ph.forged ? "Der Schmied hat heute schon gearbeitet." : "+10 auf einen Wert oder 1 Ambrosia weniger Kosten. Starke Karten kosten mehr."}</small>
           </button>
           <button
@@ -518,7 +519,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             disabled={ph.healed || r.hp >= r.maxHp || !can(PRICES.heal)}
             onClick={() => set(marketBuy(r, { heal: true }))}
           >
-            <strong>❤️ +3 Leben · {PRICES.heal} 🪙</strong>
+            <strong><Icon name="heart" /> +3 Leben · {PRICES.heal} <Icon name="coin" /></strong>
             <small>{ph.healed ? "Heute schon gekauft." : `${r.hp} → ${Math.min(r.maxHp, r.hp + 3)}`}</small>
           </button>
         </div>
@@ -531,9 +532,9 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     const cards = (ph.cards ?? r.deck).filter((id) => ph.purpose !== "remove" || id !== r.hero);
     const title =
       ph.purpose === "upgrade"
-        ? "🔨 Schmiede des Hephaistos: Welche Karte verbessern?"
+        ? <><Icon name="hammer" /> Schmiede des Hephaistos: Welche Karte verbessern?</>
         : ph.purpose === "remove"
-          ? "🏛️ Tempel: Welche Karte opferst du den Göttern?"
+          ? <><Icon name="temple" /> Tempel: Welche Karte opferst du den Göttern?</>
           : "Welche gewöhnliche Karte opferst du Poseidon?";
     body = (
       <section className="panel run-panel wide">
@@ -545,7 +546,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             ph.priced ? (
               <div key={id} className="priced-tile">
                 <Tile r={r} id={id} onClick={r.drachmen >= forgePrice(r, id) ? () => set(pickCard(r, id)) : undefined} />
-                <span className={r.drachmen >= forgePrice(r, id) ? "price-tag" : "price-tag poor"}>🪙 {forgePrice(r, id)}</span>
+                <span className={r.drachmen >= forgePrice(r, id) ? "price-tag" : "price-tag poor"}><Icon name="coin" /> {forgePrice(r, id)}</span>
               </div>
             ) : (
               <Tile key={id} r={r} id={id} onClick={() => set(pickCard(r, id))} />
@@ -561,7 +562,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
     const c = modded(r, ph.card);
     body = (
       <section className="panel run-panel">
-        <h2>🔨 {c.name} schmieden{ph.price ? ` · ${ph.price} 🪙` : ""}</h2>
+        <h2><Icon name="hammer" /> {c.name} schmieden{ph.price ? <> · {ph.price} <Icon name="coin" /></> : ""}</h2>
         <div className="choices column">
           {STAT_KEYS.map((k) => (
             <button key={k} type="button" className="choice" onClick={() => set(applyUpgrade(r, { stat: k }))}>
@@ -575,7 +576,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           ))}
           {r.mods[ph.card]?.variant === "worn" && (
             <button type="button" className="choice" onClick={() => set(applyUpgrade(r, { polish: true }))}>
-              <strong>✨ Aufpolieren</strong>
+              <strong><Icon name="sparkle" /> Aufpolieren</strong>
               <small>Die Abnutzung verschwindet, alle Werte sind wieder wie bei der Originalkarte.</small>
             </button>
           )}
@@ -585,7 +586,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
             onClick={() => set(applyUpgrade(r, { cost: true }))}
             disabled={!canCheapen(r, ph.card)}
           >
-            <strong>💧 Kosten −1</strong>
+            <strong><Icon name="drop" /> Kosten −1</strong>
             <small>
               {costIn(r, ph.card)} → {Math.max(1, costIn(r, ph.card) - 1)} Ambrosia
             </small>
@@ -595,7 +596,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           ← Andere Karte wählen
         </button>
         <button type="button" className="link" onClick={() => set(cancelUpgrade(r))}>
-          Abbrechen{ph.refund ? ` (${ph.refund} 🪙 zurück)` : ""}
+          Abbrechen{ph.refund ? <> ({ph.refund} <Icon name="coin" /> zurück)</> : ""}
         </button>
       </section>
     );
