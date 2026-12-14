@@ -31,19 +31,6 @@ const FOE: Who = 1;
 const art = (slug: string) => `${import.meta.env.BASE_URL}cards/${slug}.webp`;
 /** Freigestellte Figuren (ohne Kartenrahmen), mit Idle- und Kampf-Animationen. */
 const FREI = new Set(["herakles", "minotauros"]);
-const FREI_LAYER: Record<string, string[]> = { herakles: ["head", "club", "capeR", "capeL"], minotauros: ["head", "capeR", "hoof"] };
-/** Freigestellte Figur mit einzeln bewegten Teilen (Kopf, Waffe, Umhang, Huf). */
-function FreiFigur({ slug }: { slug: string }) {
-  const src = freiArt(slug);
-  return (
-    <span className={`bl-fig fz-${slug}`} aria-hidden="true">
-      <img src={src} alt="" draggable={false} />
-      {FREI_LAYER[slug]?.map((l) => (
-        <img key={l} className={`lay ${l}`} src={src} alt="" draggable={false} />
-      ))}
-    </span>
-  );
-}
 const freiArt = (slug: string) => `${import.meta.env.BASE_URL}figuren/${slug}.webp`;
 const arenaArt = (id: string) => `${import.meta.env.BASE_URL}arenas/${id}.webp`;
 const stars = (n: number) => "★".repeat(n);
@@ -158,7 +145,7 @@ function Token({
           </div>
           <div className={`bl-pawn ${FREI.has(c.slug) ? "free" : ""}`} style={FREI.has(c.slug) ? ({ "--ph": `${(i * 0.7) % 2.4}s` } as React.CSSProperties) : undefined}>
             {FREI.has(c.slug) && <span className="bl-ground" />}
-            {FREI.has(c.slug) ? <FreiFigur slug={c.slug} /> : <img src={art(c.slug)} alt="" draggable={false} />}
+            <img src={FREI.has(c.slug) ? freiArt(c.slug) : art(c.slug)} alt="" draggable={false} />
             <span className="bl-role">{roleIcon(c)}</span>
             {f.role !== "support" && <span className="bl-atkb"><Icon name="swords" /> {f.atk}</span>}
             <span className="bl-white" />
@@ -194,7 +181,7 @@ function GhostTok({ g }: { g: Ghost }) {
     <div className={`bl-tok dying ${g.who === ME ? "mine" : "foe"}`} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
       <div className="bl-flag" />
       <div className={`bl-pawn ${FREI.has(g.slug) ? "free" : ""}`}>
-        {FREI.has(g.slug) ? <FreiFigur slug={g.slug} /> : <img src={art(g.slug)} alt="" draggable={false} />}
+        <img src={FREI.has(g.slug) ? freiArt(g.slug) : art(g.slug)} alt="" draggable={false} />
       </div>
       <div className="bl-plate">{g.name}</div>
     </div>
