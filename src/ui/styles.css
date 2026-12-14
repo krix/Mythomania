@@ -1132,7 +1132,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bl-center { position: absolute; left: 25%; right: 25%; bottom: 2px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; text-align: center; font-size: 0.78rem; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
 .bl-center .choice { pointer-events: auto; padding: 6px 12px; font-size: 0.85rem; }
 .bl-hint { color: #f7dd92; }
-.bl-bottom { left: 0; right: 0; bottom: 0; height: var(--strip); z-index: 5; background: rgba(12, 8, 20, 0.72); border-top: 1px solid rgba(232, 192, 101, 0.35); pointer-events: none; }
+.bl-bottom { left: 0; right: 0; bottom: 0; height: var(--strip); z-index: 5; pointer-events: none; }
 .bl-bottom > * { pointer-events: auto; }
 .bl-amb { position: absolute; left: var(--padl); top: 6px; z-index: 3; display: flex; align-items: baseline; gap: 3px; padding: 4px 10px; border-radius: 12px; color: #0b2a3a; background: radial-gradient(circle at 35% 30%, #e6f9ff, #7fd8ff 60%, #2a8fbf); border: 2px solid #bfeaff; width: 76px; justify-content: center; line-height: 1; }
 .bl-amb b { font-size: 1.5rem; }
