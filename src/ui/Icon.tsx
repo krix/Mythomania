@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
- * Eigene Symbole im Stil der Karten (Gold, Bronze, dunkle Kontur) statt Emojis.
- * Alle Icons liegen auf einem 24x24-Raster, tragen ihre Farben selbst und skalieren mit der Schrift (1em).
+ * Symbole als freigestellte FLUX-Bilder aus public/icons/ (siehe README dort). Sie skalieren mit der Schrift.
+ * Die SVG-Zeichnungen darunter sind der Ersatz für Namen ohne Bilddatei.
  */
 const K = "#2b1608"; // Kontur
 const OUT = { stroke: K, strokeWidth: 1.1, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -427,8 +427,20 @@ const ICONS: Record<string, ReactNode> = {
 
 export type IconName = keyof typeof ICONS | (string & {});
 
-/** Ein Symbol als Inline-SVG. Unbekannte Namen werden nicht gezeichnet. */
+/** Namen, zu denen ein Bild unter public/icons/<name>.webp liegt. */
+const RASTER = new Set(
+  "amphora anchor bell boat bow burst cards chain chest coin cunning dagger dizzy drop erde eye fame flask fleece gott hammer heal heart held himmel honey horn kreatur laurel lock magic meer monster note olive orb phone scroll skull sleep soundOff soundOn sparkle speed stop strength swords temple terror thread titan unterwelt wing".split(" "),
+);
+
+const src = (name: string) => `${import.meta.env.BASE_URL}icons/${name}.webp`;
+
+/** Ein Symbol als Bild, sonst als Inline-SVG. Unbekannte Namen werden nicht gezeichnet. */
 export function Icon({ name, className, title }: { name: string; className?: string; title?: string }) {
+  if (RASTER.has(name)) {
+    return (
+      <img className={`ico ico-img ${className ?? ""}`} src={src(name)} alt={title ?? ""} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} draggable={false} />
+    );
+  }
   const body = ICONS[name];
   if (!body) return null;
   return (
@@ -438,11 +450,34 @@ export function Icon({ name, className, title }: { name: string; className?: str
   );
 }
 
-/** Zerstörung einer Figur: das Scherben-Symbol, größer und animiert. */
+/** Flugbahnen der Splitter: Ziel (dx, dy in em), Drehung, Verzögerung und Dauer in Sekunden. */
+const SHARDS = [
+  [0, -2.1, 160, 0.04, 0.62],
+  [1.55, -1.45, -200, 0.08, 0.7],
+  [2.05, 0.1, 240, 0.02, 0.56],
+  [1.35, 1.4, -150, 0.1, 0.68],
+  [-0.1, 1.8, 210, 0.05, 0.6],
+  [-1.5, 1.35, -230, 0.12, 0.66],
+  [-2.1, -0.15, 180, 0.03, 0.58],
+  [-1.4, -1.5, -170, 0.09, 0.71],
+] as const;
+
+/** Zerstörung einer Figur: Lichtblitz, Schockring und wegfliegende Splitter. */
 export function ShatterFx() {
   return (
-    <span className="shatter-fx">
-      <Icon name="shatter" />
+    <span className="shatter-fx" aria-hidden="true">
+      <span className="shatter-ring" />
+      <img className="shatter-core" src={src("burst")} alt="" draggable={false} />
+      {SHARDS.map(([dx, dy, rot, delay, dur], i) => (
+        <img
+          key={i}
+          className="shatter-bit"
+          src={src("burst")}
+          alt=""
+          draggable={false}
+          style={{ "--dx": `${dx}em`, "--dy": `${dy}em`, "--rot": `${rot}deg`, animationDelay: `${delay}s`, animationDuration: `${dur}s` } as CSSProperties}
+        />
+      ))}
     </span>
   );
 }
