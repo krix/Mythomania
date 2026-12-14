@@ -458,6 +458,7 @@ export function BattleScreen({
     async (who: Who) => {
       setBusy(true);
       setAiming(null);
+      setPicked(null);
       let cur = sRef.current;
       for (const i of attackers(cur, who)) {
         if (!alive.current || cur.phase !== "play") break;
@@ -628,20 +629,11 @@ export function BattleScreen({
     clearTimeout(d.timer);
     if (d.long) return;
     if (!d.moved) {
-      // Antippen: Karte komplett zeigen; nochmal antippen spielt sie
-      setDrag(null);
+            setDrag(null);
       sfx("tap");
-      if (picked === d.index && myTurn) {
-        if (cardOf(mine, mine.hand[d.index]).type === "kaempfer") {
-          const err = canPlay(s, ME, d.index);
-          if (err) setHint(err);
-          else cast(d.index);
-        } else startAim(d.index);
-        setPicked(null);
-      } else {
-        setPicked(d.index);
-        setHint(null);
-      }
+      // Erster Klick zeigt die Karte komplett, zweiter legt sie zurück
+      setPicked(picked === d.index ? null : d.index);
+      setHint(null);
       return;
     }
     if (!myTurn) {
@@ -762,7 +754,7 @@ export function BattleScreen({
           </div>
         )}
         <div className="bl-center" aria-live="polite">
-          {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Karte antippen, nochmal tippen oder aufs Feld ziehen. Halten: mehr Infos.</span>}
+          {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
         </div>
         {castFx && (
           <div key={castFx.key} className={`bl-cast t-${castFx.type} ${castFx.who === ME ? "mine" : "foe"}`}>
