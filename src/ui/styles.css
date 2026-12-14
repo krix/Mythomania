@@ -1185,44 +1185,20 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 @keyframes shatterBurst { 0% { transform: scale(0.3) rotate(-25deg); opacity: 0; } 40% { transform: scale(1.35) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0.95; } }
 @media (prefers-reduced-motion: reduce) { .shatter-fx .ico { animation: none; } }
 
-/* FREI-START Freistehende Figuren: ohne Kartenrahmen, lebendiger Stand (Atmen, Wiegen, Teilbewegungen), Schlag beim Angriff */
+/* Freistehende Figuren (Experiment): ohne Kartenrahmen, atmen im Stand, Schlag beim Angriff */
 .bl-pawn.free { border: 0; background: none; box-shadow: none; width: 34cqh; height: 44cqh; margin-top: -4cqh; flex-shrink: 0; }
 .bl-tok.foe .bl-pawn.free, .bl-tok.hl .bl-pawn.free { border: 0; box-shadow: none; }
+.bl-pawn.free img { object-fit: contain; object-position: bottom; border-radius: 0; transform-origin: 50% 100%; animation: bl-breathe 2.4s ease-in-out infinite; animation-delay: var(--ph, 0s); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
 .bl-pawn.free .bl-ground { position: absolute; left: 6%; right: 6%; bottom: -1.5cqh; height: 6cqh; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%); }
 .bl-pawn.free .bl-white { display: none; }
-.bl-fig { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; height: 100%; aspect-ratio: var(--ar); transform-origin: 50% 100%; animation: bl-idle 7.2s ease-in-out infinite; animation-delay: var(--ph, 0s); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); pointer-events: none; }
-.bl-fig img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 0; object-fit: fill; pointer-events: none; }
-.bl-fig .lay { animation-duration: 7.2s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-delay: var(--ph, 0s); }
-.fz-herakles { --ar: 0.519; }
-.fz-minotauros { --ar: 0.458; }
-.fz-herakles .head { clip-path: inset(0 22% 77% 26%); transform-origin: 52% 22%; animation-name: fz-look; }
-.fz-herakles .club { clip-path: inset(52% 52% 23% 8%); transform-origin: 46% 55%; animation-name: fz-club; }
-.fz-herakles .capeR { clip-path: inset(40% 0 18% 82%); transform-origin: 85% 40%; animation-name: fz-flutter; }
-.fz-herakles .capeL { clip-path: inset(58% 50% 18% 36%); transform-origin: 44% 58%; animation-name: fz-flutter; animation-delay: calc(var(--ph, 0s) - 0.7s); }
-.fz-minotauros .head { clip-path: inset(6% 30% 70% 10%); transform-origin: 40% 26%; animation-name: fz-snort; }
-.fz-minotauros .capeR { clip-path: inset(29% 22% 15% 60%); transform-origin: 62% 29%; animation-name: fz-flutter; }
-.fz-minotauros .hoof { clip-path: inset(86% 70% 0 6%); transform-origin: 30% 100%; animation-name: fz-paw; }
-.bl-tok.sleepy .bl-fig, .bl-tok.sleepy .bl-fig .lay { animation-play-state: paused; }
-.bl-tok.sleepy .bl-fig { filter: grayscale(0.55) brightness(0.8) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
-.bl-tok.hl .bl-fig { filter: drop-shadow(0 0 6px #ff7b6b) drop-shadow(0 0 12px rgba(255, 123, 107, 0.9)); }
-.bl-tok.hit .bl-fig { animation: bl-free-hit 0.38s ease-out; }
-.bl-tok.wind .bl-fig { animation: bl-free-wind 0.2s ease-out forwards; }
-.bl-tok.go .bl-fig { animation: bl-free-strike 0.18s ease-in forwards; }
-/* Stand: Atmen und leichtes Wiegen, dazu kurze Gewichtsverlagerung */
-@keyframes bl-idle { 0%, 100% { transform: scale(1, 1) rotate(0); } 12% { transform: scale(1.012, 1.03) rotate(0.5deg); } 25% { transform: scale(1, 1) rotate(0.7deg); } 37% { transform: scale(1.012, 1.03) rotate(0); } 50% { transform: scale(1, 1) rotate(-0.6deg); } 62% { transform: scale(1.012, 1.03) rotate(-0.4deg); } 75% { transform: scale(1, 1) rotate(0); } 87% { transform: scale(1.01, 1.025) rotate(0.3deg); } }
-/* Blick zur Seite, Nicken */
-@keyframes fz-look { 0%, 28%, 100% { transform: none; } 34%, 46% { transform: rotate(-5deg) translateX(-2%); } 54%, 60% { transform: rotate(4deg) translateX(2%); } 68% { transform: rotate(0) translateY(1.5%); } 74% { transform: none; } }
-/* Keule: kurzes Wippen in der Hand */
-@keyframes fz-club { 0%, 40%, 100% { transform: none; } 48% { transform: rotate(-7deg); } 56% { transform: rotate(5deg); } 64% { transform: rotate(-3deg); } 72% { transform: none; } }
-/* Fell und Umhang flattern leicht im Wind */
-@keyframes fz-flutter { 0%, 100% { transform: skewX(0) rotate(0); } 20% { transform: skewX(-2.5deg) rotate(1.4deg); } 45% { transform: skewX(1.8deg) rotate(-1deg); } 70% { transform: skewX(-1.6deg) rotate(1deg); } }
-/* Schnauben: Kopf ruckt nach unten, dann hoch */
-@keyframes fz-snort { 0%, 30%, 100% { transform: none; } 36% { transform: rotate(5deg) translateY(2.2%) scale(1.02); } 42% { transform: rotate(-3deg) translateY(-0.8%); } 48% { transform: rotate(5deg) translateY(2%); } 56% { transform: none; } }
-/* Hufscharren */
-@keyframes fz-paw { 0%, 44%, 100% { transform: none; } 50% { transform: translateY(-4%) rotate(-9deg); } 56% { transform: none; } 62% { transform: translateY(-4%) rotate(-9deg); } 68% { transform: none; } 74% { transform: translateY(-3%) rotate(-7deg); } 80% { transform: none; } }
+.bl-tok.sleepy .bl-pawn.free img { animation-play-state: paused; filter: grayscale(0.55) brightness(0.8) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+.bl-tok.hl .bl-pawn.free img { filter: drop-shadow(0 0 6px #ff7b6b) drop-shadow(0 0 12px rgba(255, 123, 107, 0.9)); }
+.bl-tok.hit .bl-pawn.free img { animation: bl-free-hit 0.38s ease-out; }
+.bl-tok.wind .bl-pawn.free img { animation: bl-free-wind 0.2s ease-out forwards; }
+.bl-tok.go .bl-pawn.free img { animation: bl-free-strike 0.18s ease-in forwards; }
+@keyframes bl-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.035); } }
 @keyframes bl-free-wind { to { transform: rotate(-9deg) scale(0.96, 1.03); } }
 @keyframes bl-free-strike { to { transform: rotate(10deg) scale(1.12); } }
 @keyframes bl-free-hit { 0% { filter: brightness(3) saturate(0); transform: scale(1.08) rotate(-4deg); } 40% { filter: brightness(1.4); transform: scale(0.94) rotate(3deg); } 100% { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); transform: none; } }
-@media (prefers-reduced-motion: reduce) { .bl-fig, .bl-fig .lay { animation: none; } }
-/* FREI-ENDE */
+@media (prefers-reduced-motion: reduce) { .bl-pawn.free img { animation: none; } }
 .bl-tok .bl-plate { flex-shrink: 0; }
