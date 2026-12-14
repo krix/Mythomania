@@ -240,6 +240,7 @@ export function BattleScreen({
   const [hint, setHint] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ id: string; who: Who; index?: number } | null>(null);
   const [aiming, setAiming] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const [lines, setLines] = useState<string[]>([]);
   const [lunge, setLunge] = useState<{ who: Who; slot: number; to: { x: number; y: number }; ranged: boolean; phase: "wind" | "go" | "aim" } | null>(null);
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
@@ -540,6 +541,7 @@ export function BattleScreen({
     }
     setAiming(null);
     setDetail(null);
+    setPicked(null);
   }
 
   /** Zielkarte: erst aufs Feld, dann das Ziel antippen. Ohne Ziel auf dem Feld trifft sie den Helden. */
@@ -582,34 +584,60 @@ export function BattleScreen({
   }
 
   // Ziehen per Zeiger (Maus und Finger)
-  const dragRef = useRef<{ index: number; sx: number; sy: number; moved: boolean; pid: number } | null>(null);
+  const dragRef = useRef<{ index: number; sx: number; sy: number; moved: boolean; pid: number; long: boolean; timer: number } | null>(null);
   function onCardDown(e: React.PointerEvent, index: number) {
-    if (!myTurn) {
-      setDetail({ id: mine.hand[index], who: ME, index });
-      return;
-    }
-    dragRef.current = { index, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
+    const d = { index, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, long: false, timer: 0 };
+    // Gedrückt halten: erweiterte Infos
+    d.timer = window.setTimeout(() => {
+      if (dragRef.current === d && !d.moved) {
+        d.long = true;
+        setPicked(index);
+        setDetail({ id: mine.hand[index], who: ME, index });
+      }
+    }, 450);
+    dragRef.current = d;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onCardMove(e: React.PointerEvent) {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d || d.long) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 10) return;
     d.moved = true;
+    clearTimeout(d.timer);
+    if (!myTurn) return;
+    setPicked(d.index);
     setDrag({ index: d.index, x: e.clientX, y: e.clientY, over: readDrop(e.clientX, e.clientY) });
   }
   function onCardUp(e: React.PointerEvent) {
     const d = dragRef.current;
     dragRef.current = null;
     if (!d) return;
+    clearTimeout(d.timer);
+    if (d.long) return;
     if (!d.moved) {
+      // Antippen: Karte komplett zeigen; nochmal antippen spielt sie
       setDrag(null);
       sfx("tap");
-      setDetail({ id: mine.hand[d.index], who: ME, index: d.index });
+      if (picked === d.index && myTurn) {
+        if (cardOf(mine, mine.hand[d.index]).type === "kaempfer") {
+          const err = canPlay(s, ME, d.index);
+          if (err) setHint(err);
+          else cast(d.index);
+        } else startAim(d.index);
+        setPicked(null);
+      } else {
+        setPicked(d.index);
+        setHint(null);
+      }
+      return;
+    }
+    if (!myTurn) {
+      setDrag(null);
       return;
     }
     const drop = readDrop(e.clientX, e.clientY);
     setDrag(null);
+    setPicked(null);
     const err = canPlay(s, ME, d.index);
     if (err) {
       setHint(err);
@@ -621,6 +649,7 @@ export function BattleScreen({
     else if (r.msg) setHint(r.msg);
   }
   function onCardCancel() {
+    if (dragRef.current) clearTimeout(dragRef.current.timer);
     dragRef.current = null;
     setDrag(null);
   }
@@ -679,7 +708,7 @@ export function BattleScreen({
         />
       </div>
 
-      <div ref={fieldRef} className={`bl-field ${fieldGlow ? "glow" : ""}`} data-drop="field">
+      <div ref={fieldRef} className={`bl-field ${fieldGlow ? "glow" : ""}`} data-drop="field" onClick={() => setPicked(null)}>
         <div className="bl-road" data-drop="mside" />
         {([ME, FOE] as Who[]).flatMap((who) =>
           Array.from({ length: SLOTS }, (_, i) => {
@@ -720,7 +749,7 @@ export function BattleScreen({
           </div>
         )}
         <div className="bl-center" aria-live="polite">
-          {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
+          {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Karte antippen, nochmal tippen oder aufs Feld ziehen. Halten: mehr Infos.</span>}
         </div>
         {castFx && (
           <div key={castFx.key} className={`bl-cast t-${castFx.type} ${castFx.who === ME ? "mine" : "foe"}`}>
@@ -733,11 +762,14 @@ export function BattleScreen({
       </div>
 
       <div className="bl-bottom">
+        <div className="bl-charge" aria-hidden="true">
+          {Array.from({ length: AMBROSIA_MAX }, (_, i) => (
+            <i key={i} className={i < mine.ambrosia ? "on" : ""} />
+          ))}
+        </div>
         <div className="bl-amb" aria-label={`Ambrosia ${mine.ambrosia} von ${AMBROSIA_MAX}`}>
-          <div className="bl-amb-n">
-            <b>{mine.ambrosia}</b>
-            <small>MAX {AMBROSIA_MAX}</small>
-          </div>
+          <b>{mine.ambrosia}</b>
+          <small>/ {AMBROSIA_MAX}</small>
           <small className="bl-cnt">
             Deck {mine.deck.length} · Hand {mine.hand.length}/{HAND_MAX}
           </small>
@@ -749,11 +781,12 @@ export function BattleScreen({
             return (
               <div
                 key={`${id}-${i}`}
-                className={`bl-card t-${c.type} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""}`}
+                className={`bl-card t-${c.type} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""}`}
                 onPointerDown={(e) => onCardDown(e, i)}
                 onPointerMove={onCardMove}
                 onPointerUp={onCardUp}
                 onPointerCancel={onCardCancel}
+                onContextMenu={(e) => e.preventDefault()}
                 role="button"
                 tabIndex={0}
                 aria-label={`${c.name}, ${c.cost} Ambrosia`}
@@ -771,11 +804,6 @@ export function BattleScreen({
         <button type="button" className="primary bl-end" onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
           {myTurn ? "Zug beenden" : s.phase === "over" ? "Vorbei" : busy ? "Kampf …" : "Gegner …"}
         </button>
-        <div className="bl-charge" aria-hidden="true">
-          {Array.from({ length: AMBROSIA_MAX }, (_, i) => (
-            <i key={i} className={i < mine.ambrosia ? "on" : ""} />
-          ))}
-        </div>
       </div>
 
       {drag && dragCard &&
