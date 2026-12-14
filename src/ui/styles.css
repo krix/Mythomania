@@ -179,7 +179,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .stat-label { font-size: 1rem; }
 .stat-icon {
   display: inline-flex; width: 28px; height: 28px; border-radius: 50%; align-items: center; justify-content: center;
-  font-size: 15px; background: var(--cls); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  font-size: 18px; background: #2a1640; box-shadow: inset 0 0 0 2px var(--cls);
 }
 .stat-value {
   font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: center;
@@ -241,7 +241,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .card-art-name { font-size: 0.9rem; }
   .card-stats { padding: 4px; gap: 3px; border-radius: 7px; }
   .stat { grid-template-columns: 22px 1fr auto; min-height: 38px; padding: 3px 5px; gap: 5px; }
-  .stat-icon { width: 22px; height: 22px; font-size: 12px; }
+  .stat-icon { width: 22px; height: 22px; font-size: 14px; }
   .stat-label { font-size: 0.85rem; }
   .stat-value { font-size: 1rem; min-width: 2.1em; padding: 1px 5px; }
   .card-foot { font-size: 0.7rem; padding: 0 4px; }
@@ -1181,7 +1181,22 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 
 /* Eigene Symbole (Icon.tsx) statt Emojis */
 .ico { display: inline-block; width: 1.12em; height: 1.12em; vertical-align: -0.15em; flex: none; overflow: visible; }
-.shatter-fx .ico { width: 1.15em; height: 1.15em; filter: drop-shadow(0 0 6px rgba(255, 220, 130, 0.9)); animation: shatterBurst 0.55s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
-@keyframes shatterBurst { 0% { transform: scale(0.3) rotate(-25deg); opacity: 0; } 40% { transform: scale(1.35) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0.95; } }
-@media (prefers-reduced-motion: reduce) { .shatter-fx .ico { animation: none; } }
+/* Bild-Symbole. Doppelte Klasse, damit Kartenbild-Regeln wie ".bl-card img" sie nicht aufziehen. */
+img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; object-fit: contain; object-position: center; vertical-align: -0.2em; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Besiegte Figur: nur transform und opacity animieren (iOS). */
+.bl-float.dead { animation: none; transform: translate(-50%, -20%); text-shadow: none; }
+.shatter-fx { position: relative; display: block; width: 2.4em; height: 2.4em; overflow: visible; }
+.shatter-core, .shatter-ring, .shatter-bit { position: absolute; pointer-events: none; user-select: none; }
+.shatter-core { inset: 0; width: 100%; height: 100%; animation: shatterCore 0.7s cubic-bezier(0.15, 0.75, 0.35, 1) both; }
+.shatter-ring { inset: 0; border: 2px solid #ffd97a; border-radius: 50%; animation: shatterRing 0.6s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+.shatter-bit { left: 50%; top: 50%; width: 0.66em; height: 0.66em; margin: -0.33em 0 0 -0.33em; animation: shatterBit 0.65s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes shatterCore { 0% { transform: scale(0.2) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { transform: scale(1.5) rotate(18deg); opacity: 0; } }
+@keyframes shatterRing { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes shatterBit { 0% { transform: translate(0, 0) scale(1.4) rotate(0); opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.4) rotate(var(--rot)); opacity: 0; } }
+@keyframes shatterFade { 0% { opacity: 0; } 25%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .shatter-core { animation: shatterFade 0.9s linear both; }
+  .shatter-ring, .shatter-bit { display: none; }
+}
 
