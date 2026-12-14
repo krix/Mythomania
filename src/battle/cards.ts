@@ -30,25 +30,25 @@ export const TYPE_LABEL: Record<BType, string> = {
   verteidigung: "Verteidigung",
   spezial: "Spezial",
 };
-export const TYPE_ICON: Record<BType, string> = { kaempfer: "🗡️", angriff: "⚡", verteidigung: "🛡️", spezial: "✨" };
+export const TYPE_ICON: Record<BType, string> = { kaempfer: "dagger", angriff: "gott", verteidigung: "held", spezial: "sparkle" };
 
 export const ROLE_LABEL: Record<Role, { icon: string; name: string; text: string }> = {
-  nah: { icon: "⚔️", name: "Nahkämpfer", text: "Greift die Figur gegenüber an und steckt dabei Gegenschaden ein." },
-  fern: { icon: "🏹", name: "Fernkämpfer", text: "Greift die schwächste gegnerische Figur an, ohne Gegenschaden. Ignoriert Spott." },
-  support: { icon: "💚", name: "Unterstützer", text: "Greift nicht an, hilft aber deinen Figuren." },
+  nah: { icon: "swords", name: "Nahkämpfer", text: "Greift die Figur gegenüber an und steckt dabei Gegenschaden ein." },
+  fern: { icon: "bow", name: "Fernkämpfer", text: "Greift die schwächste gegnerische Figur an, ohne Gegenschaden. Ignoriert Spott." },
+  support: { icon: "heal", name: "Unterstützer", text: "Greift nicht an, hilft aber deinen Figuren." },
 };
 
 export const TRAIT_LABEL: Record<Trait, { icon: string; name: string; text: string }> = {
-  aura: { icon: "✨", name: "Heilende Aura", text: "Heilt zu Beginn deines Zuges alle deine Figuren um 2 und deinen Helden um 1." },
-  rally: { icon: "📯", name: "Schlachtruf", text: "Beim Rufen: alle deine anderen Figuren erhalten dauerhaft +1 Angriff." },
-  haste: { icon: "💨", name: "Sturm", text: "Greift schon in dem Zug an, in dem sie erscheint." },
-  taunt: { icon: "🛑", name: "Spott", text: "Gegner müssen zuerst diese Figur angreifen." },
-  poison: { icon: "☠️", name: "Gift", text: "Vergiftet getroffene Figuren: 2 Schaden zu Beginn ihrer nächsten 2 Züge." },
-  regen: { icon: "🌿", name: "Regeneration", text: "Heilt sich zu Beginn deines Zuges um 2." },
-  rebirth: { icon: "🔥", name: "Wiedergeburt", text: "Kehrt einmal mit 2 Leben zurück, wenn sie besiegt wird." },
-  draw: { icon: "📜", name: "Weitsicht", text: "Beim Ausspielen: ziehe 1 Karte." },
-  stunRandom: { icon: "💫", name: "Versteinern", text: "Beim Ausspielen: eine zufällige gegnerische Figur setzt ihren nächsten Angriff aus." },
-  healer: { icon: "💚", name: "Heiler", text: "Heilt deinen Helden zu Beginn deines Zuges um 1." },
+  aura: { icon: "sparkle", name: "Heilende Aura", text: "Heilt zu Beginn deines Zuges alle deine Figuren um 2 und deinen Helden um 1." },
+  rally: { icon: "horn", name: "Schlachtruf", text: "Beim Rufen: alle deine anderen Figuren erhalten dauerhaft +1 Angriff." },
+  haste: { icon: "speed", name: "Sturm", text: "Greift schon in dem Zug an, in dem sie erscheint." },
+  taunt: { icon: "stop", name: "Spott", text: "Gegner müssen zuerst diese Figur angreifen." },
+  poison: { icon: "skull", name: "Gift", text: "Vergiftet getroffene Figuren: 2 Schaden zu Beginn ihrer nächsten 2 Züge." },
+  regen: { icon: "erde", name: "Regeneration", text: "Heilt sich zu Beginn deines Zuges um 2." },
+  rebirth: { icon: "unterwelt", name: "Wiedergeburt", text: "Kehrt einmal mit 2 Leben zurück, wenn sie besiegt wird." },
+  draw: { icon: "scroll", name: "Weitsicht", text: "Beim Ausspielen: ziehe 1 Karte." },
+  stunRandom: { icon: "dizzy", name: "Versteinern", text: "Beim Ausspielen: eine zufällige gegnerische Figur setzt ihren nächsten Angriff aus." },
+  healer: { icon: "heal", name: "Heiler", text: "Heilt deinen Helden zu Beginn deines Zuges um 1." },
 };
 
 const K = (id: string, role: Role, cost: number, atk: number, hp: number, traits: Trait[] = []): BCard => ({ id, type: "kaempfer", role, cost, atk, hp, traits });

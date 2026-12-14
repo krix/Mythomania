@@ -3,6 +3,7 @@ import { ABILITIES, COST } from "../duel/data";
 import { CARDS, QUARTETS } from "../engine/cards";
 import { LEGENDS } from "../data/legends";
 import { CardView, CLASS_LABEL, RARITY_LABEL, REALM_ICON } from "./CardView";
+import { Icon } from "./Icon";
 
 interface Props {
   onExit: () => void;
@@ -37,7 +38,7 @@ export function CardsScreen({ onExit }: Props) {
                   <span className="hcard-cost">{COST[c.rarity]}</span>
                 </span>
                 <span className="lex-name">
-                  {c.name} <span aria-hidden="true">{REALM_ICON[c.realm]}</span>
+                  {c.name} <span aria-hidden="true"><Icon name={REALM_ICON[c.realm]} /></span>
                 </span>
                 <span className="lex-sub">
                   {CLASS_LABEL[c.class]} · {RARITY_LABEL[c.rarity]}

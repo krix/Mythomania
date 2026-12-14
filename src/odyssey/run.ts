@@ -14,27 +14,27 @@ export interface Artifact {
 }
 
 export const ARTIFACTS: Artifact[] = [
-  { id: "aigis", name: "Aigis", icon: "🛡️", text: "Die erste verlorene Arena jedes Kampfes kostet kein Leben." },
-  { id: "vlies", name: "Goldenes Vlies", icon: "🐏", text: "+1 Ambrosia in Runde 1." },
-  { id: "fluegelschuhe", name: "Flügelschuhe des Hermes", icon: "🪽", text: "Handgröße 6 statt 5." },
-  { id: "ariadne", name: "Ariadnefaden", icon: "🧶", text: "Du siehst immer die nächste Arena." },
-  { id: "bogen", name: "Bogen des Herakles", icon: "🏹", text: "Stärke-Arenen +5." },
-  { id: "eule", name: "Eule der Athene", icon: "🦉", text: "List-Arenen +5." },
-  { id: "krug", name: "Ambrosia-Krug", icon: "🏺", text: "+1 Leben nach jedem gewonnenen Kampf." },
-  { id: "kranz", name: "Siegeskranz", icon: "🌿", text: "+10 Drachmen nach jedem gewonnenen Kampf." },
+  { id: "aigis", name: "Aigis", icon: "held", text: "Die erste verlorene Arena jedes Kampfes kostet kein Leben." },
+  { id: "vlies", name: "Goldenes Vlies", icon: "fleece", text: "+1 Ambrosia in Runde 1." },
+  { id: "fluegelschuhe", name: "Flügelschuhe des Hermes", icon: "wing", text: "Handgröße 6 statt 5." },
+  { id: "ariadne", name: "Ariadnefaden", icon: "thread", text: "Du siehst immer die nächste Arena." },
+  { id: "bogen", name: "Bogen des Herakles", icon: "bow", text: "Stärke-Arenen +5." },
+  { id: "eule", name: "Eule der Athene", icon: "cunning", text: "List-Arenen +5." },
+  { id: "krug", name: "Ambrosia-Krug", icon: "amphora", text: "+1 Leben nach jedem gewonnenen Kampf." },
+  { id: "kranz", name: "Siegeskranz", icon: "laurel", text: "+10 Drachmen nach jedem gewonnenen Kampf." },
 ];
 export const ARTIFACT_BY_ID = Object.fromEntries(ARTIFACTS.map((a) => [a.id, a]));
 
 export type StationType = "kampf" | "orakel" | "schmiede" | "tempel" | "markt" | "hafen" | "boss";
 
 export const STATIONS: Record<StationType, { name: string; icon: string; text: string }> = {
-  kampf: { name: "Kampf", icon: "⚔️", text: "Heldenduell gegen ein Computer-Deck. Danach eine neue Karte." },
-  orakel: { name: "Orakel", icon: "🔮", text: "Ein Ereignis mit einer Entscheidung." },
-  schmiede: { name: "Schmiede des Hephaistos", icon: "🔨", text: "Eine Karte verbessern." },
-  tempel: { name: "Tempel", icon: "🏛️", text: "Eine Karte aus dem Deck entfernen." },
-  markt: { name: "Markt", icon: "🪙", text: "Karten, Artefakte und Heilung gegen Drachmen kaufen." },
-  hafen: { name: "Hafen", icon: "⚓", text: "3 Leben heilen oder eine Karte verbessern." },
-  boss: { name: "Boss", icon: "👁️", text: "Der Boss des Akts." },
+  kampf: { name: "Kampf", icon: "swords", text: "Heldenduell gegen ein Computer-Deck. Danach eine neue Karte." },
+  orakel: { name: "Orakel", icon: "orb", text: "Ein Ereignis mit einer Entscheidung." },
+  schmiede: { name: "Schmiede des Hephaistos", icon: "hammer", text: "Eine Karte verbessern." },
+  tempel: { name: "Tempel", icon: "temple", text: "Eine Karte aus dem Deck entfernen." },
+  markt: { name: "Markt", icon: "coin", text: "Karten, Artefakte und Heilung gegen Drachmen kaufen." },
+  hafen: { name: "Hafen", icon: "anchor", text: "3 Leben heilen oder eine Karte verbessern." },
+  boss: { name: "Boss", icon: "eye", text: "Der Boss des Akts." },
 };
 
 /** Mögliche Startkarten (Held/Heldin der Reise). Pro Lauf wird eine zufällig gezogen. */
@@ -56,10 +56,10 @@ export interface BossInfo {
   place: string;
 }
 export const BOSSES: Record<number, BossInfo> = {
-  1: { name: "Polyphem", icon: "👁️", text: "Boss: der Zyklop in seiner Höhle.", deck: BOSS_DECK, arena: "kyklopenhoehle", place: "Akt 1: Die Insel der Zyklopen" },
+  1: { name: "Polyphem", icon: "eye", text: "Boss: der Zyklop in seiner Höhle.", deck: BOSS_DECK, arena: "kyklopenhoehle", place: "Akt 1: Die Insel der Zyklopen" },
   2: {
     name: "Kirke",
-    icon: "🧪",
+    icon: "flask",
     text: "Boss: die Zauberin auf Aiaia.",
     deck: ["K1", "K2", "K3", "K4", "K5", "F3", "H3", "E1", "B1", "A4"],
     arena: "aiaia",

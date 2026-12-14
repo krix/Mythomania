@@ -24,13 +24,14 @@ import {
 import { Fx } from "./fx";
 import { SoundToggle } from "./SoundToggle";
 import { play as sfx } from "./sound";
+import { Icon, ShatterFx } from "./Icon";
 
 const ME: Who = 0;
 const FOE: Who = 1;
 const art = (slug: string) => `${import.meta.env.BASE_URL}cards/${slug}.webp`;
 const arenaArt = (id: string) => `${import.meta.env.BASE_URL}arenas/${id}.webp`;
 const stars = (n: number) => "★".repeat(n);
-const roleIcon = (c: Resolved) => (c.role ? ROLE_LABEL[c.role].icon : TYPE_ICON[c.type]);
+const roleIcon = (c: Resolved) => <Icon name={c.role ? ROLE_LABEL[c.role].icon : TYPE_ICON[c.type]} />;
 
 interface Float {
   id: number;
@@ -142,19 +143,19 @@ function Token({
           <div className="bl-pawn">
             <img src={art(c.slug)} alt="" draggable={false} />
             <span className="bl-role">{roleIcon(c)}</span>
-            {f.role !== "support" && <span className="bl-atkb">⚔ {f.atk}</span>}
+            {f.role !== "support" && <span className="bl-atkb"><Icon name="swords" /> {f.atk}</span>}
             <span className="bl-white" />
           </div>
           <div className="bl-plate">{c.name}</div>
           <div className="bl-status">
             {f.traits.slice(0, 2).map((t) => (
               <span key={t} title={TRAIT_LABEL[t].name}>
-                {TRAIT_LABEL[t].icon}
+                <Icon name={TRAIT_LABEL[t].icon} />
               </span>
             ))}
-            {f.stunned && <span>💫</span>}
-            {f.poison && <span>☠️</span>}
-            {!f.ready && <span>💤</span>}
+            {f.stunned && <span><Icon name="dizzy" /></span>}
+            {f.poison && <span><Icon name="skull" /></span>}
+            {!f.ready && <span><Icon name="sleep" /></span>}
           </div>
         </>
       ) : (
@@ -162,7 +163,7 @@ function Token({
       )}
       {mine_f.map((x) => (
         <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
-          {x.text}
+          {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
     </div>
@@ -194,15 +195,15 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
           <span style={{ width: `${pct}%` }} />
           <b>
             {Math.max(0, side.hp)}
-            {side.shield > 0 ? `  🛡 ${side.shield}` : ""}
-            {side.poison ? "  ☠️" : ""}
+            {side.shield > 0 ? <> <Icon name="held" /> {side.shield}</> : ""}
+            {side.poison ? <> <Icon name="skull" /></> : ""}
           </b>
         </span>
         <span className="bl-hero-name">{side.name}</span>
       </div>
       {mine_f.map((x) => (
         <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
-          {x.text}
+          {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
     </div>
@@ -372,7 +373,7 @@ export function BattleScreen({
       const n = now.figs.get(uid);
       const pt = figPt(o.who, o.slot);
       if (!n) {
-        add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "💥", kind: "dead", amt: 0 });
+        add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "", kind: "dead", amt: 0 });
         dead.push({ id: floatId.current++, who: o.who, slot: o.slot, slug: o.slug, name: o.name });
         if (pt && fx) {
           fx.flash(pt.x, pt.y, "#ffffff", 100, 0.35);
@@ -643,7 +644,7 @@ export function BattleScreen({
       <div className="bl-vigil" aria-hidden="true" />
       {!landscape && !forceRot && (
         <div className="bl-turn">
-          <div className="bl-phone">📱</div>
+          <div className="bl-phone"><Icon name="phone" /></div>
           <h3>Bitte dreh dein Handy</h3>
           <p>Die Götterschlacht wird im Querformat gespielt.</p>
           <button type="button" className="choice" onClick={() => setForceRot(true)}>
@@ -758,7 +759,7 @@ export function BattleScreen({
                 <span className="bl-roleb">{roleIcon(c)}</span>
                 <span className="bl-cname">{c.name}</span>
                 <span className="bl-clvl">Stufe {c.level}</span>
-                <span className="bl-cstats">{c.type === "kaempfer" ? (c.role === "support" ? `❤ ${c.hp}` : `⚔ ${c.atk}  ❤ ${c.hp}`) : c.title}</span>
+                <span className="bl-cstats">{c.type === "kaempfer" ? (c.role === "support" ? <><Icon name="heart" /> {c.hp}</> : <><Icon name="swords" /> {c.atk} <Icon name="heart" /> {c.hp}</>) : c.title}</span>
               </div>
             );
           })}
@@ -822,8 +823,8 @@ export function DetailCard({ id, level }: { id: string; level: number }) {
         {c.name} {level > 1 ? <i>{stars(level)}</i> : null}
       </h3>
       <p className="muted">
-        {c.role ? `${ROLE_LABEL[c.role].icon} ${ROLE_LABEL[c.role].name}` : `${TYPE_ICON[c.type]} ${TYPE_LABEL[c.type]}`} · {c.cost} Ambrosia
-        {c.type === "kaempfer" ? ` · ${c.role === "support" ? "" : `⚔ ${c.atk} `}❤ ${c.hp}` : ""}
+        {c.role ? <><Icon name={ROLE_LABEL[c.role].icon} /> {ROLE_LABEL[c.role].name}</> : <><Icon name={TYPE_ICON[c.type]} /> {TYPE_LABEL[c.type]}</>} · {c.cost} Ambrosia
+        {c.type === "kaempfer" ? <> · {c.role === "support" ? null : <><Icon name="swords" /> {c.atk} </>}<Icon name="heart" /> {c.hp}</> : ""}
       </p>
       <p>{describe(c)}</p>
     </div>

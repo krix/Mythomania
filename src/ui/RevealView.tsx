@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { ARENA_BY_ID } from "../duel/data";
 import type { RoundResult, SideResult } from "../duel/engine";
@@ -5,6 +6,7 @@ import { getCard } from "../engine/cards";
 import { STAT_LABELS } from "../engine/types";
 import { STAT_ICON } from "./CardView";
 import { play as sfx } from "./sound";
+import { Icon } from "./Icon";
 
 const STEP_MS = 750;
 
@@ -48,7 +50,7 @@ function Side({
   mine,
   showEvents,
 }: {
-  statLabel: string;
+  statLabel: ReactNode;
   events: string[];
   mine: boolean;
   showEvents: boolean;
@@ -91,7 +93,7 @@ function Side({
         {lines.map((b, i) => (
           <li key={i} className={`line-in ${i > 0 && b.amount < 0 ? "neg" : i > 0 ? "pos" : ""} ${b.byOpponent ? "by-opp" : ""}`}>
             <span>
-              {i === 0 ? `${statLabel}${b.label.includes("erschöpft") ? " (erschöpft, halb)" : ""}` : b.label}
+              {i === 0 ? <>{statLabel}{b.label.includes("erschöpft") ? " (erschöpft, halb)" : ""}</> : b.label}
               {b.byOpponent && <small className="by-opp-tag">von {b.byOpponent}</small>}
             </span>
             <span>{i === 0 ? b.amount : b.amount >= 0 ? `+${b.amount}` : b.amount}</span>
@@ -110,7 +112,7 @@ function Side({
       <div key={running} className={`breakdown-total ${shown > 0 ? "pop" : ""}`}>
         {shown > 0 ? running : "–"}
       </div>
-      {outcome === "win" && <div className="laurel-fly">🌿</div>}
+      {outcome === "win" && <div className="laurel-fly"><Icon name="laurel" /></div>}
     </div>
   );
 }
@@ -194,21 +196,21 @@ export function RevealView({ reveal, names, me, onStep, children }: Props) {
   return (
     <div className="reveal-wrap" onClick={() => !done && setStep(resultStep)}>
       <div className="reveal-arena">
-        {STAT_ICON[arena.stat]} {arena.name}: {STAT_LABELS[arena.stat]}
+        <Icon name={STAT_ICON[arena.stat]} /> {arena.name}: {STAT_LABELS[arena.stat]}
       </div>
       <div className="reveal">
         <Side
           mine
           events={eventsOf(me)}
           showEvents={showEvents}
-          statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`}
+          statLabel={<><Icon name={STAT_ICON[arena.stat]} /> {STAT_LABELS[arena.stat]}</>}
           side={reveal.sides[me]} title={names[me]} shown={shown} flipped={step >= 1} outcome={outcome(me)} />
         <div className="versus">gegen</div>
         <Side
           mine={false}
           events={eventsOf(other)}
           showEvents={showEvents}
-          statLabel={`${STAT_ICON[arena.stat]} ${STAT_LABELS[arena.stat]}`}
+          statLabel={<><Icon name={STAT_ICON[arena.stat]} /> {STAT_LABELS[arena.stat]}</>}
           side={reveal.sides[other]}
           title="Gegner"
           shown={shown}

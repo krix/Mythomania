@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { ARENA_BY_ID } from "../duel/data";
 import {
@@ -17,6 +18,7 @@ import type { AiLevel } from "../engine/types";
 import { STAT_ICON } from "./CardView";
 import { SoundToggle } from "./SoundToggle";
 import { play as sfx } from "./sound";
+import { Icon } from "./Icon";
 
 const ME = 0;
 const AI = 1;
@@ -76,7 +78,7 @@ export function ChainScreen({
         const cls = c ? (c.winner === null ? "tie" : c.winner === ME ? "win" : "lose") : i === t - 1 ? "now" : "";
         return (
           <div key={id} className={`chain-arena ${cls}`} title={`${a.name}: ${STAT_LABELS[a.stat]}${a.rule ? `, ${a.rule}` : ""}`}>
-            <span className="ca-icon">{STAT_ICON[a.stat]}</span>
+            <span className="ca-icon"><Icon name={STAT_ICON[a.stat]} /></span>
             <span className="ca-name">{a.name}</span>
             <span className="ca-res">{c ? (c.winner === null ? "=" : c.winner === ME ? "✓" : "✗") : "·"}</span>
           </div>
@@ -106,12 +108,12 @@ export function ChainScreen({
     </div>
   );
 
-  let hint: string;
+  let hint: ReactNode;
   if (s.phase !== "play") hint = "";
   else if (turn === AI) hint = "Der Gegner wählt …";
   else if (!target) hint = `Du eröffnest. Die Karte wird gleich im Wert ${STAT_LABELS[ARENA_BY_ID[s.arenas[0]].stat]} herausgefordert.`;
   else
-    hint = `Antworte auf ${getCard(target.card).name}: ${STAT_ICON[ARENA_BY_ID[curArena!].stat]} ${STAT_LABELS[ARENA_BY_ID[curArena!].stat]} ${arenaValue(target.card, curArena!)}`;
+    hint = <>Antworte auf {getCard(target.card).name}: <Icon name={STAT_ICON[ARENA_BY_ID[curArena!].stat]} /> {STAT_LABELS[ARENA_BY_ID[curArena!].stat]} {arenaValue(target.card, curArena!)}</>;
 
   const hud = (
     <header className="hud duel-hud">
@@ -188,16 +190,16 @@ export function ChainScreen({
                 <span className="cc-vals">
                   {curArena ? (
                     <b>
-                      {STAT_ICON[ARENA_BY_ID[curArena].stat]} {now}
+                      <Icon name={STAT_ICON[ARENA_BY_ID[curArena].stat]} /> {now}
                     </b>
                   ) : (
                     <b>
-                      {STAT_ICON[ARENA_BY_ID[s.arenas[0]].stat]} {arenaValue(id, s.arenas[0])}
+                      <Icon name={STAT_ICON[ARENA_BY_ID[s.arenas[0]].stat]} /> {arenaValue(id, s.arenas[0])}
                     </b>
                   )}
                   {nextA && curArena && (
                     <i>
-                      dann {STAT_ICON[ARENA_BY_ID[nextA].stat]} {arenaValue(id, nextA)}
+                      dann <Icon name={STAT_ICON[ARENA_BY_ID[nextA].stat]} /> {arenaValue(id, nextA)}
                     </i>
                   )}
                 </span>
