@@ -31,6 +31,10 @@ export interface Figure {
   ready: boolean;
   stunned: boolean;
   poison: { turns: number; dmg: number } | null;
+  /** Brennt: Schaden zu Beginn des eigenen Zuges. Ein Eisblock taut davon auf. */
+  burn?: { turns: number; dmg: number } | null;
+  /** Eingefroren: so viele Angriffe fallen aus, Heilung und Regeneration ruhen. */
+  frozen?: number;
   rebirth: boolean;
 }
 
@@ -40,6 +44,7 @@ export interface Side {
   maxHp: number;
   shield: number;
   poison: { turns: number; dmg: number } | null;
+  burn?: { turns: number; dmg: number } | null;
   ambrosia: number;
   turns: number;
   deck: string[];
@@ -135,6 +140,13 @@ export function newBattle(
 }
 
 const POISON_TURNS = 3;
+const BURN_TURNS = 2;
+
+/** Feuer taut Eis auf, Eis löscht Feuer. */
+function setBurn(f: { burn?: { turns: number; dmg: number } | null; frozen?: number }, dmg: number): void {
+  f.burn = { turns: BURN_TURNS, dmg };
+  f.frozen = 0;
+}
 
 function say(s: BattleState, text: string): void {
   s.log.push(text);
@@ -196,18 +208,33 @@ function beginTurn(s: BattleState, p: Who): void {
     side.poison.turns -= 1;
     if (side.poison.turns <= 0) side.poison = null;
   }
+  if (side.burn) {
+    hurtHero(s, p, side.burn.dmg);
+    say(s, `Feuer trifft ${side.name}: ${side.burn.dmg}.`);
+    side.burn.turns -= 1;
+    if (side.burn.turns <= 0) side.burn = null;
+    if (s.phase === "over") return;
+  }
   for (const f of side.board) {
     if (!f) continue;
+    if (f.burn) {
+      f.hp -= f.burn.dmg;
+      if (f.frozen) f.frozen = 0;
+      f.burn.turns -= 1;
+      if (f.burn.turns <= 0) f.burn = null;
+    }
     if (f.poison) {
       f.hp -= f.poison.dmg;
       f.poison.turns -= 1;
       if (f.poison.turns <= 0) f.poison = null;
     }
-    if (f.traits.includes("regen") && f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + 2);
+    // Gift und Eis lassen keine Regeneration zu
+    const noHeal = !!f.poison || !!f.frozen;
+    if (f.traits.includes("regen") && f.hp > 0 && !noHeal) f.hp = Math.min(f.maxHp, f.hp + 2);
     if (f.traits.includes("healer")) side.hp = Math.min(side.maxHp, side.hp + 1);
     if (f.traits.includes("aura")) {
       side.hp = Math.min(side.maxHp, side.hp + 1);
-      for (const g of side.board) if (g) g.hp = Math.min(g.maxHp, g.hp + 2);
+      for (const g of side.board) if (g && !g.poison && !g.frozen) g.hp = Math.min(g.maxHp, g.hp + 2);
     }
     f.ready = true;
   }
@@ -265,6 +292,22 @@ function applyEffects(s: BattleState, p: Who, c: Resolved, target: Target): void
         say(s, `${c.title}: Gift (${e.amount} pro Zug).`);
         break;
       }
+      case "burn": {
+        if (target && "slot" in target && foe.board[target.slot]) setBurn(foe.board[target.slot]!, e.amount);
+        else {
+          foe.burn = { turns: BURN_TURNS, dmg: e.amount };
+        }
+        say(s, `${c.title}: Brand (${e.amount} pro Zug).`);
+        break;
+      }
+      case "freeze":
+        if (target && "slot" in target && foe.board[target.slot]) {
+          const t = foe.board[target.slot]!;
+          t.frozen = e.amount;
+          t.burn = null;
+          say(s, `${c.title}: ${cardOf(foe, t.card).name} friert ein.`);
+        }
+        break;
       case "shield":
         me.shield += e.amount;
         say(s, `${c.title}: +${e.amount} Schild.`);
@@ -318,6 +361,8 @@ export function playCard(state: BattleState, p: Who, handIndex: number, target?:
       ready: (c.traits ?? []).includes("haste"),
       stunned: false,
       poison: null,
+      burn: null,
+      frozen: 0,
       rebirth: (c.traits ?? []).includes("rebirth"),
     };
     side.board[slot] = f;
@@ -383,6 +428,10 @@ export function attackStep(state: BattleState, p: Who, slot: number): BattleStat
   const foe = s.sides[q];
   const f = me.board[slot];
   if (!f || !canAttack(f)) return s;
+  if (f.frozen) {
+    f.frozen -= 1;
+    return s;
+  }
   if (f.stunned) {
     f.stunned = false;
     return s;
@@ -393,6 +442,7 @@ export function attackStep(state: BattleState, p: Who, slot: number): BattleStat
     d.hp -= f.atk;
     if (f.role !== "fern") f.hp -= d.atk;
     if (f.traits.includes("poison") && d.hp > 0) d.poison = { turns: 2, dmg: 2 };
+    if (f.traits.includes("burn") && d.hp > 0) setBurn(d, 2);
     say(s, `${cardOf(me, f.card).name} greift ${cardOf(foe, d.card).name} an.`);
     kill(s, q);
     kill(s, p);

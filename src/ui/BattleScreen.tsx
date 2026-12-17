@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { aiPlan } from "../battle/ai";
-import { ROLE_LABEL, TRAIT_LABEL, TYPE_ICON, TYPE_LABEL, describe, needsTarget, resolve, type Resolved } from "../battle/cards";
+import { ROLE_LABEL, TRAIT_LABEL, TYPE_ICON, TYPE_LABEL, describe, figureOnly, needsTarget, resolve, type Resolved } from "../battle/cards";
 import {
   AMBROSIA_MAX,
   HAND_MAX,
@@ -53,11 +53,7 @@ interface Ghost {
 interface CastFx {
   key: number;
   who: Who;
-  slug: string;
-  name: string;
-  title: string;
-  type: string;
-  text: string;
+  c: Resolved;
 }
 
 type Drop = { kind: "mslot"; i: number } | { kind: "fslot"; i: number } | { kind: "fhero" } | { kind: "mside" } | { kind: "field" } | null;
@@ -91,7 +87,7 @@ function useLandscape(): boolean {
 
 /** Standplätze auf der Straße in Prozent des Spielfelds. Plätze 0 und 2 stehen hinten, Platz 1 weiter vorn. */
 const POS_X = [13, 28, 13];
-const POS_Y = [24, 50, 76];
+const POS_Y = [25, 50, 75];
 const posOf = (who: Who, slot: number) => ({ x: who === ME ? POS_X[slot] : 100 - POS_X[slot], y: POS_Y[slot] });
 
 function Token({
@@ -121,10 +117,14 @@ function Token({
   const mine_f = floats.filter((x) => x.who === who && x.slot === i);
   const hit = mine_f.some((x) => x.kind === "dmg");
   const c = f ? cardOf(side, f.card) : null;
-  const pct = f ? Math.max(0, Math.round((f.hp / f.maxHp) * 100)) : 0;
+  const frozen = !!f && (f.frozen ?? 0) > 0;
+  const burning = !!f && !!f.burn;
+  const poisoned = !!f && !!f.poison;
+  // Inaktiv (gerade erst gerufen oder betäubt): ohne Symbol, nur durch gedämpfte Farben
+  const inactive = !!f && (!f.ready || f.stunned) && !frozen;
   return (
     <div
-      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${mode} ${hit ? "hit" : ""} ${spawn ? "spawn" : ""} ${f && !f.ready ? "sleepy" : ""}`}
+      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${mode} ${hit ? "hit" : ""} ${spawn ? "spawn" : ""} `}
       style={{ left: `${at.x}%`, top: `${at.y}%` }}
       data-drop={mine ? "mslot" : "fslot"}
       data-i={i}
@@ -132,32 +132,34 @@ function Token({
       onClick={onClick}
     >
       {f && c ? (
-        <>
-          <div className="bl-flag">
-            <i className="lv">{c.level}</i>
-            <span className="bl-mini">
-              <span style={{ width: `${pct}%` }} />
+        <div className={`bl-pawn gcard ${inactive ? "inactive" : ""} ${frozen ? "frozen" : ""} ${burning ? "burning" : ""} ${poisoned ? "poisoned" : ""}`}>
+          <img className="bl-art" src={art(c.slug)} alt="" draggable={false} />
+          {frozen && <span className="bl-ice" />}
+          {poisoned && <span className="bl-venom"><i /><i /><i /></span>}
+          {burning && <span className="bl-flames"><i /><i /><i /><i /></span>}
+          <span className="bl-lv" title={`Stufe ${c.level}`}>{stars(c.level)}</span>
+          <span className="bl-role" title={c.role ? ROLE_LABEL[c.role].name : undefined}>{roleIcon(c)}</span>
+          {f.traits.length > 0 && (
+            <span className="bl-traits">
+              {f.traits.slice(0, 3).map((t) => (
+                <span key={t} title={TRAIT_LABEL[t].name}>
+                  <Icon name={TRAIT_LABEL[t].icon} />
+                </span>
+              ))}
             </span>
-            <b className="n">{f.hp}</b>
-          </div>
-          <div className="bl-pawn">
-            <img src={art(c.slug)} alt="" draggable={false} />
-            <span className="bl-role">{roleIcon(c)}</span>
-            {f.role !== "support" && <span className="bl-atkb"><Icon name="swords" /> {f.atk}</span>}
-            <span className="bl-white" />
-          </div>
-          <div className="bl-plate">{c.name}</div>
-          <div className="bl-status">
-            {f.traits.slice(0, 2).map((t) => (
-              <span key={t} title={TRAIT_LABEL[t].name}>
-                <Icon name={TRAIT_LABEL[t].icon} />
-              </span>
-            ))}
-            {f.stunned && <span><Icon name="dizzy" /></span>}
-            {f.poison && <span><Icon name="skull" /></span>}
-            {!f.ready && <span><Icon name="sleep" /></span>}
-          </div>
-        </>
+          )}
+          {(frozen || burning || poisoned) && (
+            <span className="bl-cond">
+              {frozen && <b className="ice" title="Eingefroren"><Icon name="frost" />{f.frozen}</b>}
+              {burning && <b className="fire" title="Brennend"><Icon name="burn" />{f.burn!.turns}</b>}
+              {poisoned && <b className="tox" title="Vergiftet"><Icon name="skull" />{f.poison!.turns}</b>}
+            </span>
+          )}
+          <span className="bl-plate">{c.name}</span>
+          {f.role !== "support" && <span className="bl-atkb"><Icon name="swords" />{f.atk}</span>}
+          <span className={`bl-hpb ${f.hp < f.maxHp ? "hurt" : ""}`}><Icon name="heart" />{f.hp}</span>
+          <span className="bl-white" />
+        </div>
       ) : (
         <div className="bl-spot" />
       )}
@@ -175,11 +177,10 @@ function GhostTok({ g }: { g: Ghost }) {
   const at = posOf(g.who, g.slot);
   return (
     <div className={`bl-tok dying ${g.who === ME ? "mine" : "foe"}`} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
-      <div className="bl-flag" />
-      <div className="bl-pawn">
-        <img src={art(g.slug)} alt="" draggable={false} />
+      <div className="bl-pawn gcard">
+        <img className="bl-art" src={art(g.slug)} alt="" draggable={false} />
+        <span className="bl-plate">{g.name}</span>
       </div>
-      <div className="bl-plate">{g.name}</div>
     </div>
   );
 }
@@ -197,6 +198,7 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
             {Math.max(0, side.hp)}
             {side.shield > 0 ? <> <Icon name="held" /> {side.shield}</> : ""}
             {side.poison ? <> <Icon name="skull" /></> : ""}
+            {side.burn ? <> <Icon name="burn" /></> : ""}
           </b>
         </span>
         <span className="bl-hero-name">{side.name}</span>
@@ -219,6 +221,7 @@ export function BattleScreen({
   foePortrait = "ares",
   onFinish,
   onExit,
+  initial,
 }: {
   me: { name: string; deck: DeckEntry[] };
   foe: { name: string; deck: DeckEntry[]; hp: number };
@@ -228,8 +231,10 @@ export function BattleScreen({
   foePortrait?: string;
   onFinish: (won: boolean) => void;
   onExit: () => void;
+  /** Fertiger Spielstand statt eines neuen Kampfes (für Vorschau und Tests). */
+  initial?: BattleState;
 }) {
-  const [s, setS] = useState<BattleState>(() => newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp }));
+  const [s, setS] = useState<BattleState>(() => initial ?? newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp }));
   const sRef = useRef(s);
   sRef.current = s;
   const [busy, setBusy] = useState(false);
@@ -490,7 +495,7 @@ export function BattleScreen({
   function showCast(c: Resolved, who: Who) {
     if (c.type === "kaempfer") return;
     const key = floatId.current++;
-    setCastFx({ key, who, slug: c.slug, name: c.name, title: c.title ?? "", type: c.type, text: describe(c) });
+    setCastFx({ key, who, c });
     const fx = fxRef.current;
     const root = rootRef.current;
     if (fx && root && landscapeRef.current) {
@@ -499,7 +504,7 @@ export function BattleScreen({
       fx.burst(r.width / 2, r.height * 0.42, { count: 26, color: col, speed: 300, size: 3.4, life: 0.8, gravity: 60 });
       fx.ring(r.width / 2, r.height * 0.42, col[0], 120, 0.55);
     }
-    setTimeout(() => setCastFx((cur) => (cur && cur.key === key ? null : cur)), 1050);
+    setTimeout(() => setCastFx((cur) => (cur && cur.key === key ? null : cur)), 1900);
   }
 
   // Gegner am Zug
@@ -553,7 +558,7 @@ export function BattleScreen({
       cast(index);
       return;
     }
-    const stunOnly = (c.effects ?? []).every((e) => e.kind === "stun");
+    const stunOnly = figureOnly(c);
     const figs = theirs.board.some(Boolean);
     if (stunOnly && !figs) {
       setHint("Der Gegner hat keine Figur, die man betäuben könnte.");
@@ -650,7 +655,7 @@ export function BattleScreen({
   // Beim Ziehen leuchtet nur das Spielfeld; erst bei der Zielwahl leuchten die Gegner
   const hlMine = (i: number) => !!drag && !dragErr && !!activeCard && activeCard.type === "kaempfer" && !mine.board[i];
   const hlFoeSlot = (i: number) => aiming !== null && !!theirs.board[i];
-  const hlFoeHero = aiming !== null && !!activeCard && !(activeCard.effects ?? []).every((e) => e.kind === "stun");
+  const hlFoeHero = aiming !== null && !!activeCard && !figureOnly(activeCard);
   const fieldGlow = !!drag && !dragErr;
   const dragText = dragCard ? (needsTarget(dragCard) ? "Aufs Spielfeld ziehen, danach das Ziel antippen" : dragCard.type === "kaempfer" ? "Aufs Spielfeld ziehen, um ihn zu rufen" : "Aufs Spielfeld ziehen, um sie zu wirken") : "";
 
@@ -740,10 +745,16 @@ export function BattleScreen({
           {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
         </div>
         {castFx && (
-          <div key={castFx.key} className={`bl-cast t-${castFx.type} ${castFx.who === ME ? "mine" : "foe"}`}>
-            <div className="bl-cast-card">
-              <img src={art(castFx.slug)} alt="" draggable={false} />
-              <b>{castFx.title || castFx.name}</b>
+          <div key={castFx.key} className={`bl-cast t-${castFx.c.type} ${castFx.who === ME ? "mine" : "foe"}`}>
+            <div className="bl-cast-card gcard">
+              <img className="bl-art" src={art(castFx.c.slug)} alt="" draggable={false} />
+              <span className="bt-cost" title="Ambrosia">{castFx.c.cost}</span>
+              <span className="bl-role"><Icon name={TYPE_ICON[castFx.c.type]} /></span>
+              <span className="bl-cast-name">
+                <b>{castFx.c.title || castFx.c.name}</b>
+                <small>{castFx.c.name} · {TYPE_LABEL[castFx.c.type]}{castFx.c.level > 1 ? ` · ${stars(castFx.c.level)}` : ""}</small>
+              </span>
+              <span className="bl-cast-text">{describe(castFx.c)}</span>
             </div>
           </div>
         )}

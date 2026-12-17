@@ -3,8 +3,8 @@ import { getCard } from "../engine/cards";
 
 export type BType = "kaempfer" | "angriff" | "verteidigung" | "spezial";
 export type Role = "nah" | "fern" | "support";
-export type Trait = "aura" | "rally" | "haste" | "taunt" | "poison" | "regen" | "rebirth" | "draw" | "stunRandom" | "healer";
-export type EffKind = "damage" | "damageAll" | "poison" | "shield" | "heal" | "draw" | "ambrosia" | "stun" | "buff";
+export type Trait = "aura" | "rally" | "haste" | "taunt" | "poison" | "burn" | "regen" | "rebirth" | "draw" | "stunRandom" | "healer";
+export type EffKind = "damage" | "damageAll" | "poison" | "burn" | "freeze" | "shield" | "heal" | "draw" | "ambrosia" | "stun" | "buff";
 
 export interface Eff {
   kind: EffKind;
@@ -43,7 +43,8 @@ export const TRAIT_LABEL: Record<Trait, { icon: string; name: string; text: stri
   rally: { icon: "horn", name: "Schlachtruf", text: "Beim Rufen: alle deine anderen Figuren erhalten dauerhaft +1 Angriff." },
   haste: { icon: "speed", name: "Sturm", text: "Greift schon in dem Zug an, in dem sie erscheint." },
   taunt: { icon: "stop", name: "Spott", text: "Gegner müssen zuerst diese Figur angreifen." },
-  poison: { icon: "skull", name: "Gift", text: "Vergiftet getroffene Figuren: 2 Schaden zu Beginn ihrer nächsten 2 Züge." },
+  poison: { icon: "skull", name: "Gift", text: "Vergiftet getroffene Figuren: 2 Schaden zu Beginn ihrer nächsten 2 Züge, Heilung und Regeneration ruhen." },
+  burn: { icon: "burn", name: "Feueratem", text: "Setzt getroffene Figuren in Brand: 2 Schaden zu Beginn ihrer nächsten 2 Züge. Feuer taut Eis auf." },
   regen: { icon: "erde", name: "Regeneration", text: "Heilt sich zu Beginn deines Zuges um 2." },
   rebirth: { icon: "unterwelt", name: "Wiedergeburt", text: "Kehrt einmal mit 2 Leben zurück, wenn sie besiegt wird." },
   draw: { icon: "scroll", name: "Weitsicht", text: "Beim Ausspielen: ziehe 1 Karte." },
@@ -66,7 +67,7 @@ export const BCARDS: BCard[] = [
   K("E4", "nah", 3, 4, 4, ["taunt"]),
   K("F1", "nah", 6, 8, 9),
   K("F2", "nah", 3, 2, 7, ["taunt"]),
-  K("F4", "nah", 6, 9, 7),
+  K("F4", "nah", 6, 9, 7, ["burn"]),
   K("G1", "nah", 1, 2, 1, ["haste"]),
   K("G2", "support", 2, 0, 4, ["aura"]),
   K("G3", "nah", 2, 2, 4, ["taunt"]),
@@ -78,9 +79,9 @@ export const BCARDS: BCard[] = [
   S("A2", "angriff", 5, "Flutwelle", [{ kind: "damageAll", amount: 4 }]),
   S("A3", "angriff", 3, "Schattenhieb", [{ kind: "damage", amount: 5 }]),
   S("B2", "angriff", 2, "Sonnenpfeil", [{ kind: "damage", amount: 3 }]),
-  S("B3", "angriff", 1, "Jagdpfeil", [{ kind: "damage", amount: 2 }]),
+  S("B3", "angriff", 2, "Frostpfeil", [{ kind: "damage", amount: 2 }, { kind: "freeze", amount: 2 }]),
   S("H3", "angriff", 3, "Fluch", [{ kind: "poison", amount: 2 }]),
-  S("F3", "angriff", 3, "Feuerraub", [{ kind: "damage", amount: 3 }, { kind: "draw", amount: 1 }]),
+  S("F3", "angriff", 4, "Feuerraub", [{ kind: "damage", amount: 2 }, { kind: "burn", amount: 2 }, { kind: "draw", amount: 1 }]),
   // Verteidigung
   S("B1", "verteidigung", 3, "Aigis", [{ kind: "shield", amount: 7 }]),
   S("A4", "verteidigung", 4, "Schutz der Königin", [{ kind: "shield", amount: 5 }, { kind: "heal", amount: 4 }]),
@@ -97,7 +98,7 @@ export const BCARD_BY_ID: Record<string, BCard> = Object.fromEntries(BCARDS.map(
 
 export const MAX_LEVEL = 5;
 
-const SCALABLE: EffKind[] = ["damage", "damageAll", "poison", "shield", "heal", "buff"];
+const SCALABLE: EffKind[] = ["damage", "damageAll", "poison", "burn", "shield", "heal", "buff"];
 /** Kämpfer: +20 % je Stufe, Zauber: +15 % je Stufe, Wirkung wie Ziehen oder Ambrosia wird ab Stufe 3 billiger. */
 export const scaleUnit = (v: number, level: number) => Math.round(v * (1 + 0.2 * (level - 1)));
 export const scaleSpell = (v: number, level: number) => Math.round(v * (1 + 0.15 * (level - 1)));
@@ -126,7 +127,9 @@ export function resolve(id: string, level = 1): Resolved {
 const EFF_TEXT: Record<EffKind, (n: number) => string> = {
   damage: (n) => `${n} Schaden auf ein Ziel`,
   damageAll: (n) => `${n} Schaden auf alle gegnerischen Figuren`,
-  poison: (n) => `Vergiftet ein Ziel: ${n} Schaden in seinen nächsten 3 Zügen`,
+  poison: (n) => `Vergiftet ein Ziel: ${n} Schaden in seinen nächsten 3 Zügen, Heilung ruht`,
+  burn: (n) => `Setzt ein Ziel in Brand: ${n} Schaden in seinen nächsten 2 Zügen`,
+  freeze: (n) => `Eine gegnerische Figur ist eingefroren und setzt ${n} Angriffe aus, Heilung und Regeneration ruhen`,
   shield: (n) => `${n} Schild für deinen Helden`,
   heal: (n) => `Heilt deinen Helden um ${n}`,
   draw: (n) => `Ziehe ${n} ${n === 1 ? "Karte" : "Karten"}`,
@@ -146,5 +149,10 @@ export function describe(c: Resolved): string {
 
 /** Ziel nötig? */
 export function needsTarget(c: BCard | Resolved): boolean {
-  return (c.effects ?? []).some((e) => e.kind === "damage" || e.kind === "poison" || e.kind === "stun");
+  return (c.effects ?? []).some((e) => e.kind === "damage" || e.kind === "poison" || e.kind === "burn" || e.kind === "stun" || e.kind === "freeze");
+}
+
+/** Wirkt die Karte nur auf einzelne Figuren (nicht auf den Helden)? Dann braucht sie eine gegnerische Figur als Ziel. */
+export function figureOnly(c: BCard | Resolved): boolean {
+  return (c.effects ?? []).every((e) => e.kind === "stun" || e.kind === "freeze");
 }
