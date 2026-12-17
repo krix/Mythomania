@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BCARDS, MAX_LEVEL, TYPE_ICON, TYPE_LABEL } from "../battle/cards";
 import { CHAPTERS, deckOf, type Opponent } from "../battle/chapters";
 import {
@@ -32,19 +32,59 @@ type Tab = "kaempfe" | "sammlung" | "truhe";
 const art = (slug: string) => `${import.meta.env.BASE_URL}cards/${slug}.webp`;
 const stars = (n: number) => "★".repeat(n);
 
-function Tile({ p, id, onClick }: { p: Profile; id: string; onClick: () => void }) {
+function Tile({ p, id, onClick, onToggle, onDown }: { p: Profile; id: string; onClick: () => void; onToggle: () => void; onDown: (e: React.PointerEvent) => void }) {
   const o = p.collection[id];
   const c = resolve(id, o?.level ?? 1);
   const inDeck = p.deck.includes(id);
   return (
-    <button type="button" className={`bt-tile t-${c.type} ${o ? "" : "locked"} ${inDeck ? "indeck" : ""}`} onClick={onClick}>
+    <div className="bt-wrap" data-card={id}>
+    <button type="button" className={`bt-tile t-${c.type} ${o ? "" : "locked"} ${inDeck ? "indeck" : ""}`} onClick={onClick} onPointerDown={o ? onDown : undefined}>
       <img src={art(c.slug)} alt="" />
       <span className="bt-cost">{c.cost}</span>
       <span className="bt-type"><Icon name={TYPE_ICON[c.type]} /></span>
       {o && o.level > 0 && <span className="bt-lv">{stars(o.level)}</span>}
       {o && o.dupes > 0 && <span className="bt-dupes">×{o.dupes + 1}</span>}
-      {inDeck && <span className="bt-in">✓</span>}
       <span className="bt-cname">{o ? c.name : "?"}</span>
+    </button>
+    {o && (
+      <button type="button" className={`bt-toggle ${inDeck ? "on" : ""}`} aria-label={inDeck ? `${c.name} aus dem Deck nehmen` : `${c.name} ins Deck legen`} onClick={onToggle}>
+        {inDeck ? "✓" : "+"}
+      </button>
+    )}
+    </div>
+  );
+}
+
+/** Deck-Funktionen (reine Logik, ohne Fehler bei vollem Deck). */
+function addToDeck(p: Profile, id: string): Profile {
+  return p.deck.includes(id) ? p : toggleDeck(p, id);
+}
+function removeFromDeck(p: Profile, id: string): Profile {
+  return p.deck.includes(id) ? toggleDeck(p, id) : p;
+}
+
+interface Drag {
+  id: string;
+  from: "deck" | "coll";
+  x: number;
+  y: number;
+}
+
+function DeckSlot({ p, id, index, onTap, onDown }: { p: Profile; id?: string; index: number; onTap: (id: string) => void; onDown: (e: React.PointerEvent, id: string, from: "deck") => void }) {
+  if (!id) return <div className="dk-slot empty" aria-label={`Freier Platz ${index + 1}`}>{index + 1}</div>;
+  const c = resolve(id, p.collection[id]?.level ?? 1);
+  return (
+    <button
+      type="button"
+      className={`dk-slot t-${c.type}`}
+      data-card={id}
+      aria-label={`${c.name} aus dem Deck nehmen`}
+      onPointerDown={(e) => onDown(e, id, "deck")}
+      onClick={() => onTap(id)}
+    >
+      <img src={art(c.slug)} alt="" draggable={false} />
+      <span className="bt-cost">{c.cost}</span>
+      <span className="dk-name">{c.name}</span>
     </button>
   );
 }
@@ -62,6 +102,103 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
     setP(next);
     saveProfile(next);
   }, []);
+
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const pRef = useRef(p);
+  pRef.current = p;
+  const suppressClick = useRef(false);
+
+  // Ziehen per Zeigerereignis: Auf Touchgeräten startet es erst nach kurzem Halten,
+  // damit normales Wischen weiter scrollt. Mit der Maus startet es nach wenigen Pixeln.
+  const startDrag = useCallback((e: React.PointerEvent, id: string, from: "deck" | "coll") => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const touch = e.pointerType !== "mouse";
+    let started = false;
+    let timer: number | undefined;
+    const begin = (x: number, y: number) => {
+      started = true;
+      const d = { id, from, x, y };
+      dragRef.current = d;
+      setDrag(d);
+      navigator.vibrate?.(10);
+    };
+    if (touch) timer = window.setTimeout(() => begin(sx, sy), 260);
+    const move = (ev: PointerEvent) => {
+      if (!started) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > (touch ? 10 : 5)) {
+          if (touch) cleanup();
+          else begin(ev.clientX, ev.clientY);
+        }
+        return;
+      }
+      const d = { id, from, x: ev.clientX, y: ev.clientY };
+      dragRef.current = d;
+      setDrag(d);
+    };
+    const end = (ev: PointerEvent) => {
+      const was = started;
+      cleanup();
+      if (!was || ev.type === "pointercancel") return;
+      suppressClick.current = true;
+      window.setTimeout(() => (suppressClick.current = false), 50);
+      const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-drop]");
+      const zone = target?.getAttribute("data-drop");
+      const cur = pRef.current;
+      try {
+        if (zone === "deck" && from === "coll") {
+          if (cur.deck.includes(id)) setMsg("Diese Karte ist schon im Deck.");
+          else {
+            setMsg(null);
+            const next = addToDeck(cur, id);
+            setP(next);
+            saveProfile(next);
+            sfx("coin");
+          }
+        } else if (zone === "coll" && from === "deck") {
+          setMsg(null);
+          const next = removeFromDeck(cur, id);
+          setP(next);
+          saveProfile(next);
+        }
+      } catch (err) {
+        setMsg((err as Error).message);
+      }
+    };
+    function cleanup() {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      dragRef.current = null;
+      setDrag(null);
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }, []);
+
+  // Beim Ziehen darf die Seite nicht scrollen (iOS braucht dafür einen nicht-passiven Listener).
+  useEffect(() => {
+    const block = (e: TouchEvent) => {
+      if (dragRef.current) e.preventDefault();
+    };
+    document.addEventListener("touchmove", block, { passive: false });
+    return () => document.removeEventListener("touchmove", block);
+  }, []);
+
+  function tapDeck(id: string) {
+    if (suppressClick.current) return;
+    const r = attempt(() => removeFromDeck(p, id));
+    if (r) update(r);
+  }
+  function tapToggle(id: string) {
+    if (suppressClick.current) return;
+    const r = attempt(() => toggleDeck(p, id));
+    if (r) update(r);
+  }
 
   function attempt<T>(fn: () => T): T | undefined {
     try {
@@ -197,12 +334,30 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
       {!result && tab === "sammlung" && (
         <section>
+          <div className={`dk-strip ${drag?.from === "coll" ? "hot" : ""}`} data-drop="deck">
+            <div className="dk-head">
+              <b>Dein Deck</b>
+              <span className={deckReady(p) ? "" : "warn"}>{p.deck.length}/{DECK_SIZE}</span>
+            </div>
+            <div className="dk-grid">
+              {Array.from({ length: DECK_SIZE }, (_, i) => (
+                <DeckSlot key={i} p={p} id={p.deck[i]} index={i} onTap={tapDeck} onDown={startDrag} />
+              ))}
+            </div>
+          </div>
           <p className="muted">
-            Tippe eine Karte an, um sie zu verbessern oder ins Deck zu legen. Doppelte Karten dienen zum Aufleveln.
+            Ziehe Karten ins Deck oder heraus (Touch: kurz halten, dann ziehen). Oder tippe auf das + beziehungsweise den Haken. Tippe auf eine Karte, um sie zu verbessern.
           </p>
-          <div className="bt-grid">
+          <div className={`bt-grid ${drag?.from === "deck" ? "hot" : ""}`} data-drop="coll">
             {BCARDS.map((c) => (
-              <Tile key={c.id} p={p} id={c.id} onClick={() => p.collection[c.id] && setDetail(c.id)} />
+              <Tile
+                key={c.id}
+                p={p}
+                id={c.id}
+                onClick={() => !suppressClick.current && p.collection[c.id] && setDetail(c.id)}
+                onToggle={() => tapToggle(c.id)}
+                onDown={(e) => startDrag(e, c.id, "coll")}
+              />
             ))}
           </div>
         </section>
@@ -239,6 +394,12 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             </div>
           )}
         </section>
+      )}
+
+      {drag && (
+        <div className="dk-ghost" style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -60%)` }}>
+          <img src={art(resolve(drag.id, p.collection[drag.id]?.level ?? 1).slug)} alt="" />
+        </div>
       )}
 
       {detail && detailOwned && info && (
