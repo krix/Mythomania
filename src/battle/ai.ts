@@ -49,6 +49,13 @@ export function aiPlan(s: BattleState, p: Who, skill: number, roll: () => number
         const big = foeFigs.reduce((m, i) => (foe.board[i]!.hp > (foe.board[m]?.hp ?? 0) ? i : m), foeFigs[0] ?? 0);
         if (foeFigs.length) consider({ slot: big }, 4);
         else consider({ hero: true }, 3);
+      } else if (e.kind === "burn") {
+        const big = foeFigs.reduce((m, i) => (foe.board[i]!.hp > (foe.board[m]?.hp ?? 0) ? i : m), foeFigs[0] ?? 0);
+        if (foeFigs.length) consider({ slot: big }, 4);
+        else consider({ hero: true }, 3);
+      } else if (e.kind === "freeze") {
+        const top = foeFigs.reduce((m, i) => (foe.board[i]!.atk > (foe.board[m]?.atk ?? -1) ? i : m), foeFigs[0] ?? 0);
+        if (foeFigs.length) consider({ slot: top }, 5 + foe.board[top]!.atk * 0.4);
       } else if (e.kind === "stun") {
         const top = foeFigs.reduce((m, i) => (foe.board[i]!.atk > (foe.board[m]?.atk ?? -1) ? i : m), foeFigs[0] ?? 0);
         if (foeFigs.length) consider({ slot: top }, 5 + foe.board[top]!.atk * 0.3);

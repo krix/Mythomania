@@ -351,6 +351,23 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 7l1.200 3 3-.2-2.400 1.900.9 3L12 13.200 9.300 14.700l.9-3L7.800 9.800l3-.2z" fill="#ffd45a" {...OUT} strokeWidth=".7" />
     </>
   ),
+  burn: (
+    <>
+      <path d="M12 2c.6 3.200 4.800 5.200 4.800 10.200A4.800 4.800 0 0 1 12 17a4.800 4.800 0 0 1-4.800-4.800c0-2 1-3.200 2-4.200.2 1.400.8 2.200 1.600 2.600C10.600 8 11 5 12 2z" fill="#f08a2e" {...OUT} />
+      <path d="M12 8.500c.3 2 2.200 3 2.200 5A2.200 2.200 0 0 1 12 15.700a2.200 2.200 0 0 1-2.200-2.200c0-1.200.8-1.800 1.300-2.500.3.800.6 1.100.9 1.200z" fill="#ffd45a" stroke={K} strokeWidth=".6" strokeLinejoin="round" />
+    </>
+  ),
+  frost: (
+    <>
+      <g stroke={K} strokeWidth="3.400" strokeLinecap="round">
+        <path d="M12 2.500v19M3.800 7.200l16.400 9.600M3.800 16.800l16.400-9.600" />
+      </g>
+      <g stroke="#bfeaff" strokeWidth="1.600" strokeLinecap="round">
+        <path d="M12 2.500v19M3.800 7.200l16.400 9.600M3.800 16.800l16.400-9.600" />
+        <path d="M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500" fill="none" />
+      </g>
+    </>
+  ),
   sleep: (
     <>
       <path d="M4 5h8l-8 8h8M13 12h6l-6 6.500h6" fill="none" stroke={K} strokeWidth="3.600" strokeLinecap="round" strokeLinejoin="round" />

@@ -159,3 +159,49 @@ describe("Götterschlacht: Rollen", () => {
   });
 });
 
+
+describe("Götterschlacht: Statuseffekte", () => {
+  const fig = (uid: number, card: string, atk: number, hp: number, extra: Partial<import("./engine").Figure> = {}): import("./engine").Figure => ({
+    uid, card, level: 1, role: "nah", atk, hp, maxHp: hp, traits: [], ready: true, stunned: false, poison: null, rebirth: false, ...extra,
+  });
+
+  it("Frostpfeil friert eine Figur ein, sie setzt zwei Angriffe aus", () => {
+    const s = start(["B3", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    s.sides[0].hand = ["B3"];
+    s.sides[0].ambrosia = 5;
+    s.sides[1].board[0] = fig(50, "G3", 2, 4);
+    let n = playCard(s, 0, 0, { slot: 0 });
+    const t = n.sides[1].board[0]!;
+    expect(t.frozen).toBe(2);
+    expect(t.hp).toBe(2);
+    n = { ...n, active: 1 };
+    const hero = n.sides[0].hp;
+    n = endTurn(n, 1);
+    expect(n.sides[0].hp).toBe(hero);
+    expect(n.sides[1].board[0]!.frozen).toBe(1);
+  });
+
+  it("Brennen verursacht Schaden zu Zugbeginn und endet nach 2 Zügen; Feuer taut Eis auf", () => {
+    const s = start(["F3", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    s.sides[0].hand = ["F3"];
+    s.sides[0].ambrosia = 6;
+    s.sides[1].board[0] = fig(51, "F2", 2, 7, { frozen: 2 });
+    let n = playCard(s, 0, 0, { slot: 0 });
+    expect(n.sides[1].board[0]!.burn).toEqual({ turns: 2, dmg: 2 });
+    expect(n.sides[1].board[0]!.frozen).toBe(0);
+    n = endTurn(n, 0);
+    expect(n.sides[1].board[0]!.hp).toBe(7 - 2 - 2);
+    expect(n.sides[1].board[0]!.burn!.turns).toBe(1);
+  });
+
+  it("Gift und Eis verhindern Regeneration", () => {
+    const s = start(["G1", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    s.sides[1].board[0] = fig(52, "G4", 2, 2, { maxHp: 8, traits: ["regen"], poison: { turns: 3, dmg: 0 } });
+    s.sides[1].board[1] = fig(53, "G4", 2, 2, { maxHp: 8, traits: ["regen"], frozen: 1 });
+    s.sides[1].board[2] = fig(54, "G4", 2, 2, { maxHp: 8, traits: ["regen"] });
+    const n = endTurn(s, 0);
+    expect(n.sides[1].board[0]!.hp).toBe(2);
+    expect(n.sides[1].board[1]!.hp).toBe(2);
+    expect(n.sides[1].board[2]!.hp).toBe(4);
+  });
+});
