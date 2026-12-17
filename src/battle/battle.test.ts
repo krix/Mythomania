@@ -205,3 +205,19 @@ describe("Götterschlacht: Statuseffekte", () => {
     expect(n.sides[1].board[2]!.hp).toBe(4);
   });
 });
+
+describe("Götterschlacht: Wiedergeburt", () => {
+  it("Phönix kehrt einmal mit 2 Leben zurück und merkt sich das", () => {
+    const s = start(["G1", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    s.sides[0].board[0] = { uid: 60, card: "D1", level: 1, role: "nah", atk: 9, hp: 9, maxHp: 9, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    s.sides[1].board[0] = { uid: 61, card: "G4", level: 1, role: "nah", atk: 1, hp: 3, maxHp: 4, traits: ["rebirth"], ready: true, stunned: false, poison: null, burn: { turns: 2, dmg: 2 }, rebirth: true };
+    let n = endTurn(s, 0);
+    const p = n.sides[1].board[0]!;
+    expect(p.hp).toBe(2);
+    expect(p.reborn).toBe(1);
+    expect(p.burn).toBeNull();
+    n = { ...n, active: 0 };
+    n = endTurn(n, 0);
+    expect(n.sides[1].board[0]).toBeNull();
+  });
+});

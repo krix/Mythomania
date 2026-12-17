@@ -36,6 +36,8 @@ export interface Figure {
   /** Eingefroren: so viele Angriffe fallen aus, Heilung und Regeneration ruhen. */
   frozen?: number;
   rebirth: boolean;
+  /** Wie oft die Figur schon wiedergeboren wurde (für die Anzeige der Auferstehung). */
+  reborn?: number;
 }
 
 export interface Side {
@@ -159,8 +161,11 @@ function kill(s: BattleState, p: Who): void {
     if (f && f.hp <= 0) {
       if (f.rebirth) {
         f.rebirth = false;
+        f.reborn = (f.reborn ?? 0) + 1;
         f.hp = 2;
         f.poison = null;
+        f.burn = null;
+        f.frozen = 0;
         say(s, `${cardOf(side, f.card).name} kehrt aus der Asche zurück.`);
       } else {
         side.board[i] = null;

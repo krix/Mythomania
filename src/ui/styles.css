@@ -1115,8 +1115,14 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bl-amb small { font-size: 0.62rem; font-weight: 800; }
 .bl-amb .bl-cnt { display: none; }
 .bl-hand { position: absolute; left: calc(var(--padl) + 92px); right: calc(var(--padr) + 118px); bottom: 0; display: flex; gap: 6px; justify-content: center; align-items: flex-end; pointer-events: none; }
-.bl-card { pointer-events: auto; position: relative; flex: 0 1 98px; min-width: 0; height: 132px; border-radius: 10px; border: 2px solid #e8c065; background: #1b2c4a; overflow: hidden; touch-action: none; cursor: grab; display: flex; flex-direction: column; transform: translateY(calc(100% - var(--strip) + 6px)); transition: transform 0.18s ease-out; }
-.bl-card.picked { transform: translateY(-6px) scale(1.12); transform-origin: bottom center; z-index: 4; box-shadow: 0 0 16px rgba(255, 226, 154, 0.8); }
+.bl-card { pointer-events: auto; position: relative; flex: 0 1 84px; min-width: 0; height: 114px; border-radius: 10px; border: 2px solid #e8c065; background: #1b2c4a; overflow: hidden; touch-action: none; cursor: grab; display: flex; flex-direction: column; transform: translateY(calc(100% - var(--strip) + 6px)); transition: transform 0.18s ease-out; }
+/* Eigener Zug: Hand ganz sichtbar, die gewählte Karte hebt sich nur etwas ab. Sonst liegt die Hand am unteren Rand. */
+.bl-hand.open { bottom: calc(max(env(safe-area-inset-bottom), 0px) + 3px); }
+.bl-hand.open .bl-card { transform: none; }
+.bl-hand.open .bl-card.picked { transform: translateY(-9px) scale(1.1); transform-origin: bottom center; z-index: 4; box-shadow: 0 0 16px 2px rgba(255, 226, 154, 0.9); border-color: #fff0b8; }
+.bl-card.picked { z-index: 4; box-shadow: 0 0 10px rgba(255, 226, 154, 0.8); }
+.bl-tok.gone { visibility: hidden; }
+.bl-tok.gone .bl-float { visibility: visible; }
 .bl-card.t-angriff { border-color: #e07a5f; }
 .bl-card.t-verteidigung { border-color: #6fb7e0; }
 .bl-card.t-spezial { border-color: #c79bf0; }
@@ -1139,7 +1145,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bl-ghost.bad { opacity: 0.55; border-color: #8a8a8a; }
 .bl-ghost img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .bl-ghost span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px; font-size: 0.6rem; text-align: center; background: rgba(8, 6, 20, 0.8); }
-@media (max-height: 400px) { .bl-card { height: 120px; flex-basis: 88px; } }
+@media (max-height: 400px) { .bl-card { height: 108px; flex-basis: 78px; } }
 
 /* Götterschlacht: Querformat, Karten- und Menüansichten */
 .bt-detail, .bt-result { max-height: calc(100dvh - 24px); overflow-y: auto; }

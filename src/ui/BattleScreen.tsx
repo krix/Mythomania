@@ -99,6 +99,7 @@ function Token({
   at,
   mode,
   spawn,
+  gone,
   hl,
   onClick,
 }: {
@@ -110,6 +111,7 @@ function Token({
   at: { x: number; y: number };
   mode: "" | "wind" | "go" | "aim";
   spawn: boolean;
+  gone?: boolean;
   hl: boolean;
   onClick?: () => void;
 }) {
@@ -124,7 +126,7 @@ function Token({
   const inactive = !!f && (!f.ready || f.stunned) && !frozen;
   return (
     <div
-      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${mode} ${hit ? "hit" : ""} ${spawn ? "spawn" : ""} `}
+      className={`bl-tok ${f ? "fig" : "empty"} ${mine ? "mine" : "foe"} ${hl ? "hl" : ""} ${mode} ${hit ? "hit" : ""} ${spawn ? "spawn" : ""} ${gone ? "gone" : ""}`}
       style={{ left: `${at.x}%`, top: `${at.y}%` }}
       data-drop={mine ? "mslot" : "fslot"}
       data-i={i}
@@ -246,6 +248,7 @@ export function BattleScreen({
   const [lunge, setLunge] = useState<{ who: Who; slot: number; to: { x: number; y: number }; ranged: boolean; phase: "wind" | "go" | "aim" } | null>(null);
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [spawned, setSpawned] = useState<number[]>([]);
+  const [hidden, setHidden] = useState<number[]>([]);
   const [castFx, setCastFx] = useState<CastFx | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -260,7 +263,7 @@ export function BattleScreen({
   const alive = useRef(true);
   const logLen = useRef(0);
   const floatId = useRef(1);
-  const prev = useRef<{ hp: [number, number]; figs: Map<number, { who: Who; slot: number; hp: number; name: string; slug: string }> } | null>(null);
+  const prev = useRef<{ hp: [number, number]; figs: Map<number, { who: Who; slot: number; hp: number; name: string; slug: string; reborn: number }> } | null>(null);
 
   useEffect(() => {
     alive.current = true;
@@ -342,12 +345,12 @@ export function BattleScreen({
 
   // Schadenszahlen und Effekte aus dem Vergleich mit dem letzten Stand
   useEffect(() => {
-    const figs = new Map<number, { who: Who; slot: number; hp: number; name: string; slug: string }>();
+    const figs = new Map<number, { who: Who; slot: number; hp: number; name: string; slug: string; reborn: number }>();
     ([ME, FOE] as Who[]).forEach((w) =>
       s.sides[w].board.forEach((f, i) => {
         if (!f) return;
         const c = cardOf(s.sides[w], f.card);
-        figs.set(f.uid, { who: w, slot: i, hp: f.hp, name: c.name, slug: c.slug });
+        figs.set(f.uid, { who: w, slot: i, hp: f.hp, name: c.name, slug: c.slug, reborn: f.reborn ?? 0 });
       }),
     );
     const now = { hp: [s.sides[0].hp, s.sides[1].hp] as [number, number], figs };
@@ -375,6 +378,7 @@ export function BattleScreen({
       }
     });
     const dead: Ghost[] = [];
+    const reborn: number[] = [];
     old.figs.forEach((o, uid) => {
       const n = now.figs.get(uid);
       const pt = figPt(o.who, o.slot);
@@ -388,6 +392,17 @@ export function BattleScreen({
           fx.ring(pt.x, pt.y, "#ffffff", 90, 0.5);
         }
         shake(10);
+      } else if (n.reborn !== o.reborn) {
+        // Wiedergeburt: erst zerbersten wie jede besiegte Figur, dann sichtbar wieder erscheinen
+        add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "", kind: "dead", amt: 0 });
+        dead.push({ id: floatId.current++, who: o.who, slot: o.slot, slug: o.slug, name: o.name });
+        reborn.push(uid);
+        if (pt && fx) {
+          fx.flash(pt.x, pt.y, "#ffffff", 100, 0.35);
+          fx.burst(pt.x, pt.y, { count: 22, color: ["#ffe29a", "#ff9b4a", "#ffffff"], speed: 260, size: 3.4, life: 0.8 });
+          fx.ring(pt.x, pt.y, "#ffffff", 90, 0.5);
+        }
+        shake(8);
       } else if (n.hp !== o.hp) {
         const d = n.hp - o.hp;
         add.push({ id: floatId.current++, who: n.who, slot: n.slot, text: d < 0 ? `${d}` : `+${d}`, kind: d < 0 ? "dmg" : "heal", amt: Math.abs(d) });
@@ -414,6 +429,26 @@ export function BattleScreen({
     if (fresh.length) {
       setSpawned((l) => [...l, ...fresh]);
       setTimeout(() => setSpawned((l) => l.filter((u) => !fresh.includes(u))), 700);
+    }
+    if (reborn.length) {
+      // Figur bleibt kurz verborgen, steigt dann mit Flammen wieder auf
+      setHidden((l) => [...l, ...reborn]);
+      setTimeout(() => {
+        setHidden((l) => l.filter((u) => !reborn.includes(u)));
+        setSpawned((l) => [...l, ...reborn]);
+        setTimeout(() => setSpawned((l) => l.filter((u) => !reborn.includes(u))), 800);
+        sfx("win");
+        for (const uid of reborn) {
+          const n = now.figs.get(uid);
+          const pt = n ? figPt(n.who, n.slot) : null;
+          const fx2 = fxRef.current;
+          if (pt && fx2) {
+            fx2.ring(pt.x, pt.y, "#ffb347", 80, 0.6);
+            fx2.burst(pt.x, pt.y + 10, { count: 26, color: ["#fff3c4", "#ffb347", "#ff6b3d"], speed: 150, size: 3.6, gravity: -140, life: 1, dir: -Math.PI / 2, spread: Math.PI });
+            fx2.flash(pt.x, pt.y, "#ffd27a", 70, 0.5);
+          }
+        }
+      }, 850);
     }
     if (dead.length) {
       setGhosts((g) => [...g, ...dead]);
@@ -721,7 +756,7 @@ export function BattleScreen({
                 : f
                   ? () => setDetail({ id: f.card, who: ME })
                   : undefined;
-            return <Token key={`${who}-${i}`} f={f} side={side} who={who} i={i} floats={floats} at={at} mode={mode} spawn={!!f && spawned.includes(f.uid)} hl={hl} onClick={click} />;
+            return <Token key={`${who}-${i}`} f={f} side={side} who={who} i={i} floats={floats} at={at} mode={mode} spawn={!!f && spawned.includes(f.uid)} gone={!!f && hidden.includes(f.uid)} hl={hl} onClick={click} />;
           }),
         )}
         {ghosts.map((g) => (
@@ -773,7 +808,7 @@ export function BattleScreen({
             Deck {mine.deck.length} · Hand {mine.hand.length}/{HAND_MAX}
           </small>
         </div>
-        <div className="bl-hand">
+        <div className={`bl-hand ${myTurn ? "open" : ""}`}>
           {mine.hand.map((id, i) => {
             const c = cardOf(mine, id);
             const ok = !canPlay(s, ME, i) && myTurn;
