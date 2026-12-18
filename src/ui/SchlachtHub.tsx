@@ -66,7 +66,7 @@ function removeFromDeck(p: Profile, id: string): Profile {
 
 interface Drag {
   id: string;
-  from: "deck" | "coll";
+  from: "deck" | "coll" | "detail";
   x: number;
   y: number;
 }
@@ -116,7 +116,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
   // Ziehen per Zeigerereignis: Auf Touchgeräten startet es erst nach kurzem Halten,
   // damit normales Wischen weiter scrollt. Mit der Maus startet es nach wenigen Pixeln.
-  const startDrag = useCallback((e: React.PointerEvent, id: string, from: "deck" | "coll") => {
+  const startDrag = useCallback((e: React.PointerEvent, id: string, from: "deck" | "coll" | "detail") => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     const sx = e.clientX;
     const sy = e.clientY;
@@ -169,6 +169,14 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
           saveProfile(next);
           setSel(id);
           sfx("foil");
+        } else if (from === "detail" && zone !== "replace") {
+          // Aus der Detailansicht herausgezogen: Karte fliegt aus dem Deck
+          setMsg(null);
+          const next = removeFromDeck(cur, id);
+          setP(next);
+          saveProfile(next);
+          setSel(null);
+          sfx("tap");
         } else if (zone === "coll" && from === "deck") {
           setMsg(null);
           const next = removeFromDeck(cur, id);
@@ -362,23 +370,21 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               ))}
             </div>
           </div>
-          <div className={`dk-detail ${drag?.from === "coll" && sel ? "hot" : ""}`} data-drop="replace">
+          <div className={`dk-detail ${drag?.from === "coll" && sel ? "hot" : ""} ${drag?.from === "detail" ? "leaving" : ""}`} data-drop="replace">
             {sel && p.deck.includes(sel) ? (
               (() => {
                 const c = resolve(sel, p.collection[sel]?.level ?? 1);
                 return (
                   <>
-                    <img src={art(c.slug)} alt="" draggable={false} />
-                    <div className="dk-detail-text">
+                    <img src={art(c.slug)} alt="" draggable={false} onPointerDown={(e) => startDrag(e, sel, "detail")} />
+                    <div className="dk-detail-text" onPointerDown={(e) => startDrag(e, sel, "detail")}>
                       <b>{c.name} {(p.collection[sel]?.level ?? 1) > 1 ? <i>{stars(p.collection[sel]?.level ?? 1)}</i> : null}</b>
                       <small>
                         {TYPE_LABEL[c.type]} · {c.cost} <Icon name="drop" />
                         {c.type === "kaempfer" ? <> · {c.role === "support" ? null : <><Icon name="swords" /> {c.atk} </>}<Icon name="heart" /> {c.hp}</> : null}
                       </small>
                       <span>{describe(c)}</span>
-                      <button type="button" className="btn small" onClick={() => update(removeFromDeck(p, sel)) } >
-                        Aus dem Deck nehmen
-                      </button>
+                      <em className="dk-detail-hint">Karte herausziehen, um sie aus dem Deck zu nehmen</em>
                     </div>
                     {drag?.from === "coll" && <div className="dk-detail-drop">Hier ablegen zum Ersetzen</div>}
                   </>
@@ -393,7 +399,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
           <p className="muted">
             Ziehe Karten ins Deck (Touch: kurz halten, dann ziehen), oder tippe auf + und Haken. Tippe auf eine Karte, um sie zu verbessern.
           </p>
-          <div className={`bt-grid ${drag?.from === "deck" ? "hot" : ""}`} data-drop="coll">
+          <div className={`bt-grid ${drag?.from === "deck" || drag?.from === "detail" ? "hot" : ""}`} data-drop="coll">
             {BCARDS.map((c) => (
               <Tile
                 key={c.id}
