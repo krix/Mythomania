@@ -138,7 +138,7 @@ function Token({
           <img className="bl-art" src={art(c.slug)} alt="" draggable={false} />
           {frozen && <span className="bl-ice" />}
           {poisoned && <span className="bl-venom"><i /><i /><i /></span>}
-          {burning && <span className="bl-flames"><i /><i /><i /><i /></span>}
+          {burning && <span className="bl-flames"><i /><i /><i /><i /><i /><i /><i /><b /><b /><b /><b /></span>}
           <span className="bl-lv" title={`Stufe ${c.level}`}>{stars(c.level)}</span>
           <span className="bl-role" title={c.role ? ROLE_LABEL[c.role].name : undefined}>{roleIcon(c)}</span>
           {f.traits.length > 0 && (
