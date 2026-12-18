@@ -77,7 +77,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   return (
     <div className="game">
       <header className="hud">
-        <button type="button" className="link" onClick={onExit}>
+        <button type="button" className="btn back small" onClick={onExit}>
           ← Menü
         </button>
         <div className="hud-round">

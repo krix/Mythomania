@@ -80,7 +80,7 @@ function Tile({ r, id, onClick, selected, offer }: { r: RunState; id: string; on
 function RunHud({ r, onDeck, onExit }: { r: RunState; onDeck: () => void; onExit: () => void }) {
   return (
     <header className="hud run-hud">
-      <button type="button" className="link" onClick={onExit}>
+      <button type="button" className="btn back small" onClick={onExit}>
         ← Menü
       </button>
       <SoundToggle />
@@ -310,7 +310,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
           extraHud={(lost: number) => (
             <>
               <span className="run-stat"> · <Icon name="heart" /> {Math.max(0, r.hp - Math.max(0, lost - (r.artifacts.includes("aigis") ? 1 : 0)))}</span>{" "}
-              <button type="button" className="link" onClick={() => setDeckOpen(true)}>
+              <button type="button" className="btn back small" onClick={() => setDeckOpen(true)}>
                 Deck ({r.deck.length})
               </button>
             </>
@@ -391,7 +391,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
               {ph.cards.map((id) => (
                 <div key={id} className="reward-item">
                   <Tile r={r} id={id} offer={ph.variants?.[id]} onClick={() => set(takeReward(r, id))} />
-                  <button type="button" className="link" onClick={() => setDetail({ id, offer: ph.variants?.[id] })}>
+                  <button type="button" className="btn back small" onClick={() => setDetail({ id, offer: ph.variants?.[id] })}>
                     Details
                   </button>
                 </div>
@@ -595,7 +595,7 @@ export function OdysseyScreen({ initial, onExit, onNewRun }: Props) {
         <button type="button" className="choice" onClick={() => set(backToPick(r))}>
           ← Andere Karte wählen
         </button>
-        <button type="button" className="link" onClick={() => set(cancelUpgrade(r))}>
+        <button type="button" className="btn back small" onClick={() => set(cancelUpgrade(r))}>
           Abbrechen{ph.refund ? <> ({ph.refund} <Icon name="coin" /> zurück)</> : ""}
         </button>
       </section>

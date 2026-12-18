@@ -21,7 +21,7 @@ export function CardsScreen({ onExit }: Props) {
   return (
     <div className="lexikon">
       <header className="hud">
-        <button type="button" className="link" onClick={onExit}>
+        <button type="button" className="btn back small" onClick={onExit}>
           ← Menü
         </button>
         <div className="hud-round">Alle Karten ({CARDS.length})</div>

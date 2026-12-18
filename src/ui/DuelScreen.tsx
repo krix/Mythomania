@@ -285,7 +285,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
 
   const hud = (
     <header className="hud duel-hud">
-      <button type="button" className="link" onClick={onExit}>
+      <button type="button" className="btn back small" onClick={onExit}>
         ← Menü
       </button>
       <SoundToggle />
@@ -478,7 +478,7 @@ export function DuelScreen({ initial, onExit, onRestart, onFinish, onChange, ext
         <span>
           {them.name}: {them.hand.length} Handkarten, {them.deck.length} im Stapel
         </span>{" "}
-        <button type="button" className="link" onClick={() => setPlayedOpen(true)}>
+        <button type="button" className="btn back small" onClick={() => setPlayedOpen(true)}>
           Gespielt ({me.discard.length + them.discard.length})
         </button>
       </div>
