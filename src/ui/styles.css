@@ -1329,9 +1329,8 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 /* Titelbild */
 .title { position: relative; overflow: hidden; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; }
 .title-shade { position: absolute; inset: 0; background: rgba(14, 6, 26, 0.55); }
-.title > * { position: relative; }
-.title > .title-shade { position: absolute; }
-.title-sound { position: absolute !important; top: max(10px, env(safe-area-inset-top)); right: 12px; }
+.title > :not(.title-shade):not(.overlay):not(.title-sound):not(.version) { position: relative; }
+.title-sound { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; }
 .title-sound .sound-toggle { position: static; }
 .title-main { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; padding: 0 12px; }
 .title-main .logo { font-size: clamp(2.6rem, 11vh, 4.6rem); }
@@ -1403,3 +1402,13 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .hub-main .run-panel > .primary { width: auto; min-width: 260px; margin: 10px auto; }
 .hub-main .run-panel > .primary + .bt-pack { margin-top: 8px; }
 .hub-main .bt-pack { max-width: 320px; margin: 8px auto 0; }
+
+/* Spielerklärung: breites Overlay mit lesbarem Text */
+.title > .overlay { z-index: 40; }
+.rules-panel { width: min(640px, 100%); max-width: none; padding: 14px 22px 16px; }
+.rules-panel h2 { text-align: center; font-size: 1.15rem; margin: 0 0 4px; }
+.rules-panel ol { list-style: none; counter-reset: r; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem; line-height: 1.35; }
+.rules-panel li { counter-increment: r; position: relative; padding-left: 36px; }
+.rules-panel li::before { content: counter(r); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; color: #2a1640; background: linear-gradient(180deg, #f7dd92, var(--gold)); }
+.rules-panel .btn { align-self: center; margin-top: 4px; }
+.rules-panel { background: #1b0f2c; }
