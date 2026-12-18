@@ -34,11 +34,11 @@ const stars = (n: number) => "★".repeat(n);
 
 function Tile({ p, id, onClick, onToggle, onDown }: { p: Profile; id: string; onClick: () => void; onToggle: () => void; onDown: (e: React.PointerEvent) => void }) {
   const o = p.collection[id];
-  const c = resolve(id, o?.level ?? 1);
+  const c = resolve(id, o?.level ?? 1, !!o?.foil);
   const inDeck = p.deck.includes(id);
   return (
     <div className="bt-wrap" data-card={id}>
-    <button type="button" className={`bt-tile t-${c.type} ${o ? "" : "locked"} ${inDeck ? "indeck" : ""}`} onClick={onClick} onPointerDown={o ? onDown : undefined}>
+    <button type="button" className={`bt-tile t-${c.type} ${o ? "" : "locked"} ${inDeck ? "indeck" : ""} ${c.foil ? "foil" : ""}`} onClick={onClick} onPointerDown={o ? onDown : undefined}>
       <img src={art(c.slug)} alt="" />
       <span className="bt-cost">{c.cost}</span>
       <span className="bt-type"><Icon name={TYPE_ICON[c.type]} /></span>
@@ -72,11 +72,11 @@ interface Drag {
 
 function DeckSlot({ p, id, index, onTap, onDown }: { p: Profile; id?: string; index: number; onTap: (id: string) => void; onDown: (e: React.PointerEvent, id: string, from: "deck") => void }) {
   if (!id) return <div className="dk-slot empty" aria-label={`Freier Platz ${index + 1}`}>{index + 1}</div>;
-  const c = resolve(id, p.collection[id]?.level ?? 1);
+  const c = resolve(id, p.collection[id]?.level ?? 1, !!p.collection[id]?.foil);
   return (
     <button
       type="button"
-      className={`dk-slot t-${c.type}`}
+      className={`dk-slot t-${c.type} ${c.foil ? "foil" : ""}`}
       data-card={id}
       aria-label={`${c.name} aus dem Deck nehmen`}
       onPointerDown={(e) => onDown(e, id, "deck")}
@@ -278,10 +278,10 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               {result.reward.cards.length > 0 && (
                 <div className="bt-pack">
                   {result.reward.cards.map((c, i) => (
-                    <div key={i} className={`bt-pack-card ${c.isNew ? "new" : ""}`}>
-                      <img src={art(getCard(c.id).slug)} alt="" />
+                    <div key={i} className={`bt-pack-card ${c.isNew ? "new" : ""} ${c.foil ? "foil" : ""}`}>
+                      <span className="foil-frame"><img src={art(getCard(c.id).slug)} alt="" /></span>
                       <span>{getCard(c.id).name}</span>
-                      <b>{c.isNew ? "NEU" : "Doppelt: ×" + ((p.collection[c.id]?.dupes ?? 0) + 1)}</b>
+                      <b>{c.foilNew ? "✦ FOLIERT" : c.isNew ? "NEU" : "Doppelt: ×" + ((p.collection[c.id]?.dupes ?? 0) + 1)}</b>
                     </div>
                   ))}
                 </div>
@@ -391,10 +391,10 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
           {pack && (
             <div className="bt-pack">
               {pack.map((c, i) => (
-                <div key={i} className={`bt-pack-card ${c.isNew ? "new" : ""}`}>
-                  <img src={art(getCard(c.id).slug)} alt="" />
+                <div key={i} className={`bt-pack-card ${c.isNew ? "new" : ""} ${c.foil ? "foil" : ""}`}>
+                  <span className="foil-frame"><img src={art(getCard(c.id).slug)} alt="" /></span>
                   <span>{getCard(c.id).name}</span>
-                  <b>{c.isNew ? "NEU" : "Doppelt"}</b>
+                  <b>{c.foilNew ? "✦ FOLIERT" : c.isNew ? "NEU" : "Doppelt"}</b>
                 </div>
               ))}
             </div>
@@ -406,14 +406,14 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
       {drag && (
         <div className="dk-ghost" style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -60%)` }}>
-          <img src={art(resolve(drag.id, p.collection[drag.id]?.level ?? 1).slug)} alt="" />
+          <img src={art(resolve(drag.id).slug)} alt="" />
         </div>
       )}
 
       {detail && detailOwned && info && (
         <div className="overlay" onClick={() => setDetail(null)}>
           <div className="panel bt-detail" onClick={(e) => e.stopPropagation()}>
-            <DetailCard id={detail} level={detailOwned.level} />
+            <DetailCard id={detail} level={detailOwned.level} foil={!!detailOwned.foil} />
             <p className="muted">
               {TYPE_LABEL[resolve(detail).type]} · Stufe {detailOwned.level}/{MAX_LEVEL} · Doppelte: {detailOwned.dupes}
             </p>

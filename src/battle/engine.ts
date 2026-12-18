@@ -17,6 +17,7 @@ export const FATIGUE_AFTER = 9;
 export interface DeckEntry {
   id: string;
   level: number;
+  foil?: boolean;
 }
 
 export interface Figure {
@@ -54,6 +55,8 @@ export interface Side {
   discard: string[];
   board: (Figure | null)[];
   levels: Record<string, number>;
+  /** Foliierte Karten dieses Decks (ältere Speicher ohne Feld: keine). */
+  foils?: Record<string, boolean>;
 }
 
 export interface BattleState {
@@ -82,7 +85,11 @@ function rnd(s: BattleState): number {
 
 function makeSide(name: string, deck: DeckEntry[], hp: number, rng: () => number): Side {
   const levels: Record<string, number> = {};
-  for (const d of deck) levels[d.id] = d.level;
+  const foils: Record<string, boolean> = {};
+  for (const d of deck) {
+    levels[d.id] = d.level;
+    if (d.foil) foils[d.id] = true;
+  }
   return {
     name,
     hp,
@@ -96,11 +103,12 @@ function makeSide(name: string, deck: DeckEntry[], hp: number, rng: () => number
     discard: [],
     board: Array.from({ length: SLOTS }, () => null),
     levels,
+    foils,
   };
 }
 
 export const lvl = (side: Side, id: string) => side.levels[id] ?? 1;
-export const cardOf = (side: Side, id: string): Resolved => resolve(id, lvl(side, id));
+export const cardOf = (side: Side, id: string): Resolved => resolve(id, lvl(side, id), !!side.foils?.[id]);
 
 function draw(s: BattleState, p: Who, n: number): void {
   const side = s.sides[p];
@@ -481,7 +489,7 @@ export function endTurn(state: BattleState, p: Who): BattleState {
 /** Wie stark ist eine Seite? Für Anzeige und Balance. */
 export function deckPower(deck: DeckEntry[]): number {
   return deck.reduce((t, d) => {
-    const c = resolve(d.id, d.level);
+    const c = resolve(d.id, d.level, d.foil);
     return t + (c.type === "kaempfer" ? (c.atk ?? 0) + (c.hp ?? 0) : c.cost * 3 + (d.level - 1) * 2);
   }, 0);
 }

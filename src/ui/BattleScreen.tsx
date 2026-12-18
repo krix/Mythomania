@@ -134,7 +134,7 @@ function Token({
       onClick={onClick}
     >
       {f && c ? (
-        <div className={`bl-pawn gcard ${inactive ? "inactive" : ""} ${frozen ? "frozen" : ""} ${burning ? "burning" : ""} ${poisoned ? "poisoned" : ""}`}>
+        <div className={`bl-pawn gcard ${c.foil ? "foil" : ""} ${inactive ? "inactive" : ""} ${frozen ? "frozen" : ""} ${burning ? "burning" : ""} ${poisoned ? "poisoned" : ""}`}>
           <img className="bl-art" src={art(c.slug)} alt="" draggable={false} />
           {frozen && <span className="bl-ice" />}
           {poisoned && <span className="bl-venom"><i /><i /><i /></span>}
@@ -693,7 +693,7 @@ export function BattleScreen({
   const fieldGlow = !!drag && !dragErr;
   const dragText = dragCard ? (needsTarget(dragCard) ? "Aufs Spielfeld ziehen, danach das Ziel antippen" : dragCard.type === "kaempfer" ? "Aufs Spielfeld ziehen, um ihn zu rufen" : "Aufs Spielfeld ziehen, um sie zu wirken") : "";
 
-  const detailCard = detail ? resolve(detail.id, (detail.who === ME ? mine : theirs).levels[detail.id] ?? 1) : null;
+  const detailCard = detail ? cardOf(detail.who === ME ? mine : theirs, detail.id) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
   const rootCls = "bl";
@@ -800,7 +800,7 @@ export function BattleScreen({
             return (
               <div
                 key={`${id}-${i}`}
-                className={`bl-card t-${c.type} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""}`}
+                className={`bl-card t-${c.type} ${c.foil ? "foil" : ""} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""}`}
                 onPointerDown={(e) => onCardDown(e, i)}
                 onPointerMove={onCardMove}
                 onPointerUp={onCardUp}
@@ -837,7 +837,7 @@ export function BattleScreen({
       {detail && detailCard && (
         <div className="overlay" onClick={() => setDetail(null)}>
           <div className="panel bt-detail" onClick={(e) => e.stopPropagation()}>
-            <DetailCard id={detail.id} level={detailCard.level} />
+            <DetailCard id={detail.id} level={detailCard.level} foil={detailCard.foil} />
             {detail.who === ME && detail.index !== undefined && myTurn && (
               <button type="button" className="primary" onClick={() => (cardOf(mine, mine.hand[detail.index!]).type === "kaempfer" ? cast(detail.index!) : startAim(detail.index!))} disabled={!!detailErr}>
                 {detailErr ?? (detailCard.type === "kaempfer" ? "Rufen" : "Ausspielen")}
@@ -865,13 +865,13 @@ export function BattleScreen({
   );
 }
 
-export function DetailCard({ id, level }: { id: string; level: number }) {
-  const c = resolve(id, level);
+export function DetailCard({ id, level, foil = false }: { id: string; level: number; foil?: boolean }) {
+  const c = resolve(id, level, foil);
   return (
-    <div className={`bt-big t-${c.type}`}>
-      <img src={art(c.slug)} alt="" />
+    <div className={`bt-big t-${c.type} ${foil ? "foil" : ""}`}>
+      <span className="foil-frame"><img src={art(c.slug)} alt="" /></span>
       <h3>
-        {c.name} {level > 1 ? <i>{stars(level)}</i> : null}
+        {c.name} {level > 1 ? <i>{stars(level)}</i> : null} {foil ? <b className="foil-tag">✦ Foliert</b> : null}
       </h3>
       <p className="muted">
         {c.role ? <><Icon name={ROLE_LABEL[c.role].icon} /> {ROLE_LABEL[c.role].name}</> : <><Icon name={TYPE_ICON[c.type]} /> {TYPE_LABEL[c.type]}</>} · {c.cost} Ambrosia

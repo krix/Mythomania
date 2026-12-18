@@ -107,13 +107,26 @@ export interface Resolved extends BCard {
   level: number;
   name: string;
   slug: string;
+  /** Foliiert: etwas bessere Basiswerte. */
+  foil: boolean;
+}
+
+/** Foliert: Kämpfer +1 Angriff (falls sie angreifen) und +1 Leben, Zauber +1 auf ihre Hauptwirkung. */
+export const FOIL_BONUS = 1;
+function applyFoil(c: Resolved): void {
+  if (c.type === "kaempfer") {
+    if ((c.atk ?? 0) > 0) c.atk = (c.atk ?? 0) + FOIL_BONUS;
+    c.hp = (c.hp ?? 0) + FOIL_BONUS;
+  } else {
+    c.effects = (c.effects ?? []).map((e) => (SCALABLE.includes(e.kind) ? { ...e, amount: e.amount + FOIL_BONUS } : e));
+  }
 }
 
 /** Karte in einer Stufe, mit allen Werten fertig berechnet. */
-export function resolve(id: string, level = 1): Resolved {
+export function resolve(id: string, level = 1, foil = false): Resolved {
   const base = BCARD_BY_ID[id];
   const c = getCard(id);
-  const out: Resolved = { ...base, level, name: c.name, slug: c.slug };
+  const out: Resolved = { ...base, level, name: c.name, slug: c.slug, foil };
   if (base.type === "kaempfer") {
     out.atk = scaleUnit(base.atk ?? 0, level);
     out.hp = scaleUnit(base.hp ?? 0, level);
@@ -121,6 +134,7 @@ export function resolve(id: string, level = 1): Resolved {
     out.effects = (base.effects ?? []).map((e) => (SCALABLE.includes(e.kind) ? { ...e, amount: scaleSpell(e.amount, level) } : e));
     if (level >= 3 && !(base.effects ?? []).some((e) => SCALABLE.includes(e.kind))) out.cost = Math.max(1, base.cost - 1);
   }
+  if (foil) applyFoil(out);
   return out;
 }
 
