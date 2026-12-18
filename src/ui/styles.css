@@ -1006,7 +1006,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bt-cname { font-size: 0.66rem; padding: 0 2px 3px; line-height: 1.1; min-height: 1.6em; }
 .bt-end { margin-top: 2px; }
 .bt-detail, .bt-result { max-width: 360px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
-.bt-big img { width: 62%; border-radius: 12px; border: 2px solid #f1d487; }
+.bt-big .foil-frame { width: 62%; margin: 0 auto; border-radius: 12px; }
+.bt-big img { width: 100%; display: block; border-radius: 12px; border: 2px solid #f1d487; }
 .bt-big h3 { margin: 6px 0 0; }
 .bt-big p { margin: 4px 0; }
 .hub-chapter { margin: 8px 0 6px; font-size: 1.05rem; color: var(--gold); }
@@ -1042,7 +1043,8 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .dk-ghost img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; border-radius: 8px; border: 2px solid #7de0a0; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6); display: block; }
 .bt-pack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .bt-pack-card { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.8rem; text-align: center; }
-.bt-pack-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 2px solid rgba(232, 192, 101, 0.5); }
+.bt-pack-card .foil-frame { width: 100%; border-radius: 8px; }
+.bt-pack-card img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 2px solid rgba(232, 192, 101, 0.5); }
 .bt-pack-card.new img { border-color: #7de0a0; box-shadow: 0 0 12px rgba(125, 224, 160, 0.7); }
 .bt-pack-card b { color: var(--muted); font-size: 0.75rem; }
 .bt-pack-card.new b { color: #7de0a0; }
@@ -1169,7 +1171,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
   .bt-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .bt-detail { max-width: 640px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 16px; align-content: center; padding: 12px 16px; }
   .bt-detail > .bt-big { grid-row: 1 / span 6; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; align-items: start; text-align: left; }
-  .bt-big img { grid-row: 1 / span 4; width: 96px; }
+  .bt-big .foil-frame { grid-row: 1 / span 4; width: 96px; margin: 0; }
   .bt-big h3, .bt-big p { margin: 0 0 4px; }
   .bt-detail .primary, .bt-detail .choice { padding: 10px 14px; font-size: 1rem; }
   .bt-result { max-width: 420px; }
@@ -1391,7 +1393,7 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 /* Overlays (Detail, Regeln): immer im Querformat angelegt */
 .bt-detail { max-width: 640px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 16px; align-content: center; padding: 12px 16px; }
 .bt-detail > .bt-big { grid-row: 1 / span 6; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; align-items: start; text-align: left; }
-.bt-big img { grid-row: 1 / span 4; width: 96px; }
+.bt-big .foil-frame { grid-row: 1 / span 4; width: 96px; margin: 0; }
 .bt-big h3, .bt-big p { margin: 0 0 4px; }
 .bt-detail .primary, .bt-detail .btn { padding: 10px 14px; font-size: 1rem; }
 .bt-result { max-width: 420px; }
@@ -1412,3 +1414,17 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .rules-panel li::before { content: counter(r); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; color: #2a1640; background: linear-gradient(180deg, #f7dd92, var(--gold)); }
 .rules-panel .btn { align-self: center; margin-top: 4px; }
 .rules-panel { background: #1b0f2c; }
+
+/* ---------- Folierte Karten der Götterschlacht ---------- */
+@keyframes foil-sheen { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.foil-frame { position: relative; display: block; overflow: hidden; }
+.foil.bt-tile::before, .foil.bl-card::before, .foil.dk-slot::before, .foil.bl-pawn::before, .foil .foil-frame::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; border-radius: inherit;
+  mix-blend-mode: color-dodge; opacity: 0.6;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 120, 220, 0.8) 35%, rgba(120, 220, 255, 0.8) 50%, rgba(255, 240, 140, 0.8) 65%, transparent 80%);
+  background-size: 200% 100%; animation: foil-sheen 3.2s linear infinite;
+}
+.bt-tile.foil, .dk-slot.foil, .bl-card.foil, .bl-pawn.gcard.foil { border-color: #ffe9a0; box-shadow: 0 0 10px rgba(255, 230, 140, 0.7); }
+.bt-pack-card.foil img { border-color: #ffe9a0; box-shadow: 0 0 12px rgba(255, 230, 140, 0.8); }
+.foil-tag { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: linear-gradient(135deg, #fff3b0, #f0a3ff, #8ee4ff); color: #3b1a5a; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .foil.bt-tile::before, .foil.bl-card::before, .foil.dk-slot::before, .foil.bl-pawn::before, .foil .foil-frame::before { animation: none; } }

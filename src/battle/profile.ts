@@ -7,11 +7,15 @@ import type { DeckEntry } from "./engine";
 export const DECK_SIZE = 12;
 export const SAVE_KEY = "mythomania.schlacht.v1";
 export const PACK_PRICE = 60;
+/** Chance je gezogener Karte, foliiert zu sein. */
+export const FOIL_CHANCE = 0.05;
 
 export interface Owned {
   level: number;
   /** Überzählige Exemplare, die zum Aufleveln dienen. */
   dupes: number;
+  /** Foliiert: die Karte hat dauerhaft bessere Basiswerte. */
+  foil?: boolean;
 }
 
 export interface Profile {
@@ -42,7 +46,7 @@ function rand(p: Profile): number {
   return v;
 }
 
-export const deckEntries = (p: Profile): DeckEntry[] => p.deck.map((id) => ({ id, level: p.collection[id]?.level ?? 1 }));
+export const deckEntries = (p: Profile): DeckEntry[] => p.deck.map((id) => ({ id, level: p.collection[id]?.level ?? 1, foil: !!p.collection[id]?.foil }));
 
 // ---------- Leveln ----------
 export const LEVEL_DUPES = [1, 2, 3, 4];
@@ -102,6 +106,20 @@ export function drawCard(p: Profile): string {
 export interface PackCard {
   id: string;
   isNew: boolean;
+  /** Foliiert gezogen (oder die Karte war es schon). */
+  foil: boolean;
+  /** Die Folie ist neu: die Karte war vorher nicht foliiert. */
+  foilNew: boolean;
+}
+
+/** Legt eine Karte in die Sammlung (neu, doppelt oder foliert) und beschreibt den Fund. */
+function give(p: Profile, id: string, foil: boolean): PackCard {
+  const have = p.collection[id];
+  if (have) have.dupes += 1;
+  else p.collection[id] = { level: 1, dupes: 0 };
+  const foilNew = foil && !p.collection[id].foil;
+  if (foil) p.collection[id].foil = true;
+  return { id, isNew: !have, foil: !!p.collection[id].foil, foilNew };
 }
 
 /** Öffnet n Truhen mit je 3 Karten. */
@@ -110,10 +128,7 @@ export function openPacks(state: Profile, n: number): { profile: Profile; cards:
   const cards: PackCard[] = [];
   for (let i = 0; i < n * 3; i++) {
     const id = drawCard(p);
-    const have = p.collection[id];
-    if (have) have.dupes += 1;
-    else p.collection[id] = { level: 1, dupes: 0 };
-    cards.push({ id, isNew: !have });
+    cards.push(give(p, id, rand(p) < FOIL_CHANCE));
   }
   return { profile: p, cards };
 }
@@ -134,6 +149,9 @@ export function unlocked(p: Profile, id: string): boolean {
   return i === 0 || (i > 0 && p.cleared.includes(list[i - 1].id));
 }
 
+/** Der letzte Gegner jedes Kapitels ist sein Boss. */
+export const isBoss = (o: Opponent): boolean => CHAPTERS.some((c) => c.opponents[c.opponents.length - 1]?.id === o.id);
+
 export interface Reward {
   drachmen: number;
   first: boolean;
@@ -152,14 +170,16 @@ export function winBattle(state: Profile, o: Opponent): { profile: Profile; rewa
     const res = openPacks(p, o.packs);
     p = res.profile;
     cards = res.cards;
+    // Kapitelboss: beim ersten Sieg gibt es garantiert eine foliierte Karte aus seinem Deck.
+    if (isBoss(o)) {
+      const pool = [...new Set(o.cards)];
+      cards.push(give(p, pool[Math.floor(rand(p) * pool.length)], true));
+    }
   } else {
     drachmen = Math.round(o.drachmen / 3);
     if (rand(p) < 0.3) {
       const id = drawCard(p);
-      const have = p.collection[id];
-      if (have) have.dupes += 1;
-      else p.collection[id] = { level: 1, dupes: 0 };
-      cards = [{ id, isNew: !have }];
+      cards = [give(p, id, rand(p) < FOIL_CHANCE)];
     }
   }
   p.drachmen += drachmen;

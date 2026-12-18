@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../engine/rng";
 import { aiStep } from "./ai";
-import { BCARDS, resolve } from "./cards";
+import { BCARDS, FOIL_BONUS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
 import { SLOTS, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
-import { DECK_SIZE, STARTER_DECK, buyPack, deckEntries, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
+import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
 
 const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
 
@@ -219,5 +219,57 @@ describe("Götterschlacht: Wiedergeburt", () => {
     n = { ...n, active: 0 };
     n = endTurn(n, 0);
     expect(n.sides[1].board[0]).toBeNull();
+  });
+});
+
+describe("Götterschlacht: Folienkarten", () => {
+  it("Foliierte Kämpfer und Zauber haben bessere Werte", () => {
+    const base = resolve("G3", 1);
+    const foil = resolve("G3", 1, true);
+    expect(foil.foil).toBe(true);
+    expect(foil.atk).toBe((base.atk ?? 0) + FOIL_BONUS);
+    expect(foil.hp).toBe((base.hp ?? 0) + FOIL_BONUS);
+    // Unterstützer ohne Angriff bekommen keinen Angriff dazu
+    expect(resolve("G2", 1, true).atk).toBe(0);
+    const spell = resolve("A1", 1);
+    expect(resolve("A1", 1, true).effects?.[0].amount).toBe((spell.effects?.[0].amount ?? 0) + FOIL_BONUS);
+    expect(resolve("G3", 1).foil).toBe(false);
+  });
+
+  it("Das Deck gibt die Folie an den Kampf weiter", () => {
+    const p = newProfile(5);
+    p.collection[p.deck[0]].foil = true;
+    expect(deckEntries(p)[0].foil).toBe(true);
+    expect(deckEntries(p)[1].foil).toBe(false);
+  });
+
+  it("Truhen enthalten selten Folienkarten, die dauerhaft in der Sammlung bleiben", () => {
+    const { profile, cards } = openPacks(newProfile(11), 30);
+    const foils = cards.filter((c) => c.foilNew).length;
+    expect(foils).toBeGreaterThan(0);
+    expect(foils / cards.length).toBeLessThan(FOIL_CHANCE * 3);
+    for (const c of cards.filter((x) => x.foilNew)) expect(profile.collection[c.id].foil).toBe(true);
+  });
+
+  it("Der Boss jedes Kapitels gibt beim ersten Sieg eine garantierte Folienkarte aus seinem Deck", () => {
+    for (const ch of CHAPTERS) {
+      const boss = ch.opponents[ch.opponents.length - 1];
+      expect(isBoss(boss)).toBe(true);
+      expect(isBoss(ch.opponents[0])).toBe(false);
+      const first = winBattle(newProfile(3), boss);
+      const f = first.reward.cards.at(-1)!;
+      expect(f.foil).toBe(true);
+      expect(boss.cards).toContain(f.id);
+      expect(first.profile.collection[f.id].foil).toBe(true);
+      // Wiederholung gibt keine garantierte Folie
+      const again = winBattle(first.profile, boss);
+      expect(again.reward.cards.every((c) => !c.foilNew || c.id !== f.id)).toBe(true);
+    }
+  });
+
+  it("Alte Speicherstände ohne Folienfeld laufen weiter", () => {
+    const p = newProfile(1);
+    expect(p.collection[p.deck[0]].foil).toBeUndefined();
+    expect(deckEntries(p).every((d) => d.foil === false)).toBe(true);
   });
 });
