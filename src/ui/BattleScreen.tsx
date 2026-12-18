@@ -256,7 +256,6 @@ export function BattleScreen({
   const fxRef = useRef<Fx | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
   const [drag, setDrag] = useState<{ index: number; x: number; y: number; over: Drop } | null>(null);
-  const [forceRot, setForceRot] = useState(false);
   const landscapeRef = useRef(true);
   const landscape = useLandscape();
   landscapeRef.current = landscape;
@@ -697,31 +696,17 @@ export function BattleScreen({
   const detailCard = detail ? resolve(detail.id, (detail.who === ME ? mine : theirs).levels[detail.id] ?? 1) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
-  const rootCls = `bl ${!landscape && forceRot ? "rot" : ""}`;
+  const rootCls = "bl";
   return (
     <div ref={rootRef} className={rootCls} style={{ backgroundImage: `url(${arenaArt(arena)})` }}>
       <div className="bl-dim" />
       <canvas ref={canvasRef} className="bl-fx" aria-hidden="true" />
       <div className="bl-vigil" aria-hidden="true" />
-      {!landscape && !forceRot && (
-        <div className="bl-turn">
-          <div className="bl-phone"><Icon name="phone" /></div>
-          <h3>Bitte dreh dein Handy</h3>
-          <p>Die Götterschlacht wird im Querformat gespielt.</p>
-          <button type="button" className="choice" onClick={() => setForceRot(true)}>
-            Trotzdem hochkant spielen
-          </button>
-          <button type="button" className="link" onClick={onExit}>
-            ← Zurück
-          </button>
-        </div>
-      )}
-
       <div className="bl-top">
         <HeroBar side={mine} who={ME} portrait="zeus" floats={floats} />
         <div className="bl-mid">
-          <button type="button" className="link" onClick={onExit}>
-            ← Aufgeben
+          <button type="button" className="btn back small" onClick={onExit}>
+            <span className="btn-chev">‹</span> Aufgeben
           </button>
           <SoundToggle />
           <span className="bl-turnno">Zug {Math.ceil(s.turn / 2)}</span>

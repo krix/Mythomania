@@ -17,6 +17,11 @@ import { loadRun, newRun, saveRun, type RunState } from "../odyssey/run";
 import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
 import { UpdateBanner } from "./UpdateBanner";
+import { OrientationGate } from "./OrientationGate";
+import { TitleScreen } from "./TitleScreen";
+
+/** Die übrigen Spielmodi sind ausgeblendet (Code bleibt erhalten). Auf true setzen, um das alte Menü wieder zu zeigen. */
+const SHOW_OTHER_MODES = false;
 
 const SETTINGS_KEY = "mythomania.settings.v1";
 const DEFAULTS: Settings = { mode: "duel", deck: "olymp", aiLevel: "lehrling", roundLimit: 60 };
@@ -122,6 +127,16 @@ export function App() {
         ],
         options: { roundLimit: settings.roundLimit },
       }),
+    );
+  }
+
+  if (!SHOW_OTHER_MODES) {
+    return (
+      <main className="app app-game">
+        <OrientationGate />
+        <UpdateBanner autoApply={!schlacht} />
+        {schlacht ? <SchlachtHub onExit={() => setSchlacht(false)} /> : <TitleScreen onPlay={() => setSchlacht(true)} />}
+      </main>
     );
   }
 

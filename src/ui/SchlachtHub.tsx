@@ -242,25 +242,29 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="hub">
-      <header className="hud hub-hud">
-        <button type="button" className="link" onClick={onExit}>
-          ← Menü
+      <aside className="hub-rail">
+        <button type="button" className="btn back" onClick={onExit} aria-label="Zurück zum Titel">
+          <span className="btn-chev">‹</span> Titel
         </button>
-        <SoundToggle />
-        <span className="run-stat"><Icon name="coin" /> {p.drachmen}</span>
-        <span className={deckReady(p) ? "run-stat" : "run-stat warn"}>
-          Deck {p.deck.length}/{DECK_SIZE}
-        </span>
-      </header>
+        <nav className="hub-tabs" aria-label="Bereiche">
+          {(["kaempfe", "sammlung", "truhe"] as Tab[]).map((t) => (
+            <button key={t} type="button" className={tab === t ? "rail-tab active" : "rail-tab"} onClick={() => setTab(t)}>
+              <Icon name={t === "kaempfe" ? "swords" : t === "sammlung" ? "cards" : "chest"} />
+              <span>{t === "kaempfe" ? "Kämpfe" : t === "sammlung" ? "Sammlung" : "Truhe"}</span>
+              {t === "sammlung" && <small>{owned}/{BCARDS.length}</small>}
+            </button>
+          ))}
+        </nav>
+        <div className="hub-stats">
+          <span className="stat-pill"><Icon name="coin" /> {p.drachmen}</span>
+          <span className={deckReady(p) ? "stat-pill" : "stat-pill warn"}>
+            <Icon name="cards" /> {p.deck.length}/{DECK_SIZE}
+          </span>
+          <SoundToggle />
+        </div>
+      </aside>
 
-      <nav className="hub-tabs">
-        {(["kaempfe", "sammlung", "truhe"] as Tab[]).map((t) => (
-          <button key={t} type="button" className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-            {t === "kaempfe" ? <><Icon name="swords" /> Kämpfe</> : t === "sammlung" ? <><Icon name="cards" /> Sammlung {owned}/{BCARDS.length}</> : <><Icon name="chest" /> Truhe</>}
-          </button>
-        ))}
-      </nav>
-
+      <div className="hub-main">
       {msg && <p className="run-message">{msg}</p>}
 
       {result && (
@@ -333,7 +337,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
       )}
 
       {!result && tab === "sammlung" && (
-        <section>
+        <section className="coll">
           <div className={`dk-strip ${drag?.from === "coll" ? "hot" : ""}`} data-drop="deck">
             <div className="dk-head">
               <b>Dein Deck</b>
@@ -345,8 +349,9 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               ))}
             </div>
           </div>
+          <div className="coll-right">
           <p className="muted">
-            Ziehe Karten ins Deck oder heraus (Touch: kurz halten, dann ziehen). Oder tippe auf das + beziehungsweise den Haken. Tippe auf eine Karte, um sie zu verbessern.
+            Ziehe Karten ins Deck oder heraus (Touch: kurz halten, dann ziehen), oder tippe auf + und Haken. Tippe auf eine Karte, um sie zu verbessern.
           </p>
           <div className={`bt-grid ${drag?.from === "deck" ? "hot" : ""}`} data-drop="coll">
             {BCARDS.map((c) => (
@@ -359,6 +364,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
                 onDown={(e) => startDrag(e, c.id, "coll")}
               />
             ))}
+          </div>
           </div>
         </section>
       )}
@@ -396,6 +402,8 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
         </section>
       )}
 
+      </div>
+
       {drag && (
         <div className="dk-ghost" style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -60%)` }}>
           <img src={art(resolve(drag.id, p.collection[drag.id]?.level ?? 1).slug)} alt="" />
@@ -429,7 +437,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             )}
             <button
               type="button"
-              className="choice"
+              className="btn"
               onClick={() => {
                 const r = attempt(() => toggleDeck(p, detail));
                 if (r) update(r);
@@ -437,7 +445,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             >
               {p.deck.includes(detail) ? "Aus dem Deck nehmen" : "Ins Deck legen"}
             </button>
-            <button type="button" className="link" onClick={() => setDetail(null)}>
+            <button type="button" className="btn" onClick={() => setDetail(null)}>
               Schließen
             </button>
           </div>

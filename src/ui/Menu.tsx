@@ -127,7 +127,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
               </button>
             ))}
           </div>
-          <button type="button" className="link" onClick={() => setStep("home")}>
+          <button type="button" className="btn back small" onClick={() => setStep("home")}>
             ← Zurück
           </button>
         </section>
@@ -225,7 +225,7 @@ export function Menu({ settings, onChange, onStart, onCards, hasRun, onNewRun }:
             Neuen Lauf beginnen (der alte geht verloren)
           </button>
         )}
-        <button type="button" className="link" onClick={() => setStep("modes")}>
+        <button type="button" className="btn back small" onClick={() => setStep("modes")}>
           ← Anderen Modus wählen
         </button>
       </section>
