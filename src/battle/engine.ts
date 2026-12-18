@@ -443,10 +443,12 @@ export function attackStep(state: BattleState, p: Who, slot: number): BattleStat
   if (!f || !canAttack(f)) return s;
   if (f.frozen) {
     f.frozen -= 1;
+    say(s, `${cardOf(me, f.card).name} ist eingefroren und greift nicht an.`);
     return s;
   }
   if (f.stunned) {
     f.stunned = false;
+    say(s, `${cardOf(me, f.card).name} ist betäubt und greift nicht an.`);
     return s;
   }
   const t = targetFor(s, p, slot);
@@ -460,8 +462,9 @@ export function attackStep(state: BattleState, p: Who, slot: number): BattleStat
     kill(s, q);
     kill(s, p);
   } else {
+    const absorbed = Math.min(foe.shield, f.atk);
     hurtHero(s, q, f.atk);
-    say(s, `${cardOf(me, f.card).name} trifft ${foe.name} für ${f.atk}.`);
+    say(s, `${cardOf(me, f.card).name} trifft ${foe.name} für ${f.atk}${absorbed ? ` (${absorbed} vom Schild abgefangen)` : ""}.`);
   }
   return s;
 }
