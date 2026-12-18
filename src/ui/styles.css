@@ -1451,3 +1451,6 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .dk-detail-text .btn { align-self: flex-start; margin-top: 2px; }
 .dk-detail > .muted { margin: auto; text-align: center; font-size: 0.8rem; }
 .dk-detail-drop { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; background: rgba(27, 15, 44, 0.92); color: #7de0a0; font-weight: 800; text-align: center; padding: 8px; }
+.dk-detail-hint { font-size: 0.7rem; color: var(--muted); font-style: normal; margin-top: 2px; }
+.dk-detail > img, .dk-detail-text { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dk-detail.leaving { opacity: 0.6; }
