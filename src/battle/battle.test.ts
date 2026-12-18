@@ -3,7 +3,7 @@ import { createRng } from "../engine/rng";
 import { aiStep } from "./ai";
 import { BCARDS, BCARD_BY_ID, FOIL_BONUS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
-import { SLOTS, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
+import { SLOTS, attackStep, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
 import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
 
 const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
@@ -146,6 +146,26 @@ describe("Götterschlacht: Rollen", () => {
     const after = endTurn(s, 0);
     expect(after.sides[1].board[1]).toBeNull();
     expect(after.sides[0].board[0]!.hp).toBe(2);
+  });
+
+  it("Eingefrorene und betäubte Figuren greifen nicht an, das steht im Protokoll; Schild wird gemeldet", () => {
+    const s = start(["G1", "G1", "G1", "G1", "G1"], ["G1", "G1", "G1", "G1", "G1"]);
+    const fig = { uid: 93, card: "G1", level: 1, role: "nah" as const, atk: 3, hp: 3, maxHp: 3, traits: [], ready: true, stunned: false, poison: null, rebirth: false };
+    s.sides[0].board[0] = { ...fig, frozen: 1 };
+    s.sides[0].board[1] = { ...fig, uid: 94, stunned: true };
+    const hp = s.sides[1].hp;
+    let a = attackStep(s, 0, 0);
+    expect(a.sides[1].hp).toBe(hp);
+    expect(a.log.at(-1)).toContain("eingefroren");
+    a = attackStep(a, 0, 1);
+    expect(a.sides[1].hp).toBe(hp);
+    expect(a.log.at(-1)).toContain("betäubt");
+    a.sides[0].board[0] = { ...fig, uid: 95 };
+    a.sides[1].shield = 5;
+    a = attackStep(a, 0, 0);
+    expect(a.sides[1].hp).toBe(hp);
+    expect(a.sides[1].shield).toBe(2);
+    expect(a.log.at(-1)).toContain("3 vom Schild abgefangen");
   });
 
   it("Unterstützer greifen nicht an, heilen aber Figuren zu Zugbeginn", () => {

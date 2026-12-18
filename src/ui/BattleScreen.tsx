@@ -38,7 +38,7 @@ interface Float {
   who: Who;
   slot: number | "hero";
   text: string;
-  kind: "dmg" | "heal" | "dead";
+  kind: "dmg" | "heal" | "dead" | "info";
   amt: number;
 }
 
@@ -492,6 +492,19 @@ export function BattleScreen({
         let to = t && "slot" in t ? posOf(foeSide, t.slot) : { x: who === ME ? 88 : 12, y: posOf(who, i).y };
         if (!ranged) to = { x: to.x + (who === ME ? -12 : 12), y: to.y };
         const fx = fxRef.current;
+        if ((f.frozen ?? 0) > 0 || f.stunned) {
+          // Kein Angriff: Figur bleibt stehen, die Ursache wird angezeigt
+          const text = (f.frozen ?? 0) > 0 ? "Eingefroren" : "Betäubt";
+          const id = floatId.current++;
+          setFloats((l) => [...l, { id, who, slot: i, text, kind: "info", amt: 0 }]);
+          setTimeout(() => setFloats((l) => l.filter((x) => x.id !== id)), 1300);
+          sfx("card");
+          cur = attackStep(cur, who, i);
+          setS(cur);
+          await wait(900);
+          continue;
+        }
+        const shieldBefore = t && "hero" in t ? cur.sides[foeSide].shield : 0;
         if (ranged) {
           // Zielen, dann ein leuchtendes Geschoss mit Spur
           setLunge({ who, slot: i, to, ranged, phase: "aim" });
@@ -511,6 +524,12 @@ export function BattleScreen({
         }
         cur = attackStep(cur, who, i);
         setS(cur);
+        const absorbed = shieldBefore - cur.sides[foeSide].shield;
+        if (absorbed > 0) {
+          const id = floatId.current++;
+          setFloats((l) => [...l, { id, who: foeSide, slot: "hero", text: `Schild −${absorbed}`, kind: "info", amt: 0 }]);
+          setTimeout(() => setFloats((l) => l.filter((x) => x.id !== id)), 1300);
+        }
         await wait(560);
         setLunge(null);
         await wait(300);
