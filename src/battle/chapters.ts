@@ -38,6 +38,18 @@ export const CHAPTERS: Chapter[] = [
       { id: "t6", name: "Hektor, Prinz von Troja", blurb: "Der Beschützer der Stadt.", cards: ["D1", "D2", "D4", "F2", "E4", "A1", "B1", "A4", "B4", "C1", "H1", "G4"], level: 2, hp: 28, skill: 0.9, drachmen: 100, packs: 3, portrait: "herakles", arena: "troja" },
     ],
   },
+  {
+    id: "irrfahrt",
+    name: "Kapitel 2: Die Irrfahrt",
+    opponents: [
+      { id: "i1", name: "Sirenen der Klippen", blurb: "Lockgesang, Gift und Pfeile aus der Ferne.", cards: ["E1", "H4", "H3", "G3", "E3", "D4", "A3", "G1", "B2", "C3", "H2", "C2"], level: 3, hp: 28, skill: 0.75, drachmen: 70, packs: 2, portrait: "sirene", arena: "sturm" },
+      { id: "i2", name: "Polyphem, der Zyklop", blurb: "Ein Riese mit dicker Haut und noch dickerer Keule.", cards: ["F1", "D1", "E4", "F2", "G3", "D2", "B1", "A4", "G2", "B4", "H1", "C3"], level: 2, hp: 36, skill: 0.8, drachmen: 80, packs: 2, portrait: "polyphem", arena: "kyklopenhoehle" },
+      { id: "i3", name: "Zauberin Kirke", blurb: "Verwandelt Helden in Schweine, wenn man nicht aufpasst.", cards: ["H3", "E1", "C2", "D4", "A3", "G3", "E2", "F3", "H2", "C4", "G2", "H1"], level: 3, hp: 40, skill: 0.9, drachmen: 90, packs: 2, portrait: "kirke", arena: "aiaia" },
+      { id: "i4", name: "Skylla und Charybdis", blurb: "Links ein Rachen, rechts ein Strudel.", cards: ["F4", "E4", "G4", "D2", "A2", "E3", "F2", "B1", "A3", "D3", "G3", "H4"], level: 3, hp: 26, skill: 0.8, drachmen: 100, packs: 2, portrait: "skylla", arena: "sturm" },
+      { id: "i5", name: "Meeresgott Poseidon", blurb: "Zürnt dem Odysseus und lässt es dich spüren.", cards: ["A2", "A1", "F1", "D1", "B1", "A4", "E4", "F2", "D4", "G4", "B3", "H1"], level: 3, hp: 36, skill: 0.9, drachmen: 130, packs: 3, portrait: "poseidon", arena: "sturm" },
+      { id: "i6", name: "Odysseus, der Listenreiche", blurb: "Hat Troja gefallen und die Götter überlistet.", cards: ["D3", "D1", "D4", "A1", "B2", "B1", "C1", "A4", "D2", "F3", "E4", "H1"], level: 3, hp: 32, skill: 0.95, drachmen: 200, packs: 4, portrait: "odysseus", arena: "aiaia" },
+    ],
+  },
 ];
 
 export const deckOf = (o: Opponent): DeckEntry[] => o.cards.map((id) => ({ id, level: o.level }));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../engine/rng";
 import { aiStep } from "./ai";
-import { BCARDS, FOIL_BONUS, resolve } from "./cards";
+import { BCARDS, BCARD_BY_ID, FOIL_BONUS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
 import { SLOTS, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
 import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
@@ -85,6 +85,19 @@ describe("Götterschlacht: Fortschritt", () => {
     expect(r.reward.cards).toHaveLength(3 * ops[0].packs);
     expect(unlocked(p, ops[1].id)).toBe(true);
     expect(winBattle(p, ops[0]).reward.first).toBe(false);
+  });
+
+  it("Kapitel 2 beginnt erst nach dem letzten Gegner von Kapitel 1; alle Decks sind gültig", () => {
+    const first = CHAPTERS[1].opponents[0];
+    const lastOfOne = CHAPTERS[0].opponents[CHAPTERS[0].opponents.length - 1];
+    let p = newProfile(2);
+    expect(unlocked(p, first.id)).toBe(false);
+    p = { ...p, cleared: [...p.cleared, lastOfOne.id] };
+    expect(unlocked(p, first.id)).toBe(true);
+    for (const o of CHAPTERS.flatMap((c) => c.opponents)) {
+      expect(deckOf(o)).toHaveLength(DECK_SIZE);
+      expect(o.cards.every((id) => BCARD_BY_ID[id])).toBe(true);
+    }
   });
 
   it("Truhe kostet Drachmen, doppelte Karten werden zu Aufleveln-Material", () => {
