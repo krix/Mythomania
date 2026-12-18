@@ -1435,3 +1435,19 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .bl-center:empty { display: none; }
 .bl-hand { z-index: 6; }
 .bl-card { background: #1b2c4a; }
+
+/* Deck zusammenstellen: Detail der angetippten Deckkarte, Ersetzen per Ziehen */
+.coll { grid-template-columns: 250px minmax(0, 1fr); }
+.coll-left { min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.coll-left > * { flex: none; }
+.dk-slot.sel { border-color: #fff0b8; box-shadow: 0 0 10px 1px rgba(255, 226, 154, 0.85); transform: scale(1.06); z-index: 1; }
+.dk-detail { position: relative; display: flex; gap: 8px; padding: 8px; min-height: 120px; border-radius: 12px; background: #1b0f2c; border: 2px dashed rgba(232, 192, 101, 0.35); }
+.dk-detail.hot { border-color: #7de0a0; box-shadow: 0 0 10px rgba(125, 224, 160, 0.6); }
+.dk-detail > img { flex: none; width: 64px; height: 86px; object-fit: cover; object-position: top; border-radius: 8px; border: 2px solid #f1d487; align-self: flex-start; }
+.dk-detail-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; line-height: 1.25; }
+.dk-detail-text b { font-size: 0.95rem; }
+.dk-detail-text i { font-style: normal; color: #f7dd92; }
+.dk-detail-text small { color: var(--muted); }
+.dk-detail-text .btn { align-self: flex-start; margin-top: 2px; }
+.dk-detail > .muted { margin: auto; text-align: center; font-size: 0.8rem; }
+.dk-detail-drop { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; background: rgba(27, 15, 44, 0.92); color: #7de0a0; font-weight: 800; text-align: center; padding: 8px; }

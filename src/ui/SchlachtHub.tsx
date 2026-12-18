@@ -11,6 +11,7 @@ import {
   levelUpInfo,
   loadProfile,
   loseBattle,
+  replaceInDeck,
   newProfile,
   saveProfile,
   toggleDeck,
@@ -20,7 +21,7 @@ import {
   type Profile,
   type Reward,
 } from "../battle/profile";
-import { resolve } from "../battle/cards";
+import { describe, resolve } from "../battle/cards";
 import { getCard } from "../engine/cards";
 import { randomSeed } from "../engine/rng";
 import { BattleScreen, DetailCard } from "./BattleScreen";
@@ -70,7 +71,7 @@ interface Drag {
   y: number;
 }
 
-function DeckSlot({ p, id, index, onTap, onDown }: { p: Profile; id?: string; index: number; onTap: (id: string) => void; onDown: (e: React.PointerEvent, id: string, from: "deck") => void }) {
+function DeckSlot({ p, id, index, selected, onTap, onDown }: { p: Profile; id?: string; index: number; selected: boolean; onTap: (id: string) => void; onDown: (e: React.PointerEvent, id: string, from: "deck") => void }) {
   if (!id) return <div className="dk-slot empty" aria-label={`Freier Platz ${index + 1}`}>{index + 1}</div>;
   const c = resolve(id, p.collection[id]?.level ?? 1, !!p.collection[id]?.foil);
   return (
@@ -78,7 +79,7 @@ function DeckSlot({ p, id, index, onTap, onDown }: { p: Profile; id?: string; in
       type="button"
       className={`dk-slot t-${c.type} ${c.foil ? "foil" : ""}`}
       data-card={id}
-      aria-label={`${c.name} aus dem Deck nehmen`}
+      aria-label={`${c.name} im Detail ansehen`}
       onPointerDown={(e) => onDown(e, id, "deck")}
       onClick={() => onTap(id)}
     >
@@ -97,6 +98,10 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
   const [detail, setDetail] = useState<string | null>(null);
   const [pack, setPack] = useState<PackCard[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  /** Im Deck angetippte Karte: wird unter dem Deck im Detail gezeigt und kann ersetzt werden. */
+  const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef<string | null>(null);
+  selRef.current = sel;
 
   const update = useCallback((next: Profile) => {
     setP(next);
@@ -157,6 +162,13 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             saveProfile(next);
             sfx("coin");
           }
+        } else if (zone === "replace" && from === "coll" && selRef.current) {
+          setMsg(null);
+          const next = replaceInDeck(cur, selRef.current, id);
+          setP(next);
+          saveProfile(next);
+          setSel(id);
+          sfx("foil");
         } else if (zone === "coll" && from === "deck") {
           setMsg(null);
           const next = removeFromDeck(cur, id);
@@ -191,8 +203,8 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
   function tapDeck(id: string) {
     if (suppressClick.current) return;
-    const r = attempt(() => removeFromDeck(p, id));
-    if (r) update(r);
+    setMsg(null);
+    setSel((cur) => (cur === id ? null : id));
   }
   function tapToggle(id: string) {
     if (suppressClick.current) return;
@@ -338,6 +350,7 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
       {!result && tab === "sammlung" && (
         <section className="coll">
+          <div className="coll-left">
           <div className={`dk-strip ${drag?.from === "coll" ? "hot" : ""}`} data-drop="deck">
             <div className="dk-head">
               <b>Dein Deck</b>
@@ -345,13 +358,40 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             </div>
             <div className="dk-grid">
               {Array.from({ length: DECK_SIZE }, (_, i) => (
-                <DeckSlot key={i} p={p} id={p.deck[i]} index={i} onTap={tapDeck} onDown={startDrag} />
+                <DeckSlot key={i} p={p} id={p.deck[i]} index={i} selected={p.deck[i] === sel} onTap={tapDeck} onDown={startDrag} />
               ))}
             </div>
           </div>
+          <div className={`dk-detail ${drag?.from === "coll" && sel ? "hot" : ""}`} data-drop="replace">
+            {sel && p.deck.includes(sel) ? (
+              (() => {
+                const c = resolve(sel, p.collection[sel]?.level ?? 1);
+                return (
+                  <>
+                    <img src={art(c.slug)} alt="" draggable={false} />
+                    <div className="dk-detail-text">
+                      <b>{c.name} {(p.collection[sel]?.level ?? 1) > 1 ? <i>{stars(p.collection[sel]?.level ?? 1)}</i> : null}</b>
+                      <small>
+                        {TYPE_LABEL[c.type]} · {c.cost} <Icon name="drop" />
+                        {c.type === "kaempfer" ? <> · {c.role === "support" ? null : <><Icon name="swords" /> {c.atk} </>}<Icon name="heart" /> {c.hp}</> : null}
+                      </small>
+                      <span>{describe(c)}</span>
+                      <button type="button" className="btn small" onClick={() => update(removeFromDeck(p, sel)) } >
+                        Aus dem Deck nehmen
+                      </button>
+                    </div>
+                    {drag?.from === "coll" && <div className="dk-detail-drop">Hier ablegen zum Ersetzen</div>}
+                  </>
+                );
+              })()
+            ) : (
+              <p className="muted">Tippe auf eine Karte im Deck, um sie hier zu sehen. Ziehe dann eine Karte von rechts hierher, um sie zu ersetzen.</p>
+            )}
+          </div>
+          </div>
           <div className="coll-right">
           <p className="muted">
-            Ziehe Karten ins Deck oder heraus (Touch: kurz halten, dann ziehen), oder tippe auf + und Haken. Tippe auf eine Karte, um sie zu verbessern.
+            Ziehe Karten ins Deck (Touch: kurz halten, dann ziehen), oder tippe auf + und Haken. Tippe auf eine Karte, um sie zu verbessern.
           </p>
           <div className={`bt-grid ${drag?.from === "deck" ? "hot" : ""}`} data-drop="coll">
             {BCARDS.map((c) => (
