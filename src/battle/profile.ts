@@ -82,6 +82,17 @@ export function toggleDeck(state: Profile, id: string): Profile {
   return p;
 }
 
+/** Ersetzt eine Karte im Deck an derselben Stelle durch eine andere Karte aus der Sammlung. */
+export function replaceInDeck(state: Profile, oldId: string, newId: string): Profile {
+  const p = clone(state);
+  const i = p.deck.indexOf(oldId);
+  if (i < 0) throw new Error("Die Karte ist nicht im Deck.");
+  if (!p.collection[newId]) throw new Error("Karte nicht in der Sammlung.");
+  if (p.deck.includes(newId)) throw new Error("Diese Karte ist schon im Deck.");
+  p.deck[i] = newId;
+  return p;
+}
+
 export const deckReady = (p: Profile) => p.deck.length === DECK_SIZE;
 
 // ---------- Truhen ----------

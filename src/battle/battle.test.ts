@@ -4,7 +4,7 @@ import { aiStep } from "./ai";
 import { BCARDS, BCARD_BY_ID, FOIL_BONUS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
 import { SLOTS, attackStep, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
-import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, toggleDeck, unlocked, winBattle } from "./profile";
+import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, replaceInDeck, toggleDeck, unlocked, winBattle } from "./profile";
 
 const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
 
@@ -304,5 +304,17 @@ describe("Götterschlacht: Folienkarten", () => {
     const p = newProfile(1);
     expect(p.collection[p.deck[0]].foil).toBeUndefined();
     expect(deckEntries(p).every((d) => d.foil === false)).toBe(true);
+  });
+
+  it("Deck: Karte an derselben Stelle ersetzen", () => {
+    const p = newProfile(1);
+    const old = p.deck[3];
+    const fresh = Object.keys(p.collection).find((id) => !p.deck.includes(id))!;
+    const q = replaceInDeck(p, old, fresh);
+    expect(q.deck[3]).toBe(fresh);
+    expect(q.deck).toHaveLength(DECK_SIZE);
+    expect(q.deck).not.toContain(old);
+    expect(() => replaceInDeck(p, old, p.deck[0])).toThrow(); // schon im Deck
+    expect(() => replaceInDeck(p, fresh, old)).toThrow(); // alte Karte nicht im Deck
   });
 });
