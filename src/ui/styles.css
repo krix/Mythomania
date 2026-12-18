@@ -1428,3 +1428,9 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .bt-pack-card.foil img { border-color: #ffe9a0; box-shadow: 0 0 12px rgba(255, 230, 140, 0.8); }
 .foil-tag { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: linear-gradient(135deg, #fff3b0, #f0a3ff, #8ee4ff); color: #3b1a5a; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .foil.bt-tile::before, .foil.bl-card::before, .foil.dk-slot::before, .foil.bl-pawn::before, .foil .foil-frame::before { animation: none; } }
+
+/* Kampf-Meldung: in der freien Mitte über der Hand, nie hinter oder auf den Handkarten */
+.bl-center { left: 34%; right: 34%; bottom: 74px; padding: 4px 10px; border-radius: 10px; background: rgba(12, 8, 22, 0.88); }
+.bl-center:empty { display: none; }
+.bl-hand { z-index: 6; }
+.bl-card { background: #1b2c4a; }
