@@ -1316,7 +1316,7 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 /* Titelbild */
 .title { position: relative; overflow: hidden; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; }
 .title-shade { position: absolute; inset: 0; background: rgba(14, 6, 26, 0.55); }
-.title > :not(.title-shade):not(.overlay):not(.title-sound):not(.version) { position: relative; }
+.title > :not(.title-shade):not(.overlay):not(.title-sound):not(.version):not(.title-profile) { position: relative; }
 .title-sound { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; }
 .title-sound .sound-toggle { position: static; }
 .title-main { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; padding: 0 12px; }
@@ -1438,3 +1438,12 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .dk-detail-hint { font-size: 0.7rem; color: var(--muted); font-style: normal; margin-top: 2px; }
 .dk-detail > img, .dk-detail-text { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .dk-detail.leaving { opacity: 0.6; }
+
+.title .title-profile { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; padding: 6px 12px; font-size: 0.95rem; }
+.profile-panel { display: flex; flex-direction: column; gap: 10px; max-height: 92dvh; overflow-y: auto; min-width: min(360px, 92vw); }
+.profile-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.profile-list li { display: flex; gap: 6px; align-items: center; }
+.profile-list .profile-pick { flex: 1; text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; }
+.profile-list li.on .profile-pick { border-color: var(--gold); }
+.profile-list input, .profile-add input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--gold); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; }
+.profile-add { display: flex; gap: 6px; }
