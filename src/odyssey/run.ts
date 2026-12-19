@@ -1,3 +1,4 @@
+import { profileKey } from "../profiles";
 import { newDuel, type CardMod, type DuelState, type Variant } from "../duel/engine";
 import { CARDS, getCard } from "../engine/cards";
 import { createRng } from "../engine/rng";
@@ -730,12 +731,13 @@ export function cancelUpgrade(state: RunState): RunState {
 
 // ---------- Speichern ----------
 
-export const SAVE_KEY = "mythomania.odyssee.v1";
+export const SAVE_BASE = "mythomania.odyssee.v1";
+export const saveKey = () => profileKey(SAVE_BASE);
 
 export function saveRun(r: RunState | null) {
   try {
-    if (r) localStorage.setItem(SAVE_KEY, JSON.stringify(r));
-    else localStorage.removeItem(SAVE_KEY);
+    if (r) localStorage.setItem(saveKey(), JSON.stringify(r));
+    else localStorage.removeItem(saveKey());
   } catch {
     /* Speicher voll oder gesperrt */
   }
@@ -743,7 +745,7 @@ export function saveRun(r: RunState | null) {
 
 export function loadRun(): RunState | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(saveKey());
     if (!raw) return null;
     const r = JSON.parse(raw) as RunState;
     if (r.version !== 1) return null;

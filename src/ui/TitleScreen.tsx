@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { SoundToggle } from "./SoundToggle";
 import { Icon } from "./Icon";
+import { ProfilePicker } from "./ProfilePicker";
+import { loadProfiles } from "../profiles";
 
 const FAN = ["athene", "herakles", "zeus", "medusa", "hermes"];
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
@@ -8,12 +10,18 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
 /** Titelbild der Götterschlacht (Querformat). */
 export function TitleScreen({ onPlay }: { onPlay: () => void }) {
   const [rules, setRules] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const pl = loadProfiles();
+  const me = pl.list.find((p) => p.id === pl.active)?.name ?? "Spieler";
   return (
     <div className="title" style={{ backgroundImage: `url(${asset("arenas/olymp")})` }}>
       <div className="title-shade" />
       <div className="title-sound">
         <SoundToggle />
       </div>
+      <button type="button" className="btn title-profile" onClick={() => setPicker(true)}>
+        👤 {me}
+      </button>
       <div className="title-fan" aria-hidden="true">
         {FAN.map((slug, i) => (
           <img key={slug} className={`fan-card fan-${i}`} src={asset(`cards/${slug}`)} alt="" loading="eager" />
@@ -33,6 +41,7 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
       </div>
       <p className="version">Version {__APP_VERSION__}</p>
 
+      {picker && <ProfilePicker onClose={() => setPicker(false)} />}
       {rules && (
         <div className="overlay" onClick={() => setRules(false)}>
           <div className="panel rules-panel" onClick={(e) => e.stopPropagation()}>

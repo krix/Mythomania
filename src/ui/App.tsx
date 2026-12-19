@@ -18,6 +18,7 @@ import { GameScreen } from "./GameScreen";
 import { Menu, type Settings } from "./Menu";
 import { UpdateBanner } from "./UpdateBanner";
 import { OrientationGate } from "./OrientationGate";
+import { profileKey } from "../profiles";
 import { TitleScreen } from "./TitleScreen";
 
 /** Die übrigen Spielmodi sind ausgeblendet (Code bleibt erhalten). Auf true setzen, um das alte Menü wieder zu zeigen. */
@@ -29,7 +30,7 @@ const AI_NAMES = { lehrling: "Lehrling", held: "Held", orakel: "Orakel" } as con
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(profileKey(SETTINGS_KEY));
     if (raw) {
       const s = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
       if (s.aiLevel !== "lehrling" && s.aiLevel !== "held") s.aiLevel = "held";
@@ -64,7 +65,7 @@ export function App() {
 
   function updateSettings(s: Settings) {
     setSettings(s);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    localStorage.setItem(profileKey(SETTINGS_KEY), JSON.stringify(s));
   }
 
   function startNewRun() {

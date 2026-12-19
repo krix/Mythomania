@@ -1,3 +1,4 @@
+import { profileKey } from "../profiles";
 import { createRng } from "../engine/rng";
 import { getCard } from "../engine/cards";
 import { BCARDS, MAX_LEVEL } from "./cards";
@@ -5,7 +6,8 @@ import { CHAPTERS, type Opponent } from "./chapters";
 import type { DeckEntry } from "./engine";
 
 export const DECK_SIZE = 12;
-export const SAVE_KEY = "mythomania.schlacht.v1";
+export const SAVE_BASE = "mythomania.schlacht.v1";
+export const saveKey = () => profileKey(SAVE_BASE);
 export const PACK_PRICE = 60;
 /** Chance je gezogener Karte, foliiert zu sein. */
 export const FOIL_CHANCE = 0.05;
@@ -207,7 +209,7 @@ export function loseBattle(state: Profile): Profile {
 // ---------- Speichern ----------
 export function saveProfile(p: Profile): void {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(p));
+    localStorage.setItem(saveKey(), JSON.stringify(p));
   } catch {
     /* Speicher voll oder gesperrt */
   }
@@ -215,7 +217,7 @@ export function saveProfile(p: Profile): void {
 
 export function loadProfile(): Profile | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(saveKey());
     if (!raw) return null;
     const p = JSON.parse(raw) as Profile;
     return p.version === 1 ? p : null;
