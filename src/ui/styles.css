@@ -1085,7 +1085,7 @@ button.stat:hover, button.stat:focus-visible { border-color: #6e4c12; background
 .bl-field { position: relative; flex: 1; min-height: 0; container-type: size; margin: 0 var(--padr) var(--strip) var(--padl); border-radius: 12px; }
 .bl-field.glow { box-shadow: inset 0 0 0 2px rgba(125, 224, 160, 0.7); }
 .bl-road { position: absolute; inset: 0; }
-.bl-tok { position: absolute; width: 31cqh; height: 46cqh; transform: translate(-50%, -50%); transition: left 0.32s ease-in-out, top 0.32s ease-in-out; }
+.bl-tok { position: absolute; --tw: min(31cqh, 18cqw); width: var(--tw); height: calc(var(--tw) * 1.484); transform: translate(-50%, -50%); transition: left 0.32s ease-in-out, top 0.32s ease-in-out; }
 .bl-tok.wind { z-index: 4; transition: left 0.2s ease-out, top 0.2s ease-out; }
 .bl-tok.go { z-index: 4; transition: left 0.18s cubic-bezier(0.6, 0, 0.95, 0.4), top 0.18s cubic-bezier(0.6, 0, 0.95, 0.4); }
 .bl-tok.aim { z-index: 4; }

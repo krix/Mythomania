@@ -86,7 +86,7 @@ function useLandscape(): boolean {
 }
 
 /** Standplätze auf der Straße in Prozent des Spielfelds. Plätze 0 und 2 stehen hinten, Platz 1 weiter vorn. */
-const POS_X = [13, 28, 13];
+const POS_X = [11, 30, 11];
 const POS_Y = [25, 50, 75];
 const posOf = (who: Who, slot: number) => ({ x: who === ME ? POS_X[slot] : 100 - POS_X[slot], y: POS_Y[slot] });
 
