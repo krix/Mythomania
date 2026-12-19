@@ -106,10 +106,21 @@ export function installUnlock(): void {
     window.addEventListener(ev, wake, { passive: true });
   }
   const back = () => {
-    if (ctx && unlocked && !document.hidden && ctx.state !== "running") void ctx.resume();
+    if (!ctx || !unlocked) return;
+    if (document.hidden) {
+      // App im Hintergrund: Musik und Ton anhalten, sonst läuft sie auf dem Handy weiter.
+      syncMusic();
+      void ctx.suspend();
+    } else {
+      if (ctx.state !== "running") void ctx.resume();
+      syncMusic();
+    }
   };
   document.addEventListener("visibilitychange", back);
   window.addEventListener("pageshow", back);
+  window.addEventListener("pagehide", () => {
+    if (ctx && unlocked) void ctx.suspend();
+  });
   window.addEventListener("focus", back);
 }
 
@@ -234,7 +245,7 @@ function playBar(): void {
 
 function syncMusic(): void {
   if (!ctx || !musicGain) return;
-  const on = prefs.music && unlocked;
+  const on = prefs.music && unlocked && !document.hidden;
   musicGain.gain.cancelScheduledValues(ctx.currentTime);
   musicGain.gain.linearRampToValueAtTime(on ? 0.22 : 0, ctx.currentTime + 0.6);
   if (on && !musicTimer) {
