@@ -14,7 +14,12 @@ export type Sfx =
   | "coin"
   | "fanfare"
   | "defeat"
-  | "scene";
+  | "scene"
+  | "hit"
+  | "smash"
+  | "crash"
+  | "heal"
+  | "summon";
 
 interface Prefs {
   sfx: boolean;
@@ -208,6 +213,30 @@ export function play(name: Sfx): void {
     case "scene":
       tone(N(-12), t, 0.5, "sine", 0.18, N(-5));
       noise(t, 0.4, 0.15, 500, 0.7);
+      break;
+    case "hit": // Treffer: kurzer Schlag
+      noise(t, 0.12, 0.55, 1400, 0.9);
+      tone(190, t, 0.14, "triangle", 0.3, 70);
+      break;
+    case "smash": // schwerer Treffer: Knall, tiefes Dröhnen und Nachhall
+      noise(t, 0.28, 0.9, 900, 0.6);
+      tone(120, t, 0.4, "sawtooth", 0.28, 38);
+      tone(70, t, 0.5, "sine", 0.45, 30);
+      noise(t + 0.05, 0.5, 0.25, 260, 0.5);
+      break;
+    case "crash": // Figur fällt: Splittern und Poltern
+      noise(t, 0.35, 0.8, 2600, 0.7);
+      noise(t + 0.04, 0.5, 0.5, 420, 0.6);
+      tone(95, t, 0.5, "sawtooth", 0.25, 35);
+      tone(N(-24), t + 0.1, 0.4, "triangle", 0.25, N(-31));
+      break;
+    case "heal":
+      [0, 4, 9].forEach((s, i) => tone(N(s + 12), t + i * 0.07, 0.3, "sine", 0.14));
+      break;
+    case "summon": // Figur landet
+      tone(N(-19), t, 0.22, "triangle", 0.3, N(-26));
+      noise(t, 0.12, 0.4, 700, 0.8);
+      tone(N(5), t + 0.06, 0.2, "sine", 0.1, N(12));
       break;
     case "fanfare":
       [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => tone(N(s), t + i * 0.13, i === 6 ? 0.7 : 0.22, "triangle", 0.24));
