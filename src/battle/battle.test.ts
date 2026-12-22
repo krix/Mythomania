@@ -3,8 +3,9 @@ import { createRng } from "../engine/rng";
 import { aiStep } from "./ai";
 import { BCARDS, BCARD_BY_ID, FOIL_BONUS, resolve } from "./cards";
 import { CHAPTERS, deckOf } from "./chapters";
+import { applyTrial, chapterDone, trialFor, trialOfChapter } from "./trials";
 import { SLOTS, attackStep, attackTarget, endTurn, newBattle, playCard, rangedTarget, type BattleState, type DeckEntry } from "./engine";
-import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, newProfile, replaceInDeck, toggleDeck, unlocked, winBattle } from "./profile";
+import { DECK_SIZE, STARTER_DECK, FOIL_CHANCE, buyPack, deckEntries, isBoss, openPacks, levelUp, levelUpInfo, loadProfile, newProfile, replaceInDeck, saveKey, toggleDeck, unlocked, winBattle } from "./profile";
 
 const deck = (ids: string[], level = 1): DeckEntry[] => ids.map((id) => ({ id, level }));
 
@@ -316,5 +317,91 @@ describe("Götterschlacht: Folienkarten", () => {
     expect(q.deck).not.toContain(old);
     expect(() => replaceInDeck(p, old, p.deck[0])).toThrow(); // schon im Deck
     expect(() => replaceInDeck(p, fresh, old)).toThrow(); // alte Karte nicht im Deck
+  });
+});
+
+describe("Götterschlacht: Kapitel 3 und Götterprüfung", () => {
+  const unterwelt = CHAPTERS.find((c) => c.id === "unterwelt")!;
+
+  it("Kapitel 3 hat sechs Gegner mit gültigen Decks, hohen Stufen und klugen Bossen", () => {
+    expect(unterwelt.opponents).toHaveLength(6);
+    for (const o of unterwelt.opponents) {
+      expect(deckOf(o)).toHaveLength(DECK_SIZE);
+      expect(new Set(o.cards).size).toBe(DECK_SIZE);
+      expect(o.cards.every((id) => BCARD_BY_ID[id])).toBe(true);
+      expect(o.level).toBeGreaterThanOrEqual(4);
+    }
+    expect(unterwelt.opponents.at(-1)!.smart).toBe(true);
+    const first = unterwelt.opponents[0];
+    const lastOfTwo = CHAPTERS[1].opponents.at(-1)!;
+    expect(unlocked({ ...newProfile(1), cleared: [] }, first.id)).toBe(false);
+    expect(unlocked({ ...newProfile(1), cleared: [lastOfTwo.id] }, first.id)).toBe(true);
+  });
+
+  it("Kluge KI schlägt die einfache KI im Spiegel", () => {
+    let smartWins = 0;
+    const games = 80;
+    for (let i = 1; i <= games; i++) {
+      const smartSide = (i % 2) as 0 | 1;
+      let s = newBattle(i * 104729, { name: "A", deck: deck(STARTER_DECK), hp: 30 }, { name: "B", deck: deck(STARTER_DECK), hp: 30 });
+      const rng = createRng(i);
+      for (let g = 0; g < 600 && s.phase === "play"; g++) s = aiStep(s, s.active, 1, rng, s.active === smartSide);
+      expect(s.phase).toBe("over");
+      if (s.winner === smartSide) smartWins++;
+    }
+    expect(smartWins / games).toBeGreaterThan(0.55);
+  });
+
+  it("Zusatzregeln der Engine: mehr Ambrosia und mehr Startkarten", () => {
+    const d = deck(STARTER_DECK);
+    const plain = newBattle(5, { name: "A", deck: d }, { name: "B", deck: d });
+    const bonus = newBattle(5, { name: "A", deck: d }, { name: "B", deck: d, ambrosiaBonus: 1, extraHand: 2 });
+    expect(bonus.sides[1].hand.length).toBe(plain.sides[1].hand.length + 2);
+    expect(bonus.sides[0].hand.length).toBe(plain.sides[0].hand.length);
+    expect(bonus.sides[1].ambrosiaBonus).toBe(1);
+  });
+
+  it("Jedes Kapitel hat eine Prüfung, die den Gegner verändert, aber das Original nicht anfasst", () => {
+    for (const ch of CHAPTERS) {
+      const t = trialOfChapter(ch.id)!;
+      expect(t).toBeTruthy();
+      const o = ch.opponents[0];
+      const before = JSON.stringify(o);
+      const r = applyTrial(o, t);
+      expect(JSON.stringify(o)).toBe(before);
+      expect(JSON.stringify(r.opponent) !== before || Object.keys(r.bonus).length > 0).toBe(true);
+      expect(trialFor(o)).toEqual(t);
+    }
+    const hard = applyTrial(CHAPTERS[0].opponents[0], trialOfChapter("troja")!);
+    expect(hard.opponent.hp).toBeGreaterThan(CHAPTERS[0].opponents[0].hp);
+  });
+
+  it("Prüfungssieg: einmal Truhe und Drachmen, danach ein Drittel, ohne die Kapitelfortschritte zu ändern", () => {
+    const o = unterwelt.opponents[0];
+    const p0 = newProfile(4);
+    const r1 = winBattle(p0, o, true);
+    expect(r1.reward.first).toBe(true);
+    expect(r1.reward.cards).toHaveLength(3);
+    expect(r1.profile.trials).toContain(o.id);
+    expect(r1.profile.cleared).not.toContain(o.id);
+    const r2 = winBattle(r1.profile, o, true);
+    expect(r2.reward.first).toBe(false);
+    expect(r2.reward.cards).toHaveLength(0);
+    expect(r2.reward.drachmen).toBe(Math.round(o.drachmen / 3));
+  });
+
+  it("Ein Kapitel gilt erst als geschafft, wenn alle Gegner besiegt sind", () => {
+    const ids = unterwelt.opponents.map((o) => o.id);
+    expect(chapterDone(ids.slice(1), "unterwelt")).toBe(false);
+    expect(chapterDone(ids, "unterwelt")).toBe(true);
+  });
+
+  it("Alte Speicherstände ohne Prüfungsfeld laden mit leerer Liste", () => {
+    const store: Record<string, string> = {};
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => void (store[k] = v) };
+    const old: Record<string, unknown> = { ...newProfile(9) };
+    delete old.trials;
+    store[saveKey()] = JSON.stringify(old);
+    expect(loadProfile()!.trials).toEqual([]);
   });
 });

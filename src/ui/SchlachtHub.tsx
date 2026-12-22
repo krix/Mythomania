@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BCARDS, MAX_LEVEL, TYPE_ICON, TYPE_LABEL } from "../battle/cards";
 import { CHAPTERS, deckOf, type Opponent } from "../battle/chapters";
+import { applyTrial, chapterDone, trialOfChapter, type Trial } from "../battle/trials";
+import type { SideBonus } from "../battle/engine";
 import {
   DECK_SIZE,
   PACK_PRICE,
@@ -95,7 +97,9 @@ function DeckSlot({ p, id, index, selected, onTap, onDown }: { p: Profile; id?: 
 export function SchlachtHub({ onExit }: { onExit: () => void }) {
   const [p, setP] = useState<Profile>(() => loadProfile() ?? { ...newProfile(randomSeed()), drachmen: 70 });
   const [tab, setTab] = useState<Tab>("kaempfe");
-  const [fight, setFight] = useState<{ o: Opponent; seed: number; guided?: boolean } | null>(null);
+  const [fight, setFight] = useState<{ o: Opponent; seed: number; guided?: boolean; trial?: { rule: Trial; bonus: SideBonus } } | null>(null);
+  /** Kapitel, dessen Gegner gerade als Götterprüfung angezeigt werden. */
+  const [trialChapter, setTrialChapter] = useState<string | null>(null);
   const [lehrNote, setLehrNote] = useState<string | null>(null);
   const [result, setResult] = useState<{ won: boolean; reward?: Reward } | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -266,13 +270,15 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
         me={{ name: "Du", deck: deckEntries(p) }}
         foe={{ name: fight.o.name, deck: deckOf(fight.o), hp: fight.o.hp }}
         foeSkill={fight.o.skill}
+        foeSmart={!!fight.o.smart}
+        foeBonus={fight.trial?.bonus}
         seed={fight.seed}
         arena={fight.o.arena}
         foePortrait={fight.o.portrait}
         onExit={() => setFight(null)}
         onFinish={(won) => {
           if (won) {
-            const r = winBattle(p, fight.o);
+            const r = winBattle(p, fight.o, !!fight.trial);
             update(r.profile);
             setResult({ won: true, reward: r.reward });
           } else {
@@ -364,40 +370,58 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
             </article>
           )}
           {!deckReady(p) && <p className="run-message">Dein Deck braucht genau {DECK_SIZE} Karten. Stelle es in der Sammlung zusammen.</p>}
-          {CHAPTERS.map((ch) => (
-            <div key={ch.id}>
-              <h2 className="hub-chapter">{ch.name}</h2>
-              {ch.opponents.map((o) => {
-                const open = unlocked(p, o.id);
-                const done = p.cleared.includes(o.id);
-                return (
-                  <div key={o.id} className={`hub-opp ${open ? "" : "locked"}`}>
-                    <img src={art(o.portrait)} alt="" />
-                    <div className="hub-opp-text">
-                      <strong>
-                        {o.name} {done ? "✓" : ""}
-                      </strong>
-                      <small>{o.blurb}</small>
-                      <small>
-                        <Icon name="heart" /> {o.hp} · Karten Stufe {o.level} · {done ? <>Belohnung {Math.round(o.drachmen / 3)} <Icon name="coin" /></> : <>{o.drachmen} <Icon name="coin" /> + {o.packs} {o.packs === 1 ? "Truhe" : "Truhen"}</>}
-                      </small>
+          {CHAPTERS.map((ch) => {
+            const rule = trialOfChapter(ch.id);
+            const done3 = chapterDone(p.cleared, ch.id);
+            const inTrial = !!rule && done3 && trialChapter === ch.id;
+            return (
+              <div key={ch.id}>
+                <h2 className="hub-chapter">{ch.name}</h2>
+                {rule && done3 && (
+                  <div className={inTrial ? "hub-trial on" : "hub-trial"}>
+                    <div>
+                      <strong>Götterprüfung: {rule.name}</strong>
+                      <small>{rule.text} Jeder Gegner belohnt dich einmalig mit Drachmen und einer Truhe.</small>
                     </div>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={!open || !deckReady(p)}
-                      onClick={() => {
-                        sfx("scene");
-                        setFight({ o, seed: randomSeed() });
-                      }}
-                    >
-                      {open ? "Kämpfen" : <Icon name="lock" title="gesperrt" />}
+                    <button type="button" className="primary" onClick={() => setTrialChapter(inTrial ? null : ch.id)}>
+                      {inTrial ? "Aus" : "An"}
                     </button>
                   </div>
-                );
-              })}
-            </div>
-          ))}
+                )}
+                {ch.opponents.map((raw) => {
+                  const open = unlocked(p, raw.id);
+                  const done = inTrial ? (p.trials ?? []).includes(raw.id) : p.cleared.includes(raw.id);
+                  const t = inTrial && rule ? applyTrial(raw, rule) : null;
+                  const o = t ? t.opponent : raw;
+                  return (
+                    <div key={o.id} className={`hub-opp ${open ? "" : "locked"}`}>
+                      <img src={art(o.portrait)} alt="" />
+                      <div className="hub-opp-text">
+                        <strong>
+                          {o.name} {done ? "✓" : ""}
+                        </strong>
+                        <small>{o.blurb}</small>
+                        <small>
+                          <Icon name="heart" /> {o.hp} · Karten Stufe {o.level} · {done ? <>Belohnung {Math.round(o.drachmen / 3)} <Icon name="coin" /></> : <>{o.drachmen} <Icon name="coin" /> + {inTrial ? 1 : o.packs} {(inTrial ? 1 : o.packs) === 1 ? "Truhe" : "Truhen"}</>}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={!open || !deckReady(p)}
+                        onClick={() => {
+                          sfx("scene");
+                          setFight({ o, seed: randomSeed(), trial: t && rule ? { rule, bonus: t.bonus } : undefined });
+                        }}
+                      >
+                        {open ? "Kämpfen" : <Icon name="lock" title="gesperrt" />}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
           {(p.lehrkampf || p.wins > 0 || p.losses > 0) && (
             <button type="button" className="linklike" onClick={() => { sfx("scene"); setLehrNote(null); setFight({ o: LEHRLING, seed: randomSeed(), guided: true }); }}>
               Lehrkampf wiederholen

@@ -57,6 +57,15 @@ export interface Side {
   levels: Record<string, number>;
   /** Foliierte Karten dieses Decks (ältere Speicher ohne Feld: keine). */
   foils?: Record<string, boolean>;
+  /** Zusatzregel: so viel mehr Ambrosia zu Beginn jedes Zuges. */
+  ambrosiaBonus?: number;
+}
+
+/** Zusatzregeln für eine Seite (Götterprüfung). */
+export interface SideBonus {
+  ambrosiaBonus?: number;
+  /** Zusätzliche Karten auf der Starthand. */
+  extraHand?: number;
 }
 
 export interface BattleState {
@@ -128,8 +137,8 @@ function draw(s: BattleState, p: Who, n: number): void {
 
 export function newBattle(
   seed: number,
-  me: { name: string; deck: DeckEntry[]; hp?: number },
-  foe: { name: string; deck: DeckEntry[]; hp?: number },
+  me: { name: string; deck: DeckEntry[]; hp?: number } & SideBonus,
+  foe: { name: string; deck: DeckEntry[]; hp?: number } & SideBonus,
 ): BattleState {
   const rng = createRng(seed);
   const s: BattleState = {
@@ -142,8 +151,10 @@ export function newBattle(
     winner: null,
     log: [],
   };
-  draw(s, 0, START_HAND);
-  draw(s, 1, START_HAND);
+  for (const [who, def] of [[0, me], [1, foe]] as const) {
+    if (def.ambrosiaBonus) s.sides[who].ambrosiaBonus = def.ambrosiaBonus;
+    draw(s, who, START_HAND + (def.extraHand ?? 0));
+  }
   // Wer beginnt, entscheidet der Zufall: Der Beginner hat einen kleinen Vorteil
   beginTurn(s, rng() < 0.5 ? 0 : 1);
   return s;
@@ -206,7 +217,7 @@ function beginTurn(s: BattleState, p: Who): void {
   const side = s.sides[p];
   s.active = p;
   side.turns += 1;
-  side.ambrosia = Math.min(side.turns + 2, AMBROSIA_MAX);
+  side.ambrosia = Math.min(side.turns + 2 + (side.ambrosiaBonus ?? 0), AMBROSIA_MAX);
   // Erschöpfung: lange Zermürbungskämpfe enden von allein
   if (side.turns > FATIGUE_AFTER) {
     const dmg = side.turns - FATIGUE_AFTER;

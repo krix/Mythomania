@@ -27,6 +27,8 @@ export interface Profile {
   collection: Record<string, Owned>;
   deck: string[];
   cleared: string[];
+  /** Gegner, die in der Götterprüfung (mit Zusatzregel) besiegt wurden. Ältere Speicherstände ohne Feld: keine. */
+  trials?: string[];
   wins: number;
   losses: number;
   /** Lehrkampf gewonnen oder übersprungen (ältere Speicherstände ohne Feld: nicht erledigt). */
@@ -39,7 +41,7 @@ export const STARTER_DECK = ["B3", "C3", "G1", "G2", "G3", "H2", "E3", "H4", "B2
 export function newProfile(seed: number): Profile {
   const collection: Record<string, Owned> = {};
   for (const id of STARTER_CARDS) collection[id] = { level: 1, dupes: 0 };
-  return { version: 1, rng: seed >>> 0, drachmen: 50, collection, deck: STARTER_DECK.slice(), cleared: [], wins: 0, losses: 0 };
+  return { version: 1, rng: seed >>> 0, drachmen: 50, collection, deck: STARTER_DECK.slice(), cleared: [], trials: [], wins: 0, losses: 0 };
 }
 
 const clone = (p: Profile): Profile => structuredClone(p);
@@ -173,7 +175,29 @@ export interface Reward {
   cards: PackCard[];
 }
 
-export function winBattle(state: Profile, o: Opponent): { profile: Profile; reward: Reward } {
+/** Sieg in der Götterprüfung: einmalig Drachmen und eine Truhe, danach ein Drittel der Drachmen. */
+function winTrial(state: Profile, o: Opponent): { profile: Profile; reward: Reward } {
+  let p = clone(state);
+  const trials = p.trials ?? [];
+  const first = !trials.includes(o.id);
+  p.wins += 1;
+  let cards: PackCard[] = [];
+  let drachmen: number;
+  if (first) {
+    p.trials = [...trials, o.id];
+    drachmen = o.drachmen;
+    const res = openPacks(p, 1);
+    p = res.profile;
+    cards = res.cards;
+  } else {
+    drachmen = Math.round(o.drachmen / 3);
+  }
+  p.drachmen += drachmen;
+  return { profile: p, reward: { drachmen, first, cards } };
+}
+
+export function winBattle(state: Profile, o: Opponent, trial = false): { profile: Profile; reward: Reward } {
+  if (trial) return winTrial(state, o);
   let p = clone(state);
   const first = !p.cleared.includes(o.id);
   p.wins += 1;
@@ -230,7 +254,9 @@ export function loadProfile(): Profile | null {
     const raw = localStorage.getItem(saveKey());
     if (!raw) return null;
     const p = JSON.parse(raw) as Profile;
-    return p.version === 1 ? p : null;
+    if (p.version !== 1) return null;
+    p.trials ??= [];
+    return p;
   } catch {
     return null;
   }

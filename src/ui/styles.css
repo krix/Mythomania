@@ -1456,6 +1456,13 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .profile-list input, .profile-add input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--gold); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; }
 .profile-add { display: flex; gap: 6px; }
 
+/* Götterprüfung: Wiederholung eines Kapitels mit Zusatzregel */
+.hub-trial { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 0 8px; border: 1px dashed rgba(232, 192, 101, 0.5); border-radius: 10px; }
+.hub-trial.on { border-style: solid; background: rgba(232, 192, 101, 0.12); }
+.hub-trial > div { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hub-trial small { opacity: 0.8; }
+.hub-trial .primary { padding: 8px 14px; font-size: 0.95rem; flex: none; width: auto; min-width: 56px; white-space: nowrap; }
+
 /* Lehrkampf: Hinweise und Hervorhebungen (ohne Blur oder Verlauf am oberen Rand) */
 .bl-coach { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: 46%; padding: 7px 12px; border-radius: 14px; background: rgba(12, 8, 22, 0.94); border: 2px solid #f7dd92; color: #fff; font-size: 0.78rem; line-height: 1.25; text-align: left; pointer-events: none; }
 .bl-coach svg { flex: none; width: 18px; height: 18px; color: #f7dd92; }
