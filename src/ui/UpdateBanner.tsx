@@ -11,7 +11,10 @@ export function UpdateBanner({ autoApply }: { autoApply: boolean }) {
   if (!needRefresh) return null;
   return (
     <div className="update-banner" role="alert">
-      <span>Neue Version verfügbar.</span>
+      <span className="update-text">
+        <strong>Neue Version bereit!</strong>
+        <small>Kurz antippen, dann geht es weiter.</small>
+      </span>
       <button type="button" onClick={applyUpdate}>
         Jetzt aktualisieren
       </button>

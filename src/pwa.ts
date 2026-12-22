@@ -13,6 +13,7 @@ function emit() {
 
 /** Registriert den Service Worker und sucht regelmäßig nach einer neuen Version. */
 export function initPwa() {
+  warmImageCache();
   updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
@@ -39,6 +40,28 @@ export function initPwa() {
       window.addEventListener("online", () => void check());
     },
   });
+}
+
+/** Lädt alle Bilder im Leerlauf in den Cache, damit das Spiel offline vollständig bleibt. */
+export function warmImageCache() {
+  const run = () => {
+    const base = import.meta.env.BASE_URL;
+    const queue = [...__IMAGES__];
+    const next = async () => {
+      const f = queue.shift();
+      if (!f || !navigator.onLine) return;
+      try {
+        await fetch(base + f);
+      } catch {
+        return;
+      }
+      setTimeout(next, 150);
+    };
+    void next();
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: object) => void }).requestIdleCallback;
+  if (idle) idle(run, { timeout: 8000 });
+  else setTimeout(run, 5000);
 }
 
 export function subscribeUpdate(l: Listener): () => void {
