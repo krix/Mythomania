@@ -18,6 +18,7 @@ import {
   type DeckEntry,
   type Figure,
   type Side,
+  type SideBonus,
   type Target,
   type Who,
 } from "../battle/engine";
@@ -219,6 +220,8 @@ export function BattleScreen({
   me,
   foe,
   foeSkill,
+  foeSmart = false,
+  foeBonus,
   seed,
   arena = "troja",
   foePortrait = "ares",
@@ -229,6 +232,10 @@ export function BattleScreen({
   me: { name: string; deck: DeckEntry[] };
   foe: { name: string; deck: DeckEntry[]; hp: number };
   foeSkill: number;
+  /** Klug spielender Gegner (Boss). */
+  foeSmart?: boolean;
+  /** Zusatzregeln der Götterprüfung für den Gegner. */
+  foeBonus?: SideBonus;
   seed: number;
   arena?: string;
   foePortrait?: string;
@@ -237,7 +244,7 @@ export function BattleScreen({
   /** Fertiger Spielstand statt eines neuen Kampfes (für Vorschau und Tests). */
   initial?: BattleState;
 }) {
-  const [s, setS] = useState<BattleState>(() => initial ?? newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp }));
+  const [s, setS] = useState<BattleState>(() => initial ?? newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp, ...foeBonus }));
   const sRef = useRef(s);
   sRef.current = s;
   const [busy, setBusy] = useState(false);
@@ -567,7 +574,7 @@ export function BattleScreen({
     const id = setTimeout(() => {
       const cur = sRef.current;
       if (cur.phase !== "play" || cur.active !== FOE) return;
-      const plan = aiPlan(cur, FOE, foeSkill, Math.random);
+      const plan = aiPlan(cur, FOE, foeSkill, Math.random, foeSmart);
       if (!plan) {
         void runTurnEnd(FOE);
         return;
@@ -581,7 +588,7 @@ export function BattleScreen({
       setS(playCard(cur, FOE, plan.index, plan.target));
     }, 1000);
     return () => clearTimeout(id);
-  }, [s, busy, foeSkill, runTurnEnd, foe.name]);
+  }, [s, busy, foeSkill, foeSmart, runTurnEnd, foe.name]);
 
   function cast(index: number, target?: Target) {
     try {

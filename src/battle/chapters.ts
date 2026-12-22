@@ -17,6 +17,8 @@ export interface Opponent {
   portrait: string;
   /** Schauplatz im Hintergrund (Bild unter public/arenas). */
   arena: string;
+  /** Spielt klug: schaut bis zum Ende des eigenen Zuges voraus (Bosse). */
+  smart?: boolean;
 }
 
 export interface Chapter {
@@ -48,6 +50,18 @@ export const CHAPTERS: Chapter[] = [
       { id: "i4", name: "Skylla und Charybdis", blurb: "Links ein Rachen, rechts ein Strudel.", cards: ["F4", "E4", "G4", "D2", "A2", "E3", "F2", "B1", "A3", "D3", "G3", "H4"], level: 3, hp: 26, skill: 0.8, drachmen: 100, packs: 2, portrait: "skylla", arena: "sturm" },
       { id: "i5", name: "Meeresgott Poseidon", blurb: "Zürnt dem Odysseus und lässt es dich spüren.", cards: ["A2", "A1", "F1", "D1", "B1", "A4", "E4", "F2", "D4", "G4", "B3", "H1"], level: 3, hp: 36, skill: 0.9, drachmen: 130, packs: 3, portrait: "poseidon", arena: "sturm" },
       { id: "i6", name: "Odysseus, der Listenreiche", blurb: "Hat Troja gefallen und die Götter überlistet.", cards: ["D3", "D1", "D4", "A1", "B2", "B1", "C1", "A4", "D2", "F3", "E4", "H1"], level: 3, hp: 32, skill: 0.95, drachmen: 200, packs: 4, portrait: "odysseus", arena: "aiaia" },
+    ],
+  },
+  {
+    id: "unterwelt",
+    name: "Kapitel 3: Die Unterwelt",
+    opponents: [
+      { id: "u1", name: "Charon, der Fährmann", blurb: "Setzt nur über, wer zahlt. Wer nicht zahlt, bleibt am Ufer.", cards: ["H2", "G2", "E2", "F2", "E4", "G3", "B1", "A4", "C3", "D4", "E3", "H1"], level: 4, hp: 40, skill: 0.85, drachmen: 120, packs: 2, portrait: "charon", arena: "styx" },
+      { id: "u2", name: "Persephone, Königin der Toten", blurb: "Frühling oben, Winter unten. Ihre Gunst heilt und vergiftet.", cards: ["E2", "G2", "H1", "A4", "H3", "E1", "B1", "D3", "C1", "F2", "G4", "A3"], level: 5, hp: 46, skill: 0.9, drachmen: 160, packs: 2, portrait: "persephone", arena: "tartaros" },
+      { id: "u3", name: "Die Erinnyen", blurb: "Rachegöttinnen, die jeden Frevler jagen.", cards: ["H4", "H3", "E1", "A3", "D4", "G1", "B3", "C2", "E3", "G4", "B2", "F3"], level: 4, hp: 32, skill: 0.8, drachmen: 140, packs: 2, portrait: "erinnyen", arena: "styx" },
+      { id: "u4", name: "Kronos im Tartaros", blurb: "Der gestürzte Titan sinnt auf Rache und kennt jede Schwäche der Götter.", cards: ["F1", "F2", "F4", "D1", "A2", "A3", "E4", "B1", "A4", "D2", "B4", "H1"], level: 5, hp: 56, skill: 0.95, drachmen: 220, packs: 3, portrait: "kronos", arena: "tartaros", smart: true },
+      { id: "u5", name: "Kerberos, der Höllenhund", blurb: "Drei Köpfe, ein Biss, kein Ausweg.", cards: ["E4", "F2", "D1", "F4", "D2", "G4", "B4", "E3", "A3", "H4", "G3", "D4"], level: 4, hp: 40, skill: 0.9, drachmen: 180, packs: 3, portrait: "kerberos", arena: "tartaros" },
+      { id: "u6", name: "Hades, Herr der Unterwelt", blurb: "Am Ende gehört jeder ihm. Er spielt ohne Eile und ohne Fehler.", cards: ["A3", "A2", "E1", "F4", "F1", "E4", "D1", "A4", "B1", "E2", "H3", "D4"], level: 5, hp: 62, skill: 1, drachmen: 350, packs: 5, portrait: "hades", arena: "tartaros", smart: true },
     ],
   },
 ];
