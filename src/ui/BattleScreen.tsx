@@ -21,6 +21,7 @@ import {
   type Target,
   type Who,
 } from "../battle/engine";
+import { GUIDE_INTRO, guideStep } from "../battle/lehrkampf";
 import { FlameCanvas } from "./FlameCanvas";
 import { Fx } from "./fx";
 import { SoundToggle } from "./SoundToggle";
@@ -225,6 +226,7 @@ export function BattleScreen({
   onFinish,
   onExit,
   initial,
+  guide = false,
 }: {
   me: { name: string; deck: DeckEntry[] };
   foe: { name: string; deck: DeckEntry[]; hp: number };
@@ -236,6 +238,8 @@ export function BattleScreen({
   onExit: () => void;
   /** Fertiger Spielstand statt eines neuen Kampfes (für Vorschau und Tests). */
   initial?: BattleState;
+  /** Lehrkampf: Hinweise führen durch den Kampf. */
+  guide?: boolean;
 }) {
   const [s, setS] = useState<BattleState>(() => initial ?? newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp }));
   const sRef = useRef(s);
@@ -250,6 +254,7 @@ export function BattleScreen({
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [spawned, setSpawned] = useState<number[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
+  const [intro, setIntro] = useState(guide ? 0 : -1);
   const [castFx, setCastFx] = useState<CastFx | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -274,7 +279,9 @@ export function BattleScreen({
 
   const mine = s.sides[ME];
   const theirs = s.sides[FOE];
-  const myTurn = s.active === ME && s.phase === "play" && !busy;
+  const myTurn = s.active === ME && s.phase === "play" && !busy && intro < 0;
+  const step = guide && intro < 0 ? guideStep(s, busy) : null;
+  const spot = guide && intro >= 0 ? GUIDE_INTRO[intro].spot : "";
 
   // Partikelfläche über dem ganzen Bildschirm
   useEffect(() => {
@@ -716,7 +723,7 @@ export function BattleScreen({
   const detailCard = detail ? cardOf(detail.who === ME ? mine : theirs, detail.id) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
-  const rootCls = "bl";
+  const rootCls = `bl ${spot ? `gd-${spot}` : ""}`;
   return (
     <div ref={rootRef} className={rootCls} style={{ backgroundImage: `url(${arenaArt(arena)})` }}>
       <div className="bl-dim" />
@@ -726,7 +733,7 @@ export function BattleScreen({
         <HeroBar side={mine} who={ME} portrait="zeus" floats={floats} />
         <div className="bl-mid">
           <button type="button" className="btn back small" onClick={onExit}>
-            <span className="btn-chev">‹</span> Aufgeben
+            <span className="btn-chev">‹</span> {guide ? "Abbrechen" : "Aufgeben"}
           </button>
           <SoundToggle />
           <span className="bl-turnno">Zug {Math.ceil(s.turn / 2)}</span>
@@ -784,6 +791,11 @@ export function BattleScreen({
         <div className="bl-center" aria-live="polite">
           {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
         </div>
+        {step && !drag && aiming === null && (
+          <div className="bl-coach" aria-live="polite">
+            <Icon name="scroll" /> <span>{step.text}</span>
+          </div>
+        )}
         {castFx && (
           <div key={castFx.key} className={`bl-cast t-${castFx.c.type} ${castFx.who === ME ? "mine" : "foe"}`}>
             <div className="bl-cast-card gcard">
@@ -820,7 +832,7 @@ export function BattleScreen({
             return (
               <div
                 key={`${id}-${i}`}
-                className={`bl-card t-${c.type} ${c.foil ? "foil" : ""} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""}`}
+                className={`bl-card t-${c.type} ${c.foil ? "foil" : ""} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""} ${step?.pulse === c.type && ok ? "guide-pulse" : ""}`}
                 onPointerDown={(e) => onCardDown(e, i)}
                 onPointerMove={onCardMove}
                 onPointerUp={onCardUp}
@@ -840,7 +852,7 @@ export function BattleScreen({
             );
           })}
         </div>
-        <button type="button" className="primary bl-end" onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
+        <button type="button" className={`primary bl-end ${step?.pulse === "end" ? "guide-pulse" : ""}`} onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
           {myTurn ? "Zug beenden" : s.phase === "over" ? "Vorbei" : busy ? "Kampf …" : "Gegner …"}
         </button>
       </div>
@@ -853,6 +865,18 @@ export function BattleScreen({
           </div>,
           document.body,
         )}
+
+      {guide && intro >= 0 && (
+        <div className="overlay guide-intro">
+          <div className="panel bt-result">
+            <h2>{GUIDE_INTRO[intro].title}</h2>
+            <p>{GUIDE_INTRO[intro].text}</p>
+            <button type="button" className="primary" onClick={() => setIntro(intro + 1 < GUIDE_INTRO.length ? intro + 1 : -1)}>
+              {intro + 1 < GUIDE_INTRO.length ? "Weiter" : "Los geht's"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {detail && detailCard && (
         <div className="overlay" onClick={() => setDetail(null)}>

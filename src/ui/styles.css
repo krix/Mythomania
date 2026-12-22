@@ -1447,3 +1447,15 @@ img.ico.ico-img { position: static; inset: auto; width: 1.2em; height: 1.2em; as
 .profile-list li.on .profile-pick { border-color: var(--gold); }
 .profile-list input, .profile-add input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--gold); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; }
 .profile-add { display: flex; gap: 6px; }
+
+/* Lehrkampf: Hinweise und Hervorhebungen (ohne Blur oder Verlauf am oberen Rand) */
+.bl-coach { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: 46%; padding: 7px 12px; border-radius: 14px; background: rgba(12, 8, 22, 0.94); border: 2px solid #f7dd92; color: #fff; font-size: 0.78rem; line-height: 1.25; text-align: left; pointer-events: none; }
+.bl-coach svg { flex: none; width: 18px; height: 18px; color: #f7dd92; }
+.guide-pulse { animation: guide-pulse 1s ease-in-out infinite; }
+@keyframes guide-pulse { 50% { box-shadow: 0 0 0 3px #f7dd92, 0 0 16px 4px rgba(247, 221, 146, 0.9); } }
+.guide-intro { background: rgba(8, 4, 14, 0.3); }
+.bl.gd-hero .bl-hero, .bl.gd-amb .bl-amb, .bl.gd-hand .bl-hand { animation: guide-pulse 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .guide-pulse, .bl.gd-hero .bl-hero, .bl.gd-amb .bl-amb, .bl.gd-hand .bl-hand { animation: none; box-shadow: 0 0 0 3px #f7dd92; } }
+.hub-opp.lehr { border-color: #f7dd92; grid-column: 1 / -1; }
+.hub-list > .linklike { grid-column: 1 / -1; }
+.linklike { background: none; border: 0; padding: 6px 0; color: #f7dd92; text-decoration: underline; font: inherit; font-size: 0.8rem; align-self: flex-start; cursor: pointer; }
