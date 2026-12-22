@@ -167,7 +167,7 @@ function Token({
         <div className="bl-spot" />
       )}
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 8 ? "huge" : x.amt >= 5 ? "big" : ""}`} style={{ "--amt": Math.min(x.amt, 12) } as React.CSSProperties}>
           {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
@@ -207,7 +207,7 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
         <span className="bl-hero-name">{side.name}</span>
       </div>
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 8 ? "huge" : x.amt >= 5 ? "big" : ""}`} style={{ "--amt": Math.min(x.amt, 12) } as React.CSSProperties}>
           {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
@@ -337,7 +337,8 @@ export function BattleScreen({
       fx.burst(pt.x, pt.y, { count: 10 + amount * 3, color: ["#fff3c4", "#ffb347", "#ff6b3d"], speed: 170 + amount * 22, size: 3.2, gravity: 320, life: 0.6 });
       fx.burst(pt.x, pt.y, { count: 5, kind: "streak", color: "#ffe9b0", speed: 360, size: 2, life: 0.25, gravity: 0 });
       if (big) fx.ring(pt.x, pt.y, "#ffd27a", 74, 0.45);
-      shake(big ? 9 : 4);
+      shake(Math.min(22, 3 + amount * 1.8));
+      sfx(amount >= 8 ? "smash" : amount >= 4 ? "smash" : "hit");
       void foeSide;
     },
     [shake],
@@ -391,7 +392,7 @@ export function BattleScreen({
           fx.burst(pt.x, pt.y, { count: 22, color: ["#ffe29a", "#ff9b4a", "#ffffff"], speed: 260, size: 3.4, life: 0.8 });
           fx.ring(pt.x, pt.y, "#ffffff", 90, 0.5);
         }
-        shake(10);
+        shake(14);
       } else if (n.reborn !== o.reborn) {
         // Wiedergeburt: erst zerbersten wie jede besiegte Figur, dann sichtbar wieder erscheinen
         add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "", kind: "dead", amt: 0 });
@@ -427,6 +428,7 @@ export function BattleScreen({
       shake(3);
     });
     if (fresh.length) {
+      sfx("summon");
       setSpawned((l) => [...l, ...fresh]);
       setTimeout(() => setSpawned((l) => l.filter((u) => !fresh.includes(u))), 700);
     }
@@ -438,6 +440,7 @@ export function BattleScreen({
         setSpawned((l) => [...l, ...reborn]);
         setTimeout(() => setSpawned((l) => l.filter((u) => !reborn.includes(u))), 800);
         sfx("win");
+        shake(6);
         for (const uid of reborn) {
           const n = now.figs.get(uid);
           const pt = n ? figPt(n.who, n.slot) : null;
@@ -457,7 +460,8 @@ export function BattleScreen({
     }
     if (add.length) {
       setFloats((f) => [...f, ...add]);
-      if (add.some((a) => a.kind !== "heal")) sfx("lose");
+      if (dead.length) sfx("crash");
+      else if (add.some((a) => a.kind === "heal") && !add.some((a) => a.kind === "dmg")) sfx("heal");
       const ids = add.map((a) => a.id);
       setTimeout(() => setFloats((f) => f.filter((x) => !ids.includes(x.id))), 1300);
     }
