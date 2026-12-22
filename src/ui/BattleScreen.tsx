@@ -22,6 +22,7 @@ import {
   type Target,
   type Who,
 } from "../battle/engine";
+import { GUIDE_INTRO, guideStep } from "../battle/lehrkampf";
 import { FlameCanvas } from "./FlameCanvas";
 import { Fx } from "./fx";
 import { SoundToggle } from "./SoundToggle";
@@ -168,7 +169,7 @@ function Token({
         <div className="bl-spot" />
       )}
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 8 ? "huge" : x.amt >= 5 ? "big" : ""}`} style={{ "--amt": Math.min(x.amt, 12) } as React.CSSProperties}>
           {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
@@ -208,7 +209,7 @@ function HeroBar({ side, who, portrait, floats, hl, onClick }: { side: Side; who
         <span className="bl-hero-name">{side.name}</span>
       </div>
       {mine_f.map((x) => (
-        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 5 ? "big" : ""}`}>
+        <span key={x.id} className={`bl-float ${x.kind} ${x.amt >= 8 ? "huge" : x.amt >= 5 ? "big" : ""}`} style={{ "--amt": Math.min(x.amt, 12) } as React.CSSProperties}>
           {x.kind === "dead" ? <ShatterFx /> : x.text}
         </span>
       ))}
@@ -228,6 +229,7 @@ export function BattleScreen({
   onFinish,
   onExit,
   initial,
+  guide = false,
 }: {
   me: { name: string; deck: DeckEntry[] };
   foe: { name: string; deck: DeckEntry[]; hp: number };
@@ -243,6 +245,8 @@ export function BattleScreen({
   onExit: () => void;
   /** Fertiger Spielstand statt eines neuen Kampfes (für Vorschau und Tests). */
   initial?: BattleState;
+  /** Lehrkampf: Hinweise führen durch den Kampf. */
+  guide?: boolean;
 }) {
   const [s, setS] = useState<BattleState>(() => initial ?? newBattle(seed, { name: me.name, deck: me.deck }, { name: foe.name, deck: foe.deck, hp: foe.hp, ...foeBonus }));
   const sRef = useRef(s);
@@ -257,6 +261,7 @@ export function BattleScreen({
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [spawned, setSpawned] = useState<number[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
+  const [intro, setIntro] = useState(guide ? 0 : -1);
   const [castFx, setCastFx] = useState<CastFx | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -281,7 +286,9 @@ export function BattleScreen({
 
   const mine = s.sides[ME];
   const theirs = s.sides[FOE];
-  const myTurn = s.active === ME && s.phase === "play" && !busy;
+  const myTurn = s.active === ME && s.phase === "play" && !busy && intro < 0;
+  const step = guide && intro < 0 ? guideStep(s, busy) : null;
+  const spot = guide && intro >= 0 ? GUIDE_INTRO[intro].spot : "";
 
   // Partikelfläche über dem ganzen Bildschirm
   useEffect(() => {
@@ -344,7 +351,8 @@ export function BattleScreen({
       fx.burst(pt.x, pt.y, { count: 10 + amount * 3, color: ["#fff3c4", "#ffb347", "#ff6b3d"], speed: 170 + amount * 22, size: 3.2, gravity: 320, life: 0.6 });
       fx.burst(pt.x, pt.y, { count: 5, kind: "streak", color: "#ffe9b0", speed: 360, size: 2, life: 0.25, gravity: 0 });
       if (big) fx.ring(pt.x, pt.y, "#ffd27a", 74, 0.45);
-      shake(big ? 9 : 4);
+      shake(Math.min(22, 3 + amount * 1.8));
+      sfx(amount >= 8 ? "smash" : amount >= 4 ? "smash" : "hit");
       void foeSide;
     },
     [shake],
@@ -398,7 +406,7 @@ export function BattleScreen({
           fx.burst(pt.x, pt.y, { count: 22, color: ["#ffe29a", "#ff9b4a", "#ffffff"], speed: 260, size: 3.4, life: 0.8 });
           fx.ring(pt.x, pt.y, "#ffffff", 90, 0.5);
         }
-        shake(10);
+        shake(14);
       } else if (n.reborn !== o.reborn) {
         // Wiedergeburt: erst zerbersten wie jede besiegte Figur, dann sichtbar wieder erscheinen
         add.push({ id: floatId.current++, who: o.who, slot: o.slot, text: "", kind: "dead", amt: 0 });
@@ -434,6 +442,7 @@ export function BattleScreen({
       shake(3);
     });
     if (fresh.length) {
+      sfx("summon");
       setSpawned((l) => [...l, ...fresh]);
       setTimeout(() => setSpawned((l) => l.filter((u) => !fresh.includes(u))), 700);
     }
@@ -445,6 +454,7 @@ export function BattleScreen({
         setSpawned((l) => [...l, ...reborn]);
         setTimeout(() => setSpawned((l) => l.filter((u) => !reborn.includes(u))), 800);
         sfx("win");
+        shake(6);
         for (const uid of reborn) {
           const n = now.figs.get(uid);
           const pt = n ? figPt(n.who, n.slot) : null;
@@ -464,7 +474,8 @@ export function BattleScreen({
     }
     if (add.length) {
       setFloats((f) => [...f, ...add]);
-      if (add.some((a) => a.kind !== "heal")) sfx("lose");
+      if (dead.length) sfx("crash");
+      else if (add.some((a) => a.kind === "heal") && !add.some((a) => a.kind === "dmg")) sfx("heal");
       const ids = add.map((a) => a.id);
       setTimeout(() => setFloats((f) => f.filter((x) => !ids.includes(x.id))), 1300);
     }
@@ -723,7 +734,7 @@ export function BattleScreen({
   const detailCard = detail ? cardOf(detail.who === ME ? mine : theirs, detail.id) : null;
   const detailErr = detail && detail.who === ME && detail.index !== undefined ? canPlay(s, ME, detail.index) : null;
 
-  const rootCls = "bl";
+  const rootCls = `bl ${spot ? `gd-${spot}` : ""}`;
   return (
     <div ref={rootRef} className={rootCls} style={{ backgroundImage: `url(${arenaArt(arena)})` }}>
       <div className="bl-dim" />
@@ -733,7 +744,7 @@ export function BattleScreen({
         <HeroBar side={mine} who={ME} portrait="zeus" floats={floats} />
         <div className="bl-mid">
           <button type="button" className="btn back small" onClick={onExit}>
-            <span className="btn-chev">‹</span> Aufgeben
+            <span className="btn-chev">‹</span> {guide ? "Abbrechen" : "Aufgeben"}
           </button>
           <SoundToggle />
           <span className="bl-turnno">Zug {Math.ceil(s.turn / 2)}</span>
@@ -791,6 +802,11 @@ export function BattleScreen({
         <div className="bl-center" aria-live="polite">
           {hint ? <b className="bl-hint">{hint}</b> : lines.length ? lines.map((l, k) => <span key={k}>{l}</span>) : <span>Zieh eine Karte aufs Spielfeld.</span>}
         </div>
+        {step && !drag && aiming === null && (
+          <div className="bl-coach" aria-live="polite">
+            <Icon name="scroll" /> <span>{step.text}</span>
+          </div>
+        )}
         {castFx && (
           <div key={castFx.key} className={`bl-cast t-${castFx.c.type} ${castFx.who === ME ? "mine" : "foe"}`}>
             <div className="bl-cast-card gcard">
@@ -827,7 +843,7 @@ export function BattleScreen({
             return (
               <div
                 key={`${id}-${i}`}
-                className={`bl-card t-${c.type} ${c.foil ? "foil" : ""} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""}`}
+                className={`bl-card t-${c.type} ${c.foil ? "foil" : ""} ${ok ? "ok" : "off"} ${drag?.index === i ? "lifted" : ""} ${picked === i && !drag ? "picked" : ""} ${step?.pulse === c.type && ok ? "guide-pulse" : ""}`}
                 onPointerDown={(e) => onCardDown(e, i)}
                 onPointerMove={onCardMove}
                 onPointerUp={onCardUp}
@@ -847,7 +863,7 @@ export function BattleScreen({
             );
           })}
         </div>
-        <button type="button" className="primary bl-end" onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
+        <button type="button" className={`primary bl-end ${step?.pulse === "end" ? "guide-pulse" : ""}`} onClick={() => void runTurnEnd(ME)} disabled={!myTurn}>
           {myTurn ? "Zug beenden" : s.phase === "over" ? "Vorbei" : busy ? "Kampf …" : "Gegner …"}
         </button>
       </div>
@@ -860,6 +876,18 @@ export function BattleScreen({
           </div>,
           document.body,
         )}
+
+      {guide && intro >= 0 && (
+        <div className="overlay guide-intro">
+          <div className="panel bt-result">
+            <h2>{GUIDE_INTRO[intro].title}</h2>
+            <p>{GUIDE_INTRO[intro].text}</p>
+            <button type="button" className="primary" onClick={() => setIntro(intro + 1 < GUIDE_INTRO.length ? intro + 1 : -1)}>
+              {intro + 1 < GUIDE_INTRO.length ? "Weiter" : "Los geht's"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {detail && detailCard && (
         <div className="overlay" onClick={() => setDetail(null)}>
