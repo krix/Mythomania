@@ -29,6 +29,8 @@ export interface Profile {
   cleared: string[];
   wins: number;
   losses: number;
+  /** Lehrkampf gewonnen oder übersprungen (ältere Speicherstände ohne Feld: nicht erledigt). */
+  lehrkampf?: boolean;
 }
 
 export const STARTER_CARDS = ["B3", "C3", "G1", "G2", "G3", "H2", "E3", "H4", "B2", "H1", "C4", "D4", "B1", "C1", "G4", "C2"];
@@ -197,6 +199,14 @@ export function winBattle(state: Profile, o: Opponent): { profile: Profile; rewa
   }
   p.drachmen += drachmen;
   return { profile: p, reward: { drachmen, first, cards } };
+}
+
+/** Lehrkampf beendet: einmalige kleine Belohnung beim Sieg, beim Überspringen nur die Markierung. */
+export function finishLehrkampf(state: Profile, won: boolean, reward: number): Profile {
+  const p = clone(state);
+  if (won && !p.lehrkampf) p.drachmen += reward;
+  p.lehrkampf = true;
+  return p;
 }
 
 export function loseBattle(state: Profile): Profile {

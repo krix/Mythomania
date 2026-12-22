@@ -7,6 +7,7 @@ import {
   buyPack,
   deckEntries,
   deckReady,
+  finishLehrkampf,
   levelUp,
   levelUpInfo,
   loadProfile,
@@ -22,6 +23,7 @@ import {
   type Reward,
 } from "../battle/profile";
 import { describe, resolve } from "../battle/cards";
+import { LEHRKAMPF_DRACHMEN, LEHRLING, newGuidedBattle } from "../battle/lehrkampf";
 import { getCard } from "../engine/cards";
 import { randomSeed } from "../engine/rng";
 import { BattleScreen, DetailCard } from "./BattleScreen";
@@ -93,7 +95,8 @@ function DeckSlot({ p, id, index, selected, onTap, onDown }: { p: Profile; id?: 
 export function SchlachtHub({ onExit }: { onExit: () => void }) {
   const [p, setP] = useState<Profile>(() => loadProfile() ?? { ...newProfile(randomSeed()), drachmen: 70 });
   const [tab, setTab] = useState<Tab>("kaempfe");
-  const [fight, setFight] = useState<{ o: Opponent; seed: number } | null>(null);
+  const [fight, setFight] = useState<{ o: Opponent; seed: number; guided?: boolean } | null>(null);
+  const [lehrNote, setLehrNote] = useState<string | null>(null);
   const [result, setResult] = useState<{ won: boolean; reward?: Reward } | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [pack, setPack] = useState<PackCard[] | null>(null);
@@ -230,6 +233,32 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
     }
   }
 
+  if (fight?.guided) {
+    return (
+      <BattleScreen
+        key={fight.seed}
+        guide
+        me={{ name: "Du", deck: [] }}
+        foe={{ name: LEHRLING.name, deck: [], hp: LEHRLING.hp }}
+        foeSkill={LEHRLING.skill}
+        seed={fight.seed}
+        arena={LEHRLING.arena}
+        foePortrait={LEHRLING.portrait}
+        initial={newGuidedBattle(fight.seed)}
+        onExit={() => setFight(null)}
+        onFinish={(won) => {
+          setFight(null);
+          if (won) {
+            update(finishLehrkampf(p, true, LEHRKAMPF_DRACHMEN));
+            setLehrNote(p.lehrkampf ? "Lehrkampf gewonnen." : `Lehrkampf gewonnen! +${LEHRKAMPF_DRACHMEN} Drachmen. Jetzt wartet der erste echte Gegner.`);
+          } else {
+            setLehrNote("Das war knapp. Probier den Lehrkampf einfach noch einmal.");
+          }
+        }}
+      />
+    );
+  }
+
   if (fight) {
     return (
       <BattleScreen
@@ -318,6 +347,22 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
 
       {!result && tab === "kaempfe" && (
         <section className="hub-list">
+          {lehrNote && <p className="run-message">{lehrNote}</p>}
+          {!p.lehrkampf && !p.wins && !p.losses && (
+            <article className="hub-opp lehr">
+              <img src={art(LEHRLING.portrait)} alt="" />
+              <div className="hub-opp-text">
+                <strong>Lehrkampf für Neulinge</strong>
+                <small>Ein kurzer Übungskampf mit Hinweisen Schritt für Schritt. Dauert etwa 3 Minuten.</small>
+                <button type="button" className="linklike" onClick={() => { update(finishLehrkampf(p, false, 0)); setLehrNote(null); }}>
+                  Überspringen
+                </button>
+              </div>
+              <button type="button" className="primary" onClick={() => { sfx("scene"); setLehrNote(null); setFight({ o: LEHRLING, seed: randomSeed(), guided: true }); }}>
+                Lernen
+              </button>
+            </article>
+          )}
           {!deckReady(p) && <p className="run-message">Dein Deck braucht genau {DECK_SIZE} Karten. Stelle es in der Sammlung zusammen.</p>}
           {CHAPTERS.map((ch) => (
             <div key={ch.id}>
@@ -353,6 +398,11 @@ export function SchlachtHub({ onExit }: { onExit: () => void }) {
               })}
             </div>
           ))}
+          {(p.lehrkampf || p.wins > 0 || p.losses > 0) && (
+            <button type="button" className="linklike" onClick={() => { sfx("scene"); setLehrNote(null); setFight({ o: LEHRLING, seed: randomSeed(), guided: true }); }}>
+              Lehrkampf wiederholen
+            </button>
+          )}
         </section>
       )}
 
