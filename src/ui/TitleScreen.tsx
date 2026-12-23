@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SoundToggle } from "./SoundToggle";
 import { Icon } from "./Icon";
 import { ProfilePicker } from "./ProfilePicker";
+import { InstallButton } from "./InstallButton";
 import { loadProfiles } from "../profiles";
 
 const FAN = ["athene", "herakles", "zeus", "medusa", "hermes"];
@@ -38,6 +39,7 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
         <button type="button" className="btn" onClick={() => setRules(true)}>
           <Icon name="scroll" /> So wird gespielt
         </button>
+        <InstallButton />
       </div>
       <p className="version">Version {__APP_VERSION__}</p>
 

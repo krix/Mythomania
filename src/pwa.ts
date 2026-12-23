@@ -75,3 +75,59 @@ export function applyUpdate() {
   if (updateSW) void updateSW(true);
   else window.location.reload();
 }
+
+// ---- App installieren ----
+
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+let installEvent: InstallPromptEvent | null = null;
+const installListeners = new Set<() => void>();
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e as InstallPromptEvent;
+    installListeners.forEach((l) => l());
+  });
+  window.addEventListener("appinstalled", () => {
+    installEvent = null;
+    installListeners.forEach((l) => l());
+  });
+}
+
+export function isStandalone(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+export function isIos(): boolean {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+}
+
+/** "native": Systemdialog möglich, "ios": Anleitung zeigen, "none": schon installiert oder nicht möglich. */
+export function installMode(): "native" | "ios" | "none" {
+  if (isStandalone()) return "none";
+  if (installEvent) return "native";
+  if (isIos()) return "ios";
+  return "none";
+}
+
+export function subscribeInstall(l: () => void): () => void {
+  installListeners.add(l);
+  return () => void installListeners.delete(l);
+}
+
+export async function promptInstall(): Promise<void> {
+  if (!installEvent) return;
+  const ev = installEvent;
+  installEvent = null;
+  await ev.prompt();
+  await ev.userChoice;
+  installListeners.forEach((l) => l());
+}
